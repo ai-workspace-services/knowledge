@@ -192,3 +192,4 @@ GitHub 组织入口：[ai-workspace-infra](https://github.com/ai-workspace-infra
 - 不把不存在的文件、未验证的命令、凭据、内网地址或本机绝对路径写入公开索引。
 - [开发环境工具清单](dev-environment-toolchain.zh.md)
 - [Stripe 环境隔离规划](stripe-environments.zh.md)
+- [Stripe 多主体混合架构与平迁指南（HK + US）](stripe-multi-entity-architecture.zh.md)
