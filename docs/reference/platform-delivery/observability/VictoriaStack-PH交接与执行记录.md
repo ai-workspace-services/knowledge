@@ -39,3 +39,6 @@
 - `10.67.0.5` 当前有 9 个 Ready HelmRelease。Accounts、Billing、Console、4 个 MCP Deployment 和两个 Grafana Deployment 均为 1/1。DataKit 保持 0 副本。Traefik Service 声明外部 IP `10.67.0.5`，现有桌面继续监听 8090。业务 HTTPS、原 Grafana 面板 UID 和共享入口仍需逐项验收。
 - 历史 `sit-k3s-v6.svc.plus` SSH 可达，但当前 kubeconfig 访问 Kubernetes API 被拒。源业务清单和调用方依赖仍需逐项对照。
 - PH、JP01、JP02 公共 SSH 均可访问，实际域名拼写为 `xconnect`。三个现有 Gateway 各自使用 `10.66.0.1`、`10.68.0.1`、`10.67.0.1`。从 SIT 已验证 JP02 网关的私网 SSH，PH 和 JP01 的网关地址未走 SIT One 接口。后续需要 Zero 签发监控接入配置。One 和 Gateway 独立管理服务、状态目录、接口和路由。同机 One 不接入本机正在承载的同一网段。私网连通后逐节点验证监控端口。
+
+**监控网络决策（2026-11-30）**
+复用 `10.67.0.5` 所在的 `10.67` Gateway 网络。已核对 `jp-xconnect-gateway-01.svc.plus` 和 JP02 解析到同一主机，SIT 经 One 接口可达 JP02 的 `10.67.0.1:22`。PH 和 JP01 的 One 使用各自独立的设备身份、状态目录和客户端接口接入，保留现有 Gateway。JP02 用网关地址参与采集。三台的 Node Exporter 当前只监听环回。接入验收需要 Zero 一次性邀请、私网路由及监控样本证据。
