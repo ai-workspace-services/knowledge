@@ -109,3 +109,4 @@ Stripe 密钥保存在既有的 Vault KV v2 路径中，**不新建、不重新�
 - 非生产环境的真实扣款、真实返现付款。
 - 在 Sandbox 中“测试生产”。
 - 本文不记录任何真实密钥、账户 ID、主机或地址。
+- 多商户主体（HK + US）并存、按套餐路由与财务对账标签见 [Stripe 多主体混合架构与平迁指南（HK + US）](stripe-multi-entity-architecture.zh.md)。
