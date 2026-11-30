@@ -67,3 +67,5 @@ PH 按信号和接收时间（UTC）保存批次，键名前缀为 `<signal>/YYY
 - [VictoriaStack 归档候选代码](https://github.com/ai-workspace-infra/VictoriaStack/tree/8a4a1588af54cef71525e6355f6bb123def09356/deployment/ph-s3fs)
 - [SIT-K3S-V6 换机重部署与 DNS 切换手册](../clusters/sit-k3s-v6/SIT-K3S-V6-换机重部署与DNS切换手册.md)
 - [Grafana 面板丢失排查与恢复规划](Grafana面板丢失排查与恢复规划.md)
+
+后续实测、当前运行状态及待办见 [PH 交接与执行记录](VictoriaStack-PH交接与执行记录.md)。上面的交付状态保留规划提交时的基线。
