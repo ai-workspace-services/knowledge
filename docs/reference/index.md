@@ -160,6 +160,17 @@ GitHub 组织入口：[ai-workspace-infra](https://github.com/ai-workspace-infra
 | [客户端多区域下载与双镜像分发规划索引](client-distribution/README.md) | 锁定决策摘要、目录导航与跨仓职责归属 | 规划草案 |
 | [XConnect 下载页微调、双镜像分发与 Vault/GitOps 对接规划](client-distribution/01-xconnect-download-page-and-dual-mirror-plan.md) | `console.svc.plus/download?product=xconnect` UX 与数据层优化、`cn-dl.svc.plus`（OSS）与 `dl.svc.plus`（R2）同构契约、Vault KV v2 / GitOps 模板及 Phase 1–3 任务单 | 规划草案 |
 
+### XWorkmate（开箱即用的 DeepSeek Harness 发行版）工程参考（2026-12-01）
+
+| 文档 | 用途 | 状态 |
+| --- | --- | --- |
+| [XWorkmate DSH 发行版架构总览与文档索引](xworkmate-dsh-distro/README.md) | 发行版定位、零上游内核补丁原则、总体架构拓扑与跨仓库索引 | 已验证基线 |
+| [Flutter 薄壳、嵌入式运行时与启动器架构](xworkmate-dsh-distro/01-architecture-and-thin-shell.md) | Clean-Cut 薄壳边界、`DshRuntimeSupervisor`、`host.mjs` 用户插件持久化与 `NativeBridge` 安全契约 | 已验证基线 |
+| [插件分层治理、17 项内置精选扩展与 GitHub 镜像矩阵](xworkmate-dsh-distro/02-plugin-ecosystem-and-mirror-matrix.md) | 5 一等插件 + 17 内置扩展 + 独立可选插件 `dsh-workbench-analytics`、`ai-workspace-lab` 镜像矩阵与 `tsdown` 契约 | 已验证基线 |
+| [品牌视觉、插槽体系与 UI/交互设计规范](xworkmate-dsh-distro/03-ui-ux-brand-and-slot-architecture.md) | Worky-Bot 品牌替换、DSH 0.2.2-rc.5 插槽映射、首页去重、`插件市场` 合并与 `dsh-better-sidebar` 规范 | 设计与实测总结 |
+| [统一认证、安全红线与三大独立远端服务契约](xworkmate-dsh-distro/04-auth-security-and-remote-services.md) | `accounts.svc.plus` 登录/MFA/Sync、Fail-Closed 安全规则、`bridge`/`ai-desktop`/`mausbot` 独立部署与 `dsh-dbot-mausbot` 契约 | 基线与服务契约 |
+| [构建打包、自动化验收与排障实战手册](xworkmate-dsh-distro/05-build-verification-and-troubleshooting.md) | 全链路门禁命令、实机联调 8 类工程避坑实录与独立可选插件安装验证流程 | 实测验证 |
+
 ### 全链路网络性能与双链路可观测性专题（2026-10-23）
 
 | 文档 | 用途 | 状态 |
