@@ -53,8 +53,8 @@ hero:
   tagline: One AI Workspace for all your AI.
   trialNote: ""
   primaryCta:
-    label: Try it free
-    href: /ai-workspace?entry=trial
+    label: Enter workspace
+    href: /ai-workspace
   secondaryCta:
     label: Explore workspace
     href: "#product-demo"
@@ -306,8 +306,8 @@ finalCta:
   title: Run one real task end to end
   description: Create a workspace, connect the models and tools you already use, and produce your first downloadable result.
   primaryCta:
-    label: Try it free in the workspace
-    href: /ai-workspace?entry=trial
+    label: Enter the workspace
+    href: /ai-workspace
   secondaryCta:
     label: Talk to us about deployment
     href: /contact

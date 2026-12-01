@@ -78,7 +78,7 @@ with `dns_mode=none`, using the declared zone for the apex binding.
 
 Deploy a frontend-router release with website policy support before domain
 reconciliation. Readiness verifies that both homepages do not redirect and
-that `/login` and `/ai-workspace?entry=trial` lead to `svc.plus`. Existing legacy
+that `/login` and `/ai-workspace?entry=trial` lead to `svc.plus`. Guest trial at `?entry=trial` has since been retired; `/ai-workspace` now requires sign-in. Existing legacy
 bindings are not deleted by removing them from GitOps; retire them separately
 when their callers have migrated. Pages remains the static asset origin, with
 `assets.svc.plus` reconciled separately as its custom domain.
