@@ -766,6 +766,89 @@ owl exec owl.data.show_dql_namespace -f json
 3. **权限隔离**：`alert-oncall` / `ops-analyst` 仅执行只读取证并落盘脱敏 RCA；`codeagent-fixer` 仅在临时隔离 `git worktree` 中调整配置并实跑校验命令，不污染主分支。
 4. **人工闸门**：`t4-review` 不合格自动打回重修（最多 `maxRepairAttempts: 2`）；通过后必须停在 `awaiting_human_review` 等待人工确认合入。
 
+### 4.3 外部 Code Agent（Codex / Gemini / Grok-build）接入与插件开发提示词集
+
+以下提示词用于直接交给本机 Codex CLI / Codex App（或等价外部 ACP 代理，如 `gemini-acp`、`grok-build-acp`；**严格禁止 Claude Code CLI**），完成插件能力接入、联动线上排障与独立插件扩展开发：
+
+#### 提示词 1：配置 Codex 接入现有 DSH 插件能力（Owl MCP + Skill + XWorkmate 联动）
+
+```text
+请检查并配置当前 Codex 环境，使其能够安全接入本机已安装的 XWorkmate (DeepSeek Harness) 可观测性与 SRE 插件生态：
+
+1. 核查本机工具与 Skill：
+   - 确认 `~/.local/bin/owl` 可执行（`owl --version`、`owl list -f json`），并读取 `~/.agents/skills/owl-diagnostics/SKILL.md` 作为观测云查询规范。
+   - 核查本机 4 个插件仓库：
+     - `~/workspaces/ai-workspace-lab/dsh-subagent-acp`
+     - `~/workspaces/ai-workspace-lab/dsh-connector-owl`
+     - `~/workspaces/ai-workspace-lab/dsh-connector-otel-prom`
+     - `~/workspaces/ai-workspace-lab/dsh-sre-agent-loop`
+2. 接入观测云 Owl MCP Server：
+   - 阅读 `dsh-connector-owl/src/mcp-server.ts`，把 `@ai-workspace-lab/dsh-connector-owl` 暴露的 Stdio MCP 工具（`owl_sync`、`owl_list`、`owl_show`、`owl_exec_readonly`、`owl_data_show`）按 Codex 的 `~/.codex/config.toml` MCP 规范配置好（若缺少 CLI 入口脚本，先补充一个薄 stdio 启动入口并在单测验证）。
+3. 检查 Codex 被 XWorkmate `dsh-subagent-acp` 调度时的兼容性：
+   - 对照 `dsh-subagent-acp` 的 `codex-acp` / `codex exec --json --sandbox <read-only|workspace-write>` 约定，验证当前本机 `codex` CLI 可在只读与隔离 `git worktree` 模式下正常输出 JSONL（同时确认拒绝 Claude Code CLI 规则保持生效）。
+4. 安全约束：
+   - 严禁把 Vault Token、OWL_TOKEN、DF_API_KEY、DATAWAY_TOKEN 或一次性 OWL_TEMP_CODE 明文写入 `~/.codex/config.toml`、Git 仓库或日志输出；所有凭据必须从 Vault（`https://vault.svc.plus`，路径 `kv/observability/datakit/hk-commercial`）或本机 `owl login --dpop` 运行时读取。
+5. 输出验证结果摘要与可复用命令。
+```
+
+#### 提示词 2：联动 DSH 插件执行线上排障与隔离修复（OPS / SRE 模式）
+
+```text
+你现在作为 SRE / OPS 协同代理接入本机 XWorkmate (DSH) 观测与闭环环境，按以下边界执行本次线上运行态问题排查：
+
+1. 环境发现（只读）：
+   - 先探测当前运行的 XWorkmate DSH Host 端口（`pgrep -fl 'host\.mjs --host 127\.0\.0\.1 --port '`），通过 `GET /plugins/connector-owl/status`、`GET /plugins/connector-otel-prom/status`、`GET /plugins/sre-agent-loop/status` 确认可用观测能力。
+2. 观测取证（严格只读）：
+   - 遵循 `~/.agents/skills/owl-diagnostics/SKILL.md`：DQL 查询严格执行 `owl.data.show_dql_namespace` → `owl.data.check_dql` → `owl.data.query`（13 位毫秒时间戳、时间窗 ≤ 7 天、禁止 DQL 内联 `[5m]`），并检查返回 JSON 的 `success` 与 `error` 字段。
+   - 在 `./owl-reports/` 或 `./sre-reports/` 输出脱敏后的 Markdown RCA 报告，明确区分「观测事实」与「根因推断」。
+3. 隔离修复（仅限配置/运维侧修复）：
+   - 仅在基于 `main` 创建的隔离 `git worktree` 中修改对应运维配置（GitOps / Helm / K8s YAML / 网关配置 / 告警规则等），并在 worktree 内实跑校验命令捕获真实退出码。
+   - 严禁直接修改 `main`、严禁执行 `prod_deploy` / `prod_rollback` / `k8s_apply` / `pr_merge`，严禁在输出中打印任何 Token。
+4. 完成后汇报：RCA 报告路径、隔离分支与 `git diff --stat`、实测校验结果与回滚方案，等待人工确认。
+
+本次排查目标：<填入你的线上异常现象，例如：最近 15 分钟边缘网关 502/504 报错率突增>
+```
+
+#### 提示词 3：按同一规范开发并接入新 DSH 插件（如 `@ai-workspace-lab/dsh-chaos-mesh` 演练插件）
+
+```text
+请参考现有 XWorkmate (DeepSeek Harness `dsh@0.2.2-rc.5`) 独立插件的工程规范，开发并接入一个新插件 `<插件包名，例如 @ai-workspace-lab/dsh-chaos-mesh>`：
+
+1. 必读参考实现（先读后写）：
+   - 插件架构与部署规范：`~/workspaces/ai-workspace-services/knowledge/docs/reference/xworkmate-sre-agent-loop/05-step-by-step-owl-xworkmate-sre-closed-loop-guide.md`
+   - 状态卡片 + 配置面板参考：`~/workspaces/ai-workspace-lab/dsh-connector-owl`
+   - 编排区块与 Slot 注册参考：`~/workspaces/ai-workspace-lab/dsh-sre-agent-loop`
+   - 宿主通用插槽定义：`~/workspaces/ai-workspace-lab/xworkmate-app/dsh-distro/packages/xworkmate-ui-layout/src/client.tsx`
+2. 强制架构约束：
+   - 独立仓库，`package.json` 必须声明 `"dsh": { "builtIn": false, "bundle": { "patch": "./cordis.patch.yml" } }`，绝不硬编码进 `xworkmate-app` 核心壳层。
+   - 与其他可选插件零 `package.json` 强依赖，全部通过 Cordis `ctx.inject(['connectors', 'credentials', 'tools', 'webServer', 'slots'])` 动态绑定与优雅降级。
+   - UI 通过 `slots.inject('bot-team.status-cards', ...)` 或 `slots.inject('bot-team.sections', ...)` 动态注册到 **Bot 团队 · Agent Teams** 页面。
+   - 所有 HTTP 路由必须受 `webServer.verifyDesktop` 保护，所有错误与输出必须脱敏；凭据仅走 `vault-server`（Vault KV v2）或 `dsh-credentials`，非敏感运行时配置落盘 `$DSH_HOME/storages/<plugin>.json`（`0600`）。
+   - 构建使用 `tsdown`（Host ESM + Client CJS），代码严格 TDD，提交前必须通过 `pnpm run check`（`tsc --noEmit` + `vitest run` + `tsdown`）。
+3. 本地挂载与验收：
+   - 构建产物同步到 `~/Library/Application Support/plus.svc.xworkmate/dsh-home/profiles/xworkmate-distro/node_modules/@ai-workspace-lab/<pkg>`，并在 `profiles/xworkmate-distro/package.json` 的 `dependencies` 与 `dsh.profile.bundles` 注册。
+   - 汇报新增工具列表、HTTP 路由、单测通过数与 XWorkmate 实机探活 JSON。
+```
+
+#### 提示词 4：极简外部 ACP 通道验证（`codex-acp` / `gemini-acp` / `grok-build-acp`）
+
+```text
+请验证并配置本机外部 ACP Worker 接入 `@ai-workspace-lab/dsh-subagent-acp`（默认支持 `codex-acp`、`gemini-acp`、`grok-build-acp` / `grok agent stdio`，严格禁止 Claude Code CLI）：
+
+1. 阅读参考契约：
+   - `~/workspaces/ai-workspace-lab/dsh-subagent-acp/README.md`
+   - `~/workspaces/ai-workspace-lab/dsh-subagent-acp/src/` 中关于 `codex-acp`（ACP stdio JSON-RPC 2.0 / `codex exec --json --sandbox <read-only|workspace-write> -C <cwd>`）、`gemini-acp` 与 `grok-build-acp` 的适配及 Claude Code 拒绝逻辑。
+2. 核查本机外部 ACP 通道可用性：
+   - 检查 `which codex` / `which codex-acp` / `which gemini` / `which grok` 及版本；
+   - 验证只读模式：`codex exec --json --sandbox read-only -C <目标仓库> "只读检查仓库状态并输出摘要"` 能稳定返回 JSONL；
+   - 验证隔离修复模式：基于 `main` 创建临时 `git worktree` 后，验证 `codex exec --json --sandbox workspace-write -C <worktree路径>` 仅在隔离目录工作且不污染主工作区，测完清理临时 worktree。
+3. 联动 XWorkmate 实机状态：
+   - 探测运行中的 XWorkmate DSH Host 端口（`pgrep -fl 'host\.mjs --host 127\.0\.0\.1 --port '`），请求 `GET http://127.0.0.1:<PORT>/plugins/subagent-acp/status`，确认 `codex-acp`、`gemini-acp`、`grok-build-acp` 探测结果符合预期且 Claude Code 被禁止。
+4. 安全约束：
+   - 遵循子进程环境清洗边界，不依赖也不输出 `VAULT_TOKEN`、`GITHUB_TOKEN`、`OWL_TOKEN`、`OWL_TEMP_CODE`、`DSH_*` 等宿主敏感环境变量；
+   - 若发现 `dsh-subagent-acp` 对当前 CLI 参数或 JSONL 解析存在兼容问题，直接在独立 worktree 修复并通过 `pnpm run check`。
+```
+
 ---
 
 ## 五、安全红线与日常维护清单
