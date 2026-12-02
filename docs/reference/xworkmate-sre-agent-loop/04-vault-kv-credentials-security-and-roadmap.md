@@ -36,7 +36,7 @@ tags:
 | **可观测性（VictoriaMetrics / Prom / Loki / Tempo / 观测云）** | `kv/observability/datakit/<binding>`（默认 `hk-commercial`，如 `-mount="kv" "observability/datakit/hk-commercial"`） | `region`、`metrics_url`、`logs_url`、`traces_url`、`alertmanager_url`、`auth_type`（`none` \| `bearer` \| `basic` \| `df-api-key` \| `api-key`）、`df_api_key` / `bearer_token`、`username`、`password`，及 DataKit/OTLP 上报字段 `DATAWAY_*` / `OTEL_EXPORTER_OTLP_*`（仅授予 `read` 查询权限） |
 | **标准告警 Webhook 验签密钥** | `kv/<scope>/svc.plus/services/sre-agent-loop/webhooks/<source>` | `source`（`alertmanager` / `owl`）、`hmac_secret`、`allowed_issuers`、`rotated_at`；供 Host Webhook 入口验签 |
 | **Git Forge 自动化凭据（GitHub / GitLab / Gitea）** | `kv/<scope>/svc.plus/services/sre-agent-loop/integrations/git/<forge>/<org>` | `api_base_url`、`token` / GitHub App Installation 私钥引用、`allowed_repos`；仅限 `issues` 读写与创建 `pull_requests`（Draft PR），**禁止 `repo:admin`、禁止直推保护分支** |
-| **ACP 本地 CLI 可选 API Key（如需脱离本机 OAuth）** | `kv/<scope>/svc.plus/services/sre-agent-loop/integrations/acp/<engine>` | `engine`（`gemini` / `codex`）、`env_vars`（受限 API key map）；优先使用本机已登录 CLI 会话（免静态密钥） |
+| **ACP 本地 CLI 可选 API Key（如需脱离本机 OAuth）** | `kv/<scope>/svc.plus/services/sre-agent-loop/integrations/acp/<engine>` | `engine`（`codex` / `gemini` / `grok-build`）、`env_vars`（受限 API key map）；优先使用本机已登录 CLI 会话（免静态密钥）；**严格禁止 Claude Code CLI** |
 
 - `<scope>` 按环境严格隔离：`dev`、`uat`、`shared`、`prod`。UAT/桌面插件默认只允许读取对应环境或明确授权的 `readonly` 记录，**禁止跨越环境复用或赋予通配符路径 `kv/data/*`、`shared/*`**。
 
@@ -63,7 +63,7 @@ flowchart LR
 2. **禁止 Token 出现在命令行参数或配置档案中**：
    - 严禁以 `--token <secret>` 形式传参，防止被 `ps`、Shell 历史、审计日志或 `owl bug-report` 捕获；仅通过受控的进程 `env` 或 Unix 权限 `0600` 临时凭据文件（用完即删）交付给子进程。
 3. **强制 Credential Scrubbing（凭据剥离）**：
-   - `dsh-subagent-acp` 拉起 `gemini` / `codex` CLI 时，Host 先构造白名单子进程环境：除了该 CLI 必需鉴权变量外，**剥离 `VAULT_TOKEN`、其他环境监控写密钥、Git 管理员 Token 及云账号凭据**，防止 Code Agent 在排查或写测试时误读或外泄不相关凭据。
+   - `dsh-subagent-acp` 拉起 `codex` / `gemini` / `grok-build` CLI 时，Host 先构造白名单子进程环境：除了该 CLI 必需鉴权变量外，**剥离 `VAULT_TOKEN`、其他环境监控写密钥、Git 管理员 Token 及云账号凭据**，防止 Code Agent 在排查或写测试时误读或外泄不相关凭据。
 4. **前端与缓存零泄漏**：
    - 所有 `/plugins/*` HTTP 路由仅返回脱敏状态（如 `vaultPath`、`configured: true`、`login`、`lastSyncAtMs`），严禁将 Token 返回给 WebView DOM；
    - `DSH_HOME/storages/workbench-analytics-github.json`、`workbench-analytics-board.json` 与 `./owl-reports/*.md` 中不得包含任何 Token、Endpoint 密钥参数或内部认证头。
@@ -98,7 +98,7 @@ flowchart LR
 | 阶段 | 范围与交付物 | 关键验收门禁 | 状态 |
 |---|---|---|---|
 | **Step 0：Vault 路径就绪与本机 Owl 验证** | ① 在 Vault KV v2 按本规范建好开发测试只读路径；<br>② 获取真实 `OWL_REGISTRY_ENDPOINT` 与一次性 `OWL_TEMP_CODE`，按 `owl/skill.md` 安装并验证 `owl sync/list/show`；<br>③ 导入 `owl-diagnostics/SKILL.md` | `owl --help`、`owl config show`（不输出明文 Token）、`owl sync`、`owl category list`、`owl show` 全通过；Vault `kv/data/...` 可读 | 待执行 |
-| **Phase 1：`@ai-workspace-lab/dsh-subagent-acp`** | 独立可选插件仓库；实现标准 ACP JSON-RPC stdio 客户端，桥接本机 `gemini` / `codex` CLI，支持 `readonly` 与 `worktree_repair` 双模式 + 凭据清洗 + 单测 | Vitest + `tsc` + `tsdown` 全绿；实测对真实仓库触发只读分析与隔离 `git worktree` 修复，Host 捕获真实测试退出码 | 待启动 |
+| **Phase 1：`@ai-workspace-lab/dsh-subagent-acp`** | 独立可选插件仓库；实现标准 ACP JSON-RPC stdio 客户端，桥接本机 `codex` / `gemini` / `grok-build` CLI（严格禁止 Claude Code CLI），支持 `readonly` 与 `worktree_repair` 双模式 + 凭据清洗 + 单测 | Vitest + `tsc` + `tsdown` 全绿；实测对真实仓库触发只读分析与隔离 `git worktree` 修复，Host 捕获真实测试退出码 | 待启动 |
 | **Phase 2：`@ai-workspace-lab/dsh-connector-owl` & `dsh-connector-otel-prom`** | 两个互相独立、均从 Vault `kv/data/...` 读取凭据的观测连接器插件；Owl 插件含只读工具组与 Stdio MCP 适配器；OTel/Prom 插件对接 VictoriaMetrics/Alertmanager | Mock 测试 + 实机与 `vault-server` 连接器联调通过；零明文凭据落盘或泄漏到 WebView | 待启动 |
 | **Phase 3：`@ai-workspace-lab/dsh-sre-agent-loop`** | 4-Bot AgentTeams `profiles` + `toolPolicies` + `quality-gates` + 标准 Alertmanager v4 / CloudEvents 入口 + `SKILL.md` Runbook 编排 | 模拟故障注入可跑通 `Alert 分诊 → OPS 写 ./owl-reports/ RCA → CodeAgent worktree 修复 → SRE 审阅 Draft PR` | 待启动 |
 | **Phase 4：工作台、Git 与自动化任务端到端联调** | 增量扩展 `dsh-workbench-analytics`（`owl-incident` 看板来源与观测洞察卡片）+ `dsh-schedule` 发布后 10m/30m 延时回检 | 合并修复 PR 后，定时任务自动回查观测指标，恢复后看板自动移至 `已完成` 并回写 GitHub Issue | 待启动 |

@@ -28,7 +28,7 @@ tags:
 
 | 插件包名 | 定位 | 暴露的事实标准接口 | 可选协作对象（无强依赖） | 包状态 |
 |---|---|---|---|---|
-| **`@ai-workspace-lab/dsh-subagent-acp`** | 通用本地 Code Agent ACP 客户端 | ACP（JSON-RPC 2.0 stdio）→ `ctx.subagents`（`gemini-acp`、`codex-acp` 等）+ `acp_readonly_run` / `acp_worktree_repair` 工具 | 独立可用；自动发现本机已安装 CLI 与 workspace `SKILL.md` | 规划中（Phase 1） |
+| **`@ai-workspace-lab/dsh-subagent-acp`** | 通用本地 Code Agent ACP 客户端 | ACP（JSON-RPC 2.0 stdio）→ `ctx.subagents`（`codex-acp`、`gemini-acp`、`grok-build-acp`）+ `acp_readonly_run` / `acp_worktree_repair` 工具（严禁 Claude Code CLI） | 独立可用；自动发现本机已安装 CLI 与 workspace `SKILL.md` | 规划中（Phase 1） |
 | **`@ai-workspace-lab/dsh-connector-owl`** | 观测云 Owl CLI 适配插件 | MCP 工具代理 + `owl_sync` / `owl_show` / `owl_exec_readonly` / `owl_data_show` | 可选注入 `connectors`、`credentials`（读取 Vault 换绑结果）、可选加载 `owl-diagnostics` Skill | 规划中（Phase 2） |
 | **`@ai-workspace-lab/dsh-connector-otel-prom`** | 开源可观测栈连接器 | PromQL / LogQL / TraceQL / Alertmanager Webhook v4 / CloudEvents 1.0 | 可选注入 `connectors`、`credentials`（从 Vault 读取监控认证），适配 `observability.svc.plus` 与 CNCF 栈 | 规划中（Phase 2） |
 | **`@ai-workspace-lab/dsh-sre-agent-loop`** | 4-Bot AgentTeams 闭环编排包 | AgentTeams `profiles` + `toolPolicies` + `quality-gates` + 标准告警去重/分诊服务 + Runbook `SKILL.md` | 可选发现观测插件、ACP/Subagent 插件、`workbenchAnalytics`、`connectors`（Git/Vault）、`schedule` | 规划中（Phase 3） |
@@ -68,8 +68,8 @@ flowchart LR
 
 | 组合 | 安装的扩展插件集合 | 运行效果与降级边界 |
 |---|---|---|
-| **组合 A：纯本地 Code Agent 增强** | `dsh-subagent-acp` | 在任意 XWorkmate 对话或默认 AgentTeams 中，通过标准 ACP 直接调用本机 `gemini` / `codex` CLI 与 worktree 隔离修复。 |
-| **组合 B：观测云单会话排查** | `dsh-connector-owl` + `dsh-subagent-acp` | 在单会话中直接执行 `owl` 查询定位异常，再手派给本地 Gemini/Codex CLI 查看关联源码，无需启动 4-Bot 团队。 |
+| **组合 A：纯本地 Code Agent 增强** | `dsh-subagent-acp` | 在任意 XWorkmate 对话或默认 AgentTeams 中，通过标准 ACP 直接调用本机 `codex` / `gemini` / `grok-build` CLI 与 worktree 隔离修复。 |
+| **组合 B：观测云单会话排查** | `dsh-connector-owl` + `dsh-subagent-acp` | 在单会话中直接执行 `owl` 查询定位异常，再手派给本地 Codex / Gemini / Grok-build CLI 查看关联源码，无需启动 4-Bot 团队。 |
 | **组合 C：纯开源可观测性 4-Bot 闭环** | `dsh-connector-otel-prom` + `dsh-subagent-acp` + `dsh-sre-agent-loop` + `dsh-workbench-analytics` | Alertmanager Webhook 触发 4-Bot 闭环，使用 PromQL/LogQL 定位根因，worktree 修复后同步工作台看板与 GitLab/GitHub Draft PR。 |
 | **组合 D：观测云 Owl + 4-Bot 闭环** | `dsh-connector-owl` + `dsh-subagent-acp` + `dsh-sre-agent-loop` + `dsh-workbench-analytics` | 复用 Owl CLI 与 `owl-diagnostics` Skill 替代 PromQL 连接器，同一套 4-Bot 编排零代码修改即自动切换到 Owl 通道。 |
 | **组合 E：无工作台最小闭环** | 任意观测插件 + `dsh-subagent-acp` + `dsh-sre-agent-loop` | 未安装 `dsh-workbench-analytics` 时，看板写入优雅降级为输出结构化 `./sre-reports/` Markdown 与 Git Issue，系统不报错。 |
@@ -115,7 +115,7 @@ export function apply(ctx: Context): void {
 ### 2. 基于能力前缀与接口契约的服务发现（不认插件名，只认标准接口）
 `dsh-sre-agent-loop` 编排层不硬编码必须存在某个具体插件包，而是在运行时按**标准能力接口**探测可用组件：
 - **观测能力发现**：扫描 `ctx.tools`（或注册到全局 MCP 注册表的工具）中声明 `sre.observability.read` 能力的工具集（如 `owl_*`、`prom_*`、`loki_*`、`mcp__<id>__*`），并向 OPS / Alert Bot 系统提示词动态注入当前可用工具清单。
-- **Code Agent 发现**：读取 `ctx.subagents` 已注册 Provider（优先按策略路由 `gemini-acp`、`codex-acp`，同时兼容已有 `antigravity` / `claude-code`），若成员处于 `memberMaxDepth: 0` 模式，则通过 `acp_readonly_run` / `acp_worktree_repair` 工具网关完成调度。
+- **Code Agent 发现**：读取 `ctx.subagents` 已注册 Provider（优先按策略路由 `codex-acp`、`gemini-acp`、`grok-build-acp`，同时兼容已有 `antigravity`；**严格禁止 Claude Code CLI，含 `custom` 命令透传**），若成员处于 `memberMaxDepth: 0` 模式，则通过 `acp_readonly_run` / `acp_worktree_repair` 工具网关完成调度。
 - **Git Forge 发现**：优先通过 `dsh-connectors` 查询已启用的 `github` / `gitlab` / `gitea` 连接器实例，凭据均由 Vault KV v2 托管。
 
 ### 3. 包声明与打包基准

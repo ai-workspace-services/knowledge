@@ -30,7 +30,7 @@ tags:
 
 ## 一、方案全景与插件架构总览
 
-本方案将 **观测云（Guance Cloud）Owl CLI + `owl-diagnostics` Skill**、**OpenTelemetry / Prometheus 观测查询**、**本地 ACP Code Agent（Gemini / Codex CLI）** 与 **XWorkmate 4-Bot SRE 闭环编排** 组合为一套**可自由插拔、内核零硬编码（`builtIn: false`）**的桌面 AI 运维闭环：
+本方案将 **观测云（Guance Cloud）Owl CLI + `owl-diagnostics` Skill**、**OpenTelemetry / Prometheus 观测查询**、**本地 ACP Code Agent（Codex / Gemini / Grok-build CLI，严格禁止 Claude Code CLI）** 与 **XWorkmate 4-Bot SRE 闭环编排** 组合为一套**可自由插拔、内核零硬编码（`builtIn: false`）**的桌面 AI 运维闭环：
 
 1. **宿主壳层零硬编码**：XWorkmate（`ai-workspace-lab/xworkmate-app`）的 `@ai-workspace-lab/xworkmate-ui-layout` 仅暴露通用 UI 插槽 `bot-team.status-cards` 与 `bot-team.sections`，不耦合具体连接器或 SRE 业务逻辑；
 2. **能力底座独立交付**：`dsh-subagent-acp`、`dsh-connector-owl`、`dsh-connector-otel-prom` 与 `dsh-sre-agent-loop` 分别位于独立 Git 仓库，均通过 Cordis `ctx.inject(...)` 按需绑定宿主的 `connectors`、`credentials`、`tools`、`webServer`、`slots`、`layout`、`uiWorkspace`、`schedule` 等可选服务，缺失任意插件时自动降级；
@@ -58,7 +58,7 @@ flowchart TB
   subgraph VaultAndLocal["凭据与本地运行时环境"]
     Vault["HashiCorp Vault KV v2\n(kv/observability/datakit/hk-commercial)"]
     OwlCli["本机 Owl CLI v1.10.0\n(~/.local/bin/owl + ~/.owl/)"]
-    LocalAcp["本机 ACP Code Agents\n(gemini CLI / codex CLI)"]
+    LocalAcp["本机 ACP Code Agents\n(codex / gemini / grok-build CLI)"]
   end
 
   subgraph ExternalObs["外部观测平台与报警源"]
@@ -83,7 +83,7 @@ flowchart TB
 | --- | --- | --- | --- | --- | --- |
 | `ai-workspace-lab/xworkmate-app` | `cf2ab944`, `38faf8b7` | 发行版外壳（通用 Slot + `dsh-connectors` 同步） | 宿主提供 `bot-team.status-cards` & `bot-team.sections` | — | `/plugins/connectors/test`、`/plugins/connectors/vault/local-token` |
 | `ai-workspace-lab/dsh-connectors` | `b279ef3` | 连接器与凭据基础设施 | 挂载于 设置 → 连接器 | `mcp-bridge` 动态工具 | `POST /plugins/connectors/test`、`POST /plugins/connectors/vault/local-token` |
-| `ai-workspace-lab/dsh-subagent-acp` | `f3743ee` | ACP stdio 子代理与隔离 `git worktree` 修复（`builtIn: false`） | `bot-team.status-cards`（`id: subagent-acp-status`, `order: 10`） | `acp_readonly_run`、`acp_worktree_repair`；Providers: `gemini-acp`、`codex-acp` | `GET /plugins/subagent-acp/status` |
+| `ai-workspace-lab/dsh-subagent-acp` | `f3743ee` | ACP stdio 子代理与隔离 `git worktree` 修复（`builtIn: false`，**严格禁止 Claude Code CLI**） | `bot-team.status-cards`（`id: subagent-acp-status`, `order: 10`） | `acp_readonly_run`、`acp_worktree_repair`；Providers: `codex-acp`、`gemini-acp`、`grok-build-acp`（`grok agent stdio`） | `GET /plugins/subagent-acp/status` |
 | `ai-workspace-lab/dsh-connector-owl` | `ad5055f` | 观测云 Owl CLI 适配器、在线配置面板与 stdio MCP 桥（`builtIn: false`） | `bot-team.status-cards`（`id: connector-owl-status`, `order: 20`） | `owl_sync`、`owl_show`、`owl_exec_readonly`、`owl_data_show`（另在 `guance-owl` connector 注册） | `GET /plugins/connector-owl/status`、`POST /plugins/connector-owl/sync`、`GET`/`POST /plugins/connector-owl/config` |
 | `ai-workspace-lab/dsh-connector-otel-prom` | `63f0671` | OTel / Prometheus / Loki / Tempo / Alertmanager / 观测云 OpenAPI（`builtIn: false`） | `bot-team.status-cards`（`id: connector-otel-prom-status`, `order: 30`） | `obs_promql_query`、`obs_logql_query`、`obs_trace_query`、`obs_alertmanager_alerts` | `GET /plugins/connector-otel-prom/status` |
 | `ai-workspace-lab/dsh-sre-agent-loop` | `301e89c` | 4-Bot SRE 闭环编排、风暴去重、RCA 与工作台联动（`builtIn: false`） | `bot-team.sections`（`id: sre-virtual-ops-team`, `order: 10`） | `sre_alert_triage`、`sre_write_rca_report`、`sre_schedule_post_verify`；内置 Skills: `sre-incident-loop`、`ops-rca`、`alert-oncall` | `GET /plugins/sre-agent-loop/{status,profile,incidents}`、`POST /plugins/sre-agent-loop/alerts` |
@@ -149,7 +149,7 @@ flowchart LR
    - **Node.js `>= 22`** 与 **`pnpm`**（各独立插件构建与单测所需）；
    - **`git`、`curl`、`tar`、`bash`**；
    - **HashiCorp `vault` CLI**（用于向 `https://vault.svc.plus` 执行 `vault kv get/patch`）及本地 `~/.vault-token`；
-   - **本地 Code Agent CLI**（至少其一，供 `dsh-subagent-acp` 调用）：`gemini` CLI 与/或 `codex` CLI。
+   - **本地 Code Agent CLI**（至少其一，供 `dsh-subagent-acp` 调用）：`codex` CLI、`gemini` CLI 与/或 `grok` CLI（`grok agent stdio`；**严格禁止 Claude Code CLI，包括 `custom` 命令透传**）。
 2. 确认 XWorkmate 运行时 Profile 目录存在（macOS 默认路径）：
    ```bash
    export XW_DSH_HOME="$HOME/Library/Application Support/plus.svc.xworkmate/dsh-home"
@@ -689,7 +689,7 @@ owl exec owl.data.show_dql_namespace -f json
   1. 在某次长耗时阶段点击停止 / 触发 Halt；
   2. 尝试不带 resume 理由仅补充描述观察是否会私自恢复；
   3. 通过显式指令与原因恢复（`agent_teams_resume`）完成收尾并执行归档/清理；
-  4. 检查 `git worktree list` 与后台进程 `ps aux | grep -E 'gemini|codex|owl'`。
+  4. 检查 `git worktree list` 与后台进程 `ps aux | grep -E 'codex|gemini|grok|owl'`。
 - **预期结果**：
   - Halt 状态下绝不因单纯新增任务而自动恢复执行；
   - 显式 resume 后可继续未竟阶段；
@@ -773,8 +773,9 @@ owl exec owl.data.show_dql_namespace -f json
 1. **凭据零落盘、零回传、零进代码**：Vault Token（`hvs.*`）、观测云 API Key（`OWL_TOKEN` / `df_api_key`）、DataWay Token（`tkn_*`）仅通过加密 `dsh-credentials` 与 HTTPS Vault KV v2 运行时拉取，绝不写入 Git、`$DSH_HOME/storages/*.json`、WebView 响应或 RCA Markdown 报告；
 2. **禁止保存 `OWL_TEMP_CODE`**：一次性 Studio 授权码仅可用于 `owl login --dpop` 瞬时换绑；
 3. **严格子进程环境清洗**：`dsh-connector-owl` 与 `dsh-subagent-acp` 仅允许白名单环境变量进入子进程，所有 Token 严禁通过 CLI `argv` 传递（防止 `ps` 泄漏）；
-4. **守住生产变更红线**：`t1-triage` / `t2-rca` 严格只读，`t3-repair` 仅限隔离临时 `git worktree` 与 Draft PR，任何主干合入与生产重启/切流/扩缩容必须经过 **人类确认（`awaiting_human_review`）**；
-5. **关联设计文档**：
+4. **ACP 引擎准入与禁用边界**：`dsh-subagent-acp` 默认仅发现并接入 `codex-acp`、`gemini-acp` 与 `grok-build-acp`（`grok agent stdio`），**严格禁止 Claude Code CLI（包括通过 `custom` 自定义命令透传）**；
+5. **守住生产变更红线**：`t1-triage` / `t2-rca` 严格只读，`t3-repair` 仅限隔离临时 `git worktree` 与 Draft PR，任何主干合入与生产重启/切流/扩缩容必须经过 **人类确认（`awaiting_human_review`）**；
+6. **关联设计文档**：
    - [01 · 可组合开放标准 SRE 闭环架构总览](01-composable-plugin-architecture.md)
    - [02 · Bot 角色、AgentTeams 编排与工作台闭环状态机](02-bot-roles-agent-teams-and-closed-loop.md)
    - [03 · 事实标准对齐、Owl CLI 复用与 ACP 本地 Code Agent 桥接](03-owl-cli-acp-bridge-and-open-standards.md)

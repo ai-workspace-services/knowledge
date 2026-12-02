@@ -1,6 +1,6 @@
 ---
 title: 事实标准对齐、Owl CLI 复用与 ACP 本地 Code Agent 桥接
-description: 详述全链路采用 MCP、ACP、OTLP/PromQL、Alertmanager v4、Agent Skills 等开源事实标准，以及复用观测云 Owl CLI/Skill 桥接本机 Gemini/Codex CLI 的工程方案。
+description: 详述全链路采用 MCP、ACP、OTLP/PromQL、Alertmanager v4、Agent Skills 等开源事实标准，以及复用观测云 Owl CLI/Skill 桥接本机 Codex/Gemini/Grok-build CLI（并严格禁止 Claude Code CLI）的工程方案。
 slug: xworkmate-owl-acp-open-standards
 lang: zh
 date: 2026-12-02
@@ -12,8 +12,9 @@ tags:
   - promql
   - alertmanager
   - owl
-  - gemini-cli
   - codex-cli
+  - gemini-cli
+  - grok-build-cli
   - reference
 ---
 
@@ -31,7 +32,7 @@ tags:
 | 层次 | 选用事实标准 | 为什么不用私有协议 | 在 XWorkmate 中的落地点 |
 |---|---|---|---|
 | **工具协议** | **MCP**（Model Context Protocol, JSON-RPC 2.0） | 一次封装，DSH Host 与任意支持 MCP 的本地 CLI 均可复用 | 复用 `@ai-workspace-lab/dsh-connectors` 内置 `mcp-bridge`；开源 Prometheus/VM/Grafana MCP 与 Owl Adapter 同态接入 |
-| **子代理通信** | **ACP**（Agent Client Protocol, JSON-RPC 2.0 stdio） | 屏蔽各家 CLI 参数/事件流差异，避免“一个 CLI 写一套解析器” | `@ai-workspace-lab/dsh-subagent-acp` 对接 Gemini CLI / Codex CLI / Claude Code / OpenCode |
+| **子代理通信** | **ACP**（Agent Client Protocol, JSON-RPC 2.0 stdio） | 屏蔽各家 CLI 参数/事件流差异，避免“一个 CLI 写一套解析器” | `@ai-workspace-lab/dsh-subagent-acp` 对接 Codex CLI / Gemini CLI / Grok-build CLI（**严格禁止 Claude Code CLI，含 `custom` 命令透传**） |
 | **遥测信号与查询** | **OpenTelemetry (OTLP)** + **PromQL** / **LogQL** / **TraceQL** | 兼容 CNCF 与 `observability.svc.plus` 自建 VictoriaMetrics + Vector 栈 | `@ai-workspace-lab/dsh-connector-otel-prom` 原生直查；Owl `metrics` 命名空间亦支持 PromQL |
 | **告警事件格式** | **Alertmanager Webhook v4** + **CloudEvents 1.0** | 行业标准 Webhook 载荷与信封字段，兼容 Prometheus / vmalert / Grafana | `/plugins/sre-agent-loop/webhook/alerts` 标准入口，观测云事件经轻量映射进入同一管道 |
 | **排障与值守知识** | **Agent Skills 开放规范（`SKILL.md`）** | 纯 Markdown + 前置元数据，无运行时锁定，人与各 Agent 共读 | 直接复用 `owl-diagnostics/SKILL.md` 与自建 `sre-incident-loop/SKILL.md` |
@@ -68,19 +69,21 @@ tags:
    - 所有交付诊断必须保存为 `./owl-reports/` 下的标准 Markdown 报告，包含：**绝对时间范围、数据域与所用工具、总体结论、证据摘要、明确标为“推断”的推测项、后续步骤与缺口**。
 
 ### 3. 向开源标准协议收敛：Owl CLI → Standard MCP Adapter
-为使 Owl 能力无需为每个客户端（DSH / Gemini CLI / Codex CLI）重复写包装器，`@ai-workspace-lab/dsh-connector-owl` 规划内置一个轻量 **Stdio MCP Server Adapter**：
+为使 Owl 能力无需为每个客户端（DSH / Codex CLI / Gemini CLI / Grok-build CLI）重复写包装器，`@ai-workspace-lab/dsh-connector-owl` 规划内置一个轻量 **Stdio MCP Server Adapter**：
 - 将 `owl list`、`owl show`、`owl exec`（仅白名单只读工具集，写工具默认关闭或走审批）与 `owl data show` 映射为标准 MCP `tools/list` 与 `tools/call`。
-- 当本地 `gemini` 或 `codex` CLI 通过 ACP 启动排查任务时，Host 可直接把该标准 MCP 端点与 `owl-diagnostics` Skill 一并注入给 CLI，使不同编码引擎复用同一份观测能力。
+- 当本地 `codex`、`gemini` 或 `grok-build` CLI 通过 ACP 启动排查任务时，Host 可直接把该标准 MCP 端点与 `owl-diagnostics` Skill 一并注入给 CLI，使不同编码引擎复用同一份观测能力。
 
 ---
 
-## 三、通过标准 ACP 桥接本地 Code Agent（Gemini / Codex 等）
+## 三、通过标准 ACP 桥接本地 Code Agent（Codex / Gemini / Grok-build 等）
 
-### 1. 本机实测可用 CLI 与定位
-在当前开发宿主机上已核查存在的 CLI 二进制（均走标准子进程 + 凭据清洗隔离调度）：
-- **Gemini CLI**（`gemini`）：作为 ACP 适配主引擎之一（通过 ACP stdio 模式接入）。
-- **Codex CLI**（`codex`）：作为 ACP 适配主引擎之一（通过 ACP stdio / JSON 协议适配层统一抽象为标准 ACP Client 接口）。
-- **Antigravity CLI**（`agy`）：已由现有内置扩展 `@ai-workspace-lab/dsh-subagent-antigravity` 注册为 `ctx.subagents` Provider（`antigravity`），可与新的通用 ACP 插件并行共存、互为备份。
+### 1. 本机支持引擎与禁用边界
+默认支持发现与调度的 3 类引擎（均走标准子进程 + 凭据清洗隔离调度）：
+- **Codex CLI**（`codex-acp`）：优先使用 `codex-acp`（ACP stdio），或自动适配为 `codex exec --json --sandbox <read-only|workspace-write> -C <cwd> <prompt>` JSONL 流解析。
+- **Gemini CLI**（`gemini-acp`）：通过 `gemini --acp`（ACP stdio）或无头模式 `-p ... -o stream-json` 接入，`readonly` 强制 `--approval-mode plan`，`worktree_repair` 使用 `--approval-mode auto_edit`。
+- **Grok-build CLI**（`grok-build-acp`）：通过官方 `grok agent stdio` 命令以标准 ACP stdio 接入。
+- **Antigravity CLI**（`agy`）：由现有内置扩展 `@ai-workspace-lab/dsh-subagent-antigravity` 注册为 `ctx.subagents` Provider（`antigravity`），可与通用 ACP 插件并行共存、互为备份。
+- **Claude Code CLI 严格禁止边界**：`dsh-subagent-acp` 显式拒绝任何直接或间接的 `claude` / `claude-code` / `@anthropic-ai/claude-code` 请求（包括通过 `custom` 自定义命令参数透传）。
 
 ### 2. `@ai-workspace-lab/dsh-subagent-acp` 协议生命周期与安全隔离
 
@@ -88,7 +91,7 @@ tags:
 sequenceDiagram
   participant Host as DSH Host (@ai-workspace-lab/dsh-subagent-acp)
   participant Wt as 隔离 git worktree
-  participant Cli as 本地 Code Agent (Gemini / Codex ACP)
+  participant Cli as 本地 Code Agent (Codex / Gemini / Grok-build ACP)
 
   Host->>Host: 从环境/Vault Scrubbing 仅注入该引擎所需最小变量
   alt mode == worktree_repair
