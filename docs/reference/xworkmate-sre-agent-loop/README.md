@@ -120,6 +120,7 @@ flowchart TB
 | [02-bot-roles-agent-teams-and-closed-loop.md](02-bot-roles-agent-teams-and-closed-loop.md) | 4 大 Bot 职责、双通道执行策略、`@nanmicoder/dsh-agent-teams` `profiles`/`toolPolicies`/`quality-gates` 编排模型、与工作台 5 列看板 / GitHub / `dsh-schedule` 闭环状态机及标准数据契约 | 规划草案 |
 | [03-owl-cli-acp-bridge-and-open-standards.md](03-owl-cli-acp-bridge-and-open-standards.md) | 开源通用事实标准选型矩阵、观测云 Owl CLI + `owl-diagnostics` Skill 复用规程，以及标准 ACP 协议桥接本机 Gemini / Codex / Antigravity CLI 设计 | 规划草案 |
 | [04-vault-kv-credentials-security-and-roadmap.md](04-vault-kv-credentials-security-and-roadmap.md) | 基于 `cmdb-vault-paths` 规范的 Vault Server KV v2 路径与字段合同、最小权限 Policy、运行时凭据交付规则、安全红线及 Step 0 + Phase 1–4 实施路线图 | 规划草案 |
+| [05-step-by-step-owl-xworkmate-sre-closed-loop-guide.md](05-step-by-step-owl-xworkmate-sre-closed-loop-guide.md) | 观测云 Owl CLI（`v1.10.0`）+ XWorkmate 4 个独立可选插件的 Step-by-Step 部署配置手册、排障指南与 Agent Teams（`TC-01`–`TC-10`）验证测试套件 | 已落地实施指南 |
 
 ---
 
