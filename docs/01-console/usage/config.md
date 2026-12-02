@@ -35,7 +35,7 @@ There is no `package-lock.json`; do not run `npm install`. Enable Corepack once
 | `postcss.config.mjs` | PostCSS pipeline for Tailwind |
 | `tsconfig.json` | TypeScript compiler options and path aliases (`@/`, `@lib/`, `@server/`, …) |
 | `contentlayer.config.ts` | Contentlayer document types |
-| `middleware.ts` | Request middleware |
+| `src/middleware.ts` | Request middleware |
 | `.eslintrc.json` | ESLint rules |
 
 ## Deployment config
