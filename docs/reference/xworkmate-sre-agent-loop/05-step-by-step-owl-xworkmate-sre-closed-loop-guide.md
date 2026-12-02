@@ -640,7 +640,7 @@ owl exec owl.data.show_dql_namespace -f json
 - **验证目标**：验证 Captain 严格遵守 `approval="required"` 协议——创建 Staged 团队后必须暂停等待 Web 人工审阅，禁止同回合抢跑执行。
 - **执行步骤**：在 XWorkmate 主会话框发送：
   ```text
-  /agent-teams --profile sre-closed-loop 演练验证：分析最近 15 分钟 checkout-api 5xx 异常波动，输出只读 RCA 并在隔离 worktree 中补齐缺失的空指针回归单测与 Draft PR
+  /agent-teams --profile sre-closed-loop 演练验证：分析最近 15 分钟线上核心服务 5xx 异常波动，输出只读 RCA 并在隔离 worktree 中修正对应运行配置与回归校验，提交 Draft PR
   ```
 - **预期结果**：
   1. Captain（`sre-navigator`）先查询 `agent_teams_status`，随后调用 `agent_teams_create({ profile: "sre-closed-loop", approval: "required" })`；
