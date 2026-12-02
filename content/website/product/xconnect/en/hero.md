@@ -27,7 +27,7 @@ hero:
   imageCaption: "Interface preview · Values shown are demo data"
 services:
   title: "Network connectivity for everyday AI and developer tools"
-  names: ["ChatGPT", "Claude", "Gemini", "Grok", "GitHub"]
+  names: ["ChatGPT", "Gemini", "Grok AI"]
 wizard:
   title: "Sign up. Download. Sign in."
   description: "Three simple steps to start connecting to global AI."
