@@ -28,11 +28,11 @@ tags:
 
 ### 1. 逻辑路径与字段合同（`kv/<scope>/svc.plus/...`）
 
-> 说明：下表列出 KV v2 **逻辑路径**；通过 Vault HTTP API 读取时需要在 mount（`kv`）后插入 `/data/`（如 `kv/data/shared/svc.plus/services/sre-agent-loop/integrations/owl/default`），列举元数据则使用 `/metadata/`，且仅管理员或轮换流程拥有写与 list 权限。
+> 说明：下表列出 KV v2 **逻辑路径**；通过 Vault HTTP API 读取时需要在 mount（`kv`）后插入 `/data/`（如 `kv/data/observability/datakit/hk-commercial`），列举元数据则使用 `/metadata/`，且仅管理员或轮换流程拥有写与 list 权限。
 
 | 用途 | 逻辑 KV v2 路径 | 字段合同与安全约束 |
 |---|---|---|
-| **观测云 Owl CLI 换绑凭据** | `kv/<scope>/svc.plus/services/sre-agent-loop/integrations/owl/<workspace>` | `registry_endpoint`、`token`、`workspace_id`、`rotated_at`；**禁止存入一次性 `OWL_TEMP_CODE`**，仅存换绑后的长期凭据；默认只读范围优先 |
+| **观测云 Owl CLI 换绑凭据** | `kv/observability/datakit/<workspace>`（默认 `hk-commercial`；带 scope 时 `kv/<scope>/observability/datakit/<workspace>`） | `OWL_REGISTRY_ENDPOINT`、`OWL_TOKEN`（及 `DATAWAY_URL`、`OTEL_EXPORTER_OTLP_ENDPOINT` 等共享观测凭据）；**禁止存入一次性 `OWL_TEMP_CODE`**，仅存换绑后的长期凭据；默认只读范围优先 |
 | **可观测性（VictoriaMetrics / Prom / Loki / Tempo / 观测云）** | `kv/observability/datakit/<binding>`（默认 `hk-commercial`，如 `-mount="kv" "observability/datakit/hk-commercial"`） | `region`、`metrics_url`、`logs_url`、`traces_url`、`alertmanager_url`、`auth_type`（`none` \| `bearer` \| `basic` \| `df-api-key` \| `api-key`）、`df_api_key` / `bearer_token`、`username`、`password`，及 DataKit/OTLP 上报字段 `DATAWAY_*` / `OTEL_EXPORTER_OTLP_*`（仅授予 `read` 查询权限） |
 | **标准告警 Webhook 验签密钥** | `kv/<scope>/svc.plus/services/sre-agent-loop/webhooks/<source>` | `source`（`alertmanager` / `owl`）、`hmac_secret`、`allowed_issuers`、`rotated_at`；供 Host Webhook 入口验签 |
 | **Git Forge 自动化凭据（GitHub / GitLab / Gitea）** | `kv/<scope>/svc.plus/services/sre-agent-loop/integrations/git/<forge>/<org>` | `api_base_url`、`token` / GitHub App Installation 私钥引用、`allowed_repos`；仅限 `issues` 读写与创建 `pull_requests`（Draft PR），**禁止 `repo:admin`、禁止直推保护分支** |
@@ -76,8 +76,8 @@ flowchart LR
 
 | Policy / Bot 身份 | 允许读取的 Vault KV v2 路径前缀 | 禁止读取的凭据 | Host `tool_policy` 配合约束 |
 |---|---|---|---|
-| **`sre-alert-oncall`**（Alert Bot） | `kv/data/<scope>/svc.plus/services/sre-agent-loop/webhooks/*`<br>`.../integrations/owl/*`（只读查询部分） | Git PR 写 Token、ACP 写权限、任何部署/数据库写凭据 | 仅允许分诊、查告警与低风险只读核查 |
-| **`ops-analyst`**（OPS Bot） | `.../integrations/owl/*`<br>`kv/data/observability/datakit/*`（只读视图） | Git 写 Token、Webhook Secret、云控制面写密钥 | `sre-ops-readonly` 禁用一切代码写入工具 |
+| **`sre-alert-oncall`**（Alert Bot） | `kv/data/<scope>/svc.plus/services/sre-agent-loop/webhooks/*`<br>`kv/data/observability/datakit/*`（只读查询部分） | Git PR 写 Token、ACP 写权限、任何部署/数据库写凭据 | 仅允许分诊、查告警与低风险只读核查 |
+| **`ops-analyst`**（OPS Bot） | `kv/data/observability/datakit/*`（只读视图） | Git 写 Token、Webhook Secret、云控制面写密钥 | `sre-ops-readonly` 禁用一切代码写入工具 |
 | **`codeagent-fixer`**（CodeAgent Bot） | **仅允许 Git Draft PR Token（在创建 PR 步骤由 Host 代调，不暴露给 CLI 进程）**；本地 CLI 自身鉴权 | 一切观测写凭据、`VAULT_TOKEN`、PROD 任何业务密钥 | CLI 运行被锁在独立 `git worktree`，禁止直推 `main` |
 | **凭据轮换管理员（Human / Bootstrap Job）** | 对应路径的 `/data/` 与 `/metadata/` create/update 权限 | — | 常驻 Bot 与插件**永不持有** Vault 写/删权限 |
 
