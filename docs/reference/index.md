@@ -171,6 +171,16 @@ GitHub 组织入口：[ai-workspace-infra](https://github.com/ai-workspace-infra
 | [统一认证、安全红线与三大独立远端服务契约](xworkmate-dsh-distro/04-auth-security-and-remote-services.md) | `accounts.svc.plus` 登录/MFA/Sync、Fail-Closed 安全规则、`bridge`/`ai-desktop`/`mausbot` 独立部署与 `dsh-dbot-mausbot` 契约 | 基线与服务契约 |
 | [构建打包、自动化验收与排障实战手册](xworkmate-dsh-distro/05-build-verification-and-troubleshooting.md) | 全链路门禁命令、实机联调 8 类工程避坑实录与独立可选插件安装验证流程 | 实测验证 |
 
+### XWorkmate 可组合 SRE / OPS / Alert / CodeAgent 闭环插件规划（2026-12-02）
+
+| 文档 | 用途 | 状态 |
+| --- | --- | --- |
+| [XWorkmate 可组合 SRE 闭环插件规划总览](xworkmate-sre-agent-loop/README.md) | 观测驱动 4-Bot 闭环定位、全插件化非内置原则、事实标准对齐、Vault 凭据托管与拓扑总览 | 规划草案 |
+| [可组合插件化架构与解耦扩展规范](xworkmate-sre-agent-loop/01-composable-plugin-architecture.md) | 5 个独立可选插件矩阵（`builtIn: false`）、A–E 自由组合场景、Cordis 4.1 `ctx.inject` 可选发现与 `tsdown` 打包契约 | 规划草案 |
+| [4-Bot 角色契约、AgentTeams 编排与全链路闭环](xworkmate-sre-agent-loop/02-bot-roles-agent-teams-and-closed-loop.md) | SRE 领航员 / OPS / Alert / CodeAgent 权限隔离、AgentTeams `profiles`/`toolPolicies`、工作台 5 列看板、Git Forge 与 `dsh-schedule` 闭环 | 规划草案 |
+| [事实标准对齐、Owl CLI 复用与 ACP 本地 Code Agent 桥接](xworkmate-sre-agent-loop/03-owl-cli-acp-bridge-and-open-standards.md) | MCP / ACP / OTLP / Alertmanager v4 / `SKILL.md` 对齐、观测云 Owl CLI + `owl-diagnostics` 复用规程与 Gemini/Codex ACP 桥接 | 规划草案 |
+| [Vault KV v2 凭据治理、安全红线与分阶段落地路线图](xworkmate-sre-agent-loop/04-vault-kv-credentials-security-and-roadmap.md) | Vault Server `kv/<scope>/svc.plus/...` 路径合同、按角色最小只读 Policy、凭据清洗与 Step 0 + Phase 1–4 路线图 | 规划草案 |
+
 ### 全链路网络性能与双链路可观测性专题（2026-10-23）
 
 | 文档 | 用途 | 状态 |
