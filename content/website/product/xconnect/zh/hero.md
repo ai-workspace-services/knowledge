@@ -27,7 +27,7 @@ hero:
   imageCaption: "界面展示 · 图中数值为演示数据"
 services:
   title: "面向日常 AI 与开发工具的网络连接"
-  names: ["ChatGPT", "Claude", "Gemini", "Grok", "GitHub"]
+  names: ["ChatGPT", "Gemini", "Grok AI"]
 wizard:
   title: "注册。下载。登录。"
   description: "简单三步，启动全球 AI 加速。"
