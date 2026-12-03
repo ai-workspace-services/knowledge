@@ -3,7 +3,7 @@ navigation:
   label: "XConnect 导航"
   links:
     - { label: "产品", href: "#xconnect-title" }
-    - { label: "使用攻略", href: "https://github.com/ai-workspace-services/knowledge/blob/main/docs/zh/overseas-ai-service-access-guide.md" }
+    - { label: "使用攻略", href: "https://github.com/ai-workspace-services/knowledge/blob/main/docs/get-started/overseas-ai-service-access-guide.zh.md" }
     - { label: "好友推荐活动", href: "/referral" }
     - { label: "GitHub", href: "https://github.com/ai-workspace-xstream/xconnect-app" }
   cta: { label: "注册", href: "/register" }
@@ -62,7 +62,7 @@ guide:
   description: "注册、登录、订阅与账号恢复的参考攻略。"
   cta:
     label: "阅读使用攻略"
-    href: "https://github.com/ai-workspace-services/knowledge/blob/main/docs/zh/overseas-ai-service-access-guide.md"
+    href: "https://github.com/ai-workspace-services/knowledge/blob/main/docs/get-started/overseas-ai-service-access-guide.zh.md"
   note: "网络连接与第三方账号注册是独立环节。"
   image: "/marketing/xconnect/ai-service-guide.png"
   imageAlt: "XConnect 全球 AI 服务使用攻略"

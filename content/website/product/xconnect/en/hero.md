@@ -3,7 +3,7 @@ navigation:
   label: "XConnect navigation"
   links:
     - { label: "Product", href: "#xconnect-title" }
-    - { label: "Guide", href: "https://github.com/ai-workspace-services/knowledge/blob/main/docs/zh/overseas-ai-service-access-guide.md" }
+    - { label: "Guide", href: "https://github.com/ai-workspace-services/knowledge/blob/main/docs/get-started/overseas-ai-service-access-guide.zh.md" }
     - { label: "Referral program", href: "/referral" }
     - { label: "GitHub", href: "https://github.com/ai-workspace-xstream/xconnect-app" }
   cta: { label: "Sign up", href: "/register" }
@@ -62,7 +62,7 @@ guide:
   description: "A practical reference for registration, sign-in, subscriptions, and account recovery."
   cta:
     label: "Read the guide"
-    href: "https://github.com/ai-workspace-services/knowledge/blob/main/docs/zh/overseas-ai-service-access-guide.md"
+    href: "https://github.com/ai-workspace-services/knowledge/blob/main/docs/get-started/overseas-ai-service-access-guide.zh.md"
   note: "Network connectivity and third-party account registration are separate steps. The linked guide is in Chinese."
   image: "/marketing/xconnect/ai-service-guide.png"
   imageAlt: "XConnect guide to using global AI services"
