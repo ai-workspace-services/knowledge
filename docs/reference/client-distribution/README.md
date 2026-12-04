@@ -29,7 +29,7 @@ tags:
 | :--- | :--- | :--- |
 | **CN 镜像域名与存储** | `https://cn-dl.svc.plus`（阿里云 OSS + 阿里云 CDN） | **面向所有产品矩阵设计**的中国大陆主镜像根域，统一承接 `/releases/<product>/*` 与 `/offline-package/<product>/*` |
 | **Global 镜像域名与存储** | `https://dl.svc.plus`（Cloudflare R2） | **面向所有产品矩阵设计**的全球主镜像根域（沿用既有 `dl.svc.plus`），与 CN 镜像保持目录与 `release-matrix.json` 同构 |
-| **应用商店渠道状态** | 四端商店当前均标记为 **暂未上架 / 仅提供直装**，并在 GitOps 与 UI 中**完整预留链接槽** | 覆盖 iOS（App Store / TestFlight）、Android（Google Play）、Windows（Microsoft Store）、macOS（Mac App Store）；后续商店过审上架后仅需更新 GitOps ConfigMap 状态与 URL，无需改动前端代码 |
+| **应用商店渠道状态** | **2026-12-04**，Apple 入口已提供 iPhone · iPad · Mac 的 TestFlight 公测。Google Play、Microsoft Store 和 Mac App Store 独立入口仍为待上架。 | 商店状态与 URL 由 GitOps ConfigMap 下发。[XConnect 下载页](https://xconnect.svc.plus/download?product=xconnect) · [生产渠道配置](https://github.com/ai-workspace-infra/gitops/blob/d854b2c8e3dfdf9135f015810a2e043b971cae7e/services/prod-k3s-v6/web-saas-prod/download-channels-configmap.yaml) |
 | **CN OSS 防盗链 / 防刷策略** | 首期采用 **公开读 + CDN 带宽封顶** | 降低首期对接复杂度，通过阿里云 CDN 带宽封顶与告警控制异常流量成本；在 Vault KV 与 Portal 中预留后续切换为 **阿里云 CDN Type-A 短期签名鉴权** 的扩展位 |
 | **版本矩阵权威源与前端边界** | **CI 生成 Release 版本矩阵（Single Source of Truth），前端 UI 纯展示** | 由 `xconnect-app/.github/workflows/build-and-release.yml` 产出统一 `release-matrix.json`（含 `stable` / `latest` 通道与近期版本历史、各平台架构/格式/校验值/受众分类）并原子同步至 `cn-dl.svc.plus` 与 `dl.svc.plus`；`portal` 仅拉取该矩阵并叠加 GitOps 商店预留槽进行纯数据驱动渲染，**零文件名正则猜测、零硬编码平台/格式表** |
 | **CN 包仓库域名与存储（新增）** | `https://cn-repo.svc.plus`（阿里云 HK OSS + 阿里云 CDN，可配置） | 面向所有产品矩阵的中国大陆包仓库平面，托管短 TTL 静态索引（`/apt/*`、`/rpm/*`、`/homebrew/tap.git`、`/scoop/bucket.git`、`/install.sh`、`/install.ps1`、GPG 公钥） |
