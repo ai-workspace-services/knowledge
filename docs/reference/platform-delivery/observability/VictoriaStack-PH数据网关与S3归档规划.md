@@ -87,7 +87,7 @@ flowchart LR
 
 **待处理**
 
-1. XConnect owner 修复 One 加入错误 `signed_config_future`，验证 Windows、WSL/K3s 到 HK 的实际路由、DNS、MTU 和 TLS。当前 Accelerate 已有接口但不能据此推断 One 私网已通。
+1. XConnect owner 排查历史 One 加入错误 `signed_config_future`。本轮从 Windows SSH 会话只读调用 One `status` 返回 `device_credential_storage_unavailable`，无法由此确认桌面会话中的 One 状态；需在可访问设备凭据的会话确认登录/加入，再验证 Windows、WSL/K3s 到 HK 的路由、DNS、MTU 和 TLS。Accelerate 接口不能证明 One 私网已通。
 2. Playbooks owner 在 HK 上做只读服务和资源盘点，再部署归档 systemd、vmauth、S3FS 限额 tmpfs 和凭据续期；保留现有 Fluxgate/业务及回退状态。
 3. Vault/S3 owner 准备专用写入、只读回放、审计身份与 SIT bucket prefix/lifecycle；不复用全局 root Vault 身份。
 4. GitOps owner 在凭据及 One 网络门槛就绪后，为三类采集添加独立远端目标和有界持久队列，先发隔离标记样本。
