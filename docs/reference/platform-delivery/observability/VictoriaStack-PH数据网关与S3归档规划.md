@@ -80,7 +80,7 @@ flowchart LR
 
 **已完成的候选/静态证据**
 
-- 本地 VictoriaStack 功能分支 `feature/ph-s3fs-archive` 提供原始请求归档服务、vmauth/systemd/S3FS 模板、短期凭据续期辅助程序和按需回放工具。它是归档候选，不是 Victoria 三种数据库的原生 S3 tier。分支当前本地提交为 `dc112a6`；本轮未向该源码仓库推送或部署。
+- VictoriaStack 源码候选已在 [PR #1](https://github.com/ai-workspace-infra/VictoriaStack/pull/1) 提交，分支 `feature/ph-s3fs-archive` 当前 head 为 `dc112a6`。它提供原始请求归档服务、vmauth/systemd/S3FS 模板、短期凭据续期辅助程序和按需回放工具；属于归档实现，不是 Victoria 三种数据库的原生 S3 tier。PR 描述记录了 S3FS 1.97/160 MiB 挂载、隔离 S3 fixture 读回和拒写测试；代码未合并，本轮未部署。
 - 本地隔离测试记录验证 S3FS 1.97 使用 160 MiB tmpfs 的挂载空间；HK 主机的实际版本和容量尚未核实。
 - GitOps 候选 PR [#1095](https://github.com/ai-workspace-infra/gitops/pull/1095) 已拆分目标 Flux 根入口和阶段依赖；静态渲染通过，尚未合并或应用。
 - 对比旧 SIT 和候选 Grafana ConfigMap 内的 JSON：两边各 23 份，UID 无缺失/多余，规范化 JSON 完全相同。此项证明定义副本一致，不证明候选 Grafana 已部署或运行。
