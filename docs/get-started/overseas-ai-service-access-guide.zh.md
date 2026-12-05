@@ -132,6 +132,46 @@ Desktop 包括 macOS、Windows 和 Linux 客户端，操作逻辑相同：
 
 如果下载页、控制台或服务页面无法打开，先排查网络连接、DNS、应用版本和账号状态。不要通过伪造地区、虚假资料或重复注册来强行通过平台验证。
 
+### 4. XConnect 快速使用手册（中英双语 / Bilingual User Manual）
+
+#### 4.1 免登录基础连接 / Basic Connection Without Sign-In
+
+- **中文**：如果你已有自建或授权节点的 `vless://` 链接，**无需注册或登录账号**，安装并打开 XConnect 后即可直接导入并建立连接。
+- **English**: If you already have a `vless://` link from your self-hosted or authorized server, **no account registration or sign-in is required**—launch XConnect, import the URI, and connect directly.
+
+标准 VLESS 链接格式示例（请替换为你的实际参数，切勿在公开文档中泄露真实 UUID）：  
+Example VLESS URI format (replace placeholders with your own values; never expose a live UUID publicly):
+
+```text
+vless://<your-uuid>@<server-host>:443?encryption=none&type=xhttp&security=tls&host=<server-host>&path=%2Fsplit&mode=auto&sni=<server-host>&fp=chrome&alpn=h2%2Chttp%2F1.1%2Ch3#<node-name>
+```
+
+#### 4.2 macOS / Desktop & iOS / iPadOS 操作步骤 / Step-by-Step Guide
+
+![XConnect 首页未连接状态（英文界面） / XConnect Home screen in Disconnected state](../../assets/images/xconnect-en-home-disconnected.jpg)
+
+1. **打开应用 / Launch XConnect**：安装并打开 XConnect（支持通过顶部栏右上角 `中 / EN` 切换界面语言 / switch UI language via `EN / 中` in the top-right bar）。
+2. **导入节点链接 / Import Connection URI**（二选一 / choose either method）：
+   - **方式 A（手动输入 / Manual Paste）**：点击右上角 `+` → 选择 `输入连接`（`Enter Connection`）→ 在 `粘贴链接`（`Paste Link`）框粘贴以 `vless://` 开头的链接 → 点击 `保存配置`（`Save Config`）。
+   - **方式 B（剪贴板导入 / Clipboard Import）**：先复制 `vless://` 链接到系统剪贴板 → 点击右上角 `+` → 选择 `从剪贴板导入`（`Import from Clipboard`）。
+
+![XConnect 粘贴链接页面 / XConnect Paste Link screen](../../assets/images/xconnect-en-paste-link.jpg)
+
+3. **同意隐私提示并启动连接 / Review Privacy Notice & Start Connection**：
+   - 回到 `首页`（`Home`），在 `连接列表`（`Connections`）中选择刚导入的节点，点击 `开始连接`（`Start Connection`）。
+   - 首次连接会弹出隐私说明，确认后点击 `继续连接`（`Continue to connect`），并按 macOS / iOS / iPadOS 系统提示点击 `允许`（`Allow`）以添加 VPN 配置。
+4. **验证与断开 / Verify & Disconnect**：
+   - 首页状态变为 `已连接`（`Connected`）后，界面会实时展示下载/上传速率（`Download` / `Upload`）、`CPU`、`内存`（`Memory`）与`延迟`（`Latency`）。
+   - 使用完成后点击 `断开连接`（`Disconnect`）。
+
+![XConnect 首页已连接状态与实时指标 / XConnect Home screen in Connected state](../../assets/images/xconnect-en-home-connected.jpg)
+
+#### 4.3 高级功能、可选诊断与隐私说明 / Advanced Features, Optional Tools & Privacy
+
+- **连接器与账号管理 / Connectors & Account Management**：如需同步云端节点或管理自建工作区服务端，可在 `连接器`（`Connectors`）页登录；已登录用户可在 `连接器 → 删除账号`（`Connectors → Delete account`）直接发起账号删除申请。
+- **按需开启的可选诊断工具 / Optional Opt-In Diagnostic Tools**：在 `设置 → 系统 → 实验特性`（`Settings → System → Experimental Features`）中，**网络自诊断**（`Network self-diagnosis`）、**应用隐私检查**（`App privacy check`）与**冲突检测与一键修复**（`Conflict check & quick repair`）默认均处于关闭状态，仅在用户手动开启后才会挂载并运行。
+- **隐私与日志口径 / Privacy & Operational Logs**：客户端不检测或留存浏览内容。如选择连接 XConnect 运营节点，服务端仅为维护与排障保留 3 天运行日志；如连接自建服务端，则由节点运营方自行控制（详见 [隐私政策](https://xworktech.com/privacy/)）。
+
 ## 二、整体关系
 
 ```text
