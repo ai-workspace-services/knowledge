@@ -82,18 +82,18 @@ flowchart LR
 
 - VictoriaStack 源码候选位于 [PR #1](https://github.com/ai-workspace-infra/VictoriaStack/pull/1)，当前实现版本为 [ea28c3f](https://github.com/ai-workspace-infra/VictoriaStack/commit/ea28c3f)。它提供原始请求归档服务、vmauth/systemd/S3FS 模板、短期凭据续期辅助程序和按需回放工具；属于归档实现，不是 Victoria 三种数据库的原生 S3 tier。当前补充了独立 `victoria-archive.svc.plus` Host/SNI/TLS site block，S3FS 会话权限和目录已泛化为 SIT 归档用途。PR 描述记录了 S3FS 1.97/160 MiB 挂载、隔离 S3 fixture 读回和拒写测试；本地 Go 单测、Linux/amd64 静态构建、C 凭据辅助库编译和 diff 检查通过。代码未合并，本轮未部署。
 - 本地隔离测试记录验证 S3FS 1.97 使用 160 MiB tmpfs 的挂载空间；HK 主机的实际版本、容量、S3 bucket 访问与凭据续期尚未核实。
-- GitOps 候选 PR [#1095](https://github.com/ai-workspace-infra/gitops/pull/1095) 已拆分目标 Flux 根入口和阶段依赖；静态渲染通过，尚未合并或应用。
+- GitOps 候选 PR [#1095](https://github.com/ai-workspace-infra/gitops/pull/1095) 已拆分目标 Flux 根入口和阶段依赖；静态渲染通过，尚未合并或应用。按 PR 固定 OCI digest 及 chart 版本重新渲染后，已启用稳态工作负载中显式声明的 requests 合计为 `1070m CPU / 3248Mi RAM`，limits 合计 `3950m CPU / 5184Mi RAM`。ESO 三组件无 requests/limits，VPA 三组件无 limits，初始化 Job、K3s、Flux 及系统开销不在合计中；DataKit 为 0 副本。此静态值不能证明 2 vCPU/4 GiB 全量运行可行。
 - 对比旧 SIT 和候选 Grafana ConfigMap 内的 JSON：两边各 23 份，UID 无缺失/多余，规范化 JSON 完全相同。此项证明定义副本一致，不证明候选 Grafana 已部署或运行。
 
 **待处理**
 
-1. Windows/WSL 基线只读复核：Debian 12 WSL2 systemd 与 K3s 运行，节点 Ready；`cluster-cidr=10.44.0.0/16`、`service-cidr=10.45.0.0/16`，不与旧集群网段重叠。WSL 尚无 XConnect-One CLI/unit，去 One IP 的路由仍走 WSL 默认网关；Windows 有 XConnect 程序/进程但未发现 One 网卡或专用路由，故当前无 One 连通证据。Windows CLI `status` 返回通用 exit 1，因实际 state-dir 未确认未作状态推断。
+1. Windows/WSL 基线只读复核：Debian 12 WSL2 systemd 与 K3s 运行，节点 Ready；`cluster-cidr=10.44.0.0/16`、`service-cidr=10.45.0.0/16`，不与旧集群网段重叠。Windows 可见 `xconnect-one.exe` 进程，但 `xconnect-one` 服务不存在、无 One 网卡/专用路由，默认路由经 WLAN；WSL 无 One CLI/unit，去 One IP 的路由仍走 WSL 默认网关。WSL 对 `10.67.0.5:443` 的 TCP 连接超时。此路由与单端口探测都不能证明隧道握手或目标全量不可达，当前无 One 连通证据。Windows CLI `status` 返回通用 exit 1，因实际 state-dir 未确认未作状态推断。
 2. Windows 最近一次启动时间记录为 2026-12-05 22:57；此前 22:51、22:57 重启由本任务的验证操作触发，21:52 的重启触发源仍未确认。当前不以反复重启做验收；需另行取得稳定开机启动证据。
 3. Playbooks bootstrap PR [#1076](https://github.com/ai-workspace-infra/playbooks/pull/1076) 已增加 Debian/APT 支持，但 GitHub `layout` 检查被 PR 基线上已有的 `roles/gitea_mirror`、`roles/k6-performance` 目录失败阻断，未合并、未在 WSL 安装 Ansible/Git。Playbooks owner 需处理基线后才能走合并和本机 bootstrap。
 4. Playbooks owner 在 HK 上做只读服务/端口/资源盘点，再部署归档 systemd、vmauth、S3FS 限额 tmpfs 和凭据续期；先验收独立 Host/SNI 与 TLS，保留现有 Fluxgate/业务及回退状态。
 5. Vault/S3 owner 准备专用 S3FS 短期身份、只读回放和审计身份及 SIT bucket/prefix/lifecycle；不复用全局 root Vault 身份。
 6. GitOps owner 在凭据及 One 网络门槛就绪后，为三类采集添加独立远端目标和有界持久队列，先发隔离标记样本。
-7. 解决旧 SIT 实测约 6.3 GiB 与目标 4 GiB 的容量差距，通过减载或远端归档后实测证明全量 SIT 可用；缺证据时不切入口。
+7. 解决旧 SIT 实测约 6.3 GiB 与目标 4 GiB 的容量差距。当前按精确 chart digest 渲染的常驻 requests 为 `1070m CPU / 3248Mi RAM`，尚未包含 ESO requests、K3s/Flux 和系统开销。只读现场看到 WSL 节点 allocatable 为 `4013052Ki`（约 `3.83Gi`），当前节点内存用量 `795Mi`，3 个 kube-system Pod 合计 requests 为 `140Mi`；若叠加候选显式 requests，名义余量约 `531Mi`，但实际峰值/缓存及 ESO、Flux 资源未计入。现无候选负载 RSS/OOM、启动阶段峰值或稳定运行数据，不能判定 2 vCPU/4 GiB 全量可行或不可行。通过实测/减载证明容量可用；缺证据时不切入口。
 8. 旧集群 live API 当前 SSH 查询返回 Unauthorized；需由独立审计身份取得只读 Flux/工作负载基线，再按阶段部署和验收。
 9. 回放历史批次后验证旧 23 个面板定义和新鲜样本，随后才讨论 DNS、入口交接或下线旧集群。
 
