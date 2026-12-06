@@ -69,9 +69,9 @@ flowchart LR
 ## 分阶段验收
 
 1. **冻结基线**：记录旧 SIT 服务、HelmRelease/Flux 状态、Ingress 与依赖；导出 Dashboard JSON、变量、数据源 UID 和文件夹。面板副本可离线恢复。
-2. **验收 Windows/WSL 底座**：检查 WSL 2 vCPU/4 GiB、systemd、K3s Ready、独立 Pod/Service CIDR、系统 Pod 镜像拉取、磁盘、开机任务。任何需重启的检查必须避免反复重启，先保存事件证据。
+2. **验收 Windows/WSL 底座**：检查 WSL 2 4 vCPU/6 GiB、systemd、K3s Ready、独立 Pod/Service CIDR、系统 Pod 镜像拉取、磁盘、开机任务。任何需重启的检查必须避免反复重启，先保存事件证据。
 3. **验收 One 网络**：确认 One 登录/加入成功，目标是 `net-jp-xconnect-01`；分别验证 Windows 与 WSL/K3s 到 HK One IP 的路由、DNS、MTU、443/TLS。Accelerate 不代表 One 私网，两个功能分开验收。
-4. **部署计算端**：使用目标专用 Flux 源和最小 Vault 工作负载身份，按入口、ESO、存储、PostgreSQL、VictoriaStack、MCP、Web SaaS 的依赖逐批部署。核验全量负载在 2 vCPU/4 GiB 实测可运行；不能以 Pod Ready 或 requests 代替容量证据。
+4. **部署计算端**：使用目标专用 Flux 源和最小 Vault 工作负载身份，按入口、ESO、存储、PostgreSQL、VictoriaStack、MCP、Web SaaS 的依赖逐批部署。当前目标配置为 4 vCPU/6 GiB；核验全量负载在此规格下实测可运行，不能以 Pod Ready 或 requests 代替容量证据。
 5. **部署 HK 归档端**：只读盘点目标主机现有服务/端口/资源；先对隔离 S3 前缀部署，通过 One 私网域名、TLS、鉴权和拒绝测试后再接真实采集。
 6. **端到端数据验收**：从 Windows 与 WSL/K3s 分别发送三类唯一标记，确认本地近期查询成功、HK 创建对象、独立只读身份下载校验成功、隔离实例回放可查询。S3 拒写或 One 中断时归档端不确认成功且在线查询正常。
 7. **验收 Grafana 并灰度**：逐项核对 23 个 Dashboard UID、标题、面板查询、变量、数据源 UID、文件夹；新样本面板能出图。然后才逐域名切换，保留旧 SIT 回退入口。
@@ -82,7 +82,7 @@ flowchart LR
 
 - VictoriaStack 源码候选位于 [PR #1](https://github.com/ai-workspace-infra/VictoriaStack/pull/1)，当前实现版本为 [ac4282d](https://github.com/ai-workspace-infra/VictoriaStack/commit/ac4282d)。它提供原始请求归档服务、vmauth/systemd/S3FS 模板、短期凭据续期辅助程序和按需回放工具；属于归档实现，不是 Victoria 三种数据库的原生 S3 tier。当前补充了独立 `victoria-archive.svc.plus` Fluxgate Host/SNI/TLS site fragment，S3FS 会话权限和目录已泛化为 SIT 归档用途。PR 描述记录了 S3FS 1.97/160 MiB 挂载、隔离 S3 fixture 读回和拒写测试；本地 Go 单测、Linux/amd64 静态构建、C 凭据辅助库编译和 diff 检查通过，并用 HK 现有 Fluxgate v0.2.0 CLI 验证该独立 site fragment。服务未部署。
 - 本地隔离测试记录验证 S3FS 1.97 使用 160 MiB tmpfs 的挂载空间。HK 只读盘点确认 Debian 13、1 vCPU/1.9 GiB RAM、40 GiB 根盘、Fluxgate v0.2.0；当前未安装 `s3fs`、无 S3FS 挂载，Fluxgate 已占用 80/443，现有 listener 没有 18427。S3 bucket 访问、One 私网连通、证书和凭据续期仍未核实。
-- GitOps 候选 PR [#1095](https://github.com/ai-workspace-infra/gitops/pull/1095) 已拆分目标 Flux 根入口和阶段依赖；静态渲染通过，尚未合并或应用。按 PR 固定 OCI digest 及 chart 版本重新渲染后，已启用稳态工作负载中显式声明的 requests 合计为 `1070m CPU / 3248Mi RAM`，limits 合计 `3950m CPU / 5184Mi RAM`。ESO 三组件无 requests/limits，VPA 三组件无 limits，初始化 Job、K3s、Flux 及系统开销不在合计中；DataKit 为 0 副本。此静态值不能证明 2 vCPU/4 GiB 全量运行可行。
+- GitOps 候选 PR [#1095](https://github.com/ai-workspace-infra/gitops/pull/1095) 的目标 Flux 根入口和分阶段依赖已合并，随后由 PR [#1097](https://github.com/ai-workspace-infra/gitops/pull/1097) 修正并保留现有 Secret Kustomization 名称；目标集群当前已固定到 Git revision `fea0da7d212cf9c366e415f5df417afeb520abb4`。按固定 OCI digest 及 chart 版本渲染后，已声明的稳态工作负载 requests 合计为 `1070m CPU / 3248Mi RAM`，limits 合计 `3950m CPU / 5184Mi RAM`。ESO 三组件无 requests/limits，VPA 三组件无 limits，初始化 Job、K3s、Flux 及系统开销不在合计中；DataKit 为 0 副本。此静态值不能证明 4 vCPU/6 GiB 全量运行可行。
 - 对比旧 SIT 和候选 Grafana ConfigMap 内的 JSON：两边各 23 份，UID 无缺失/多余，规范化 JSON 完全相同。此项证明定义副本一致，不证明候选 Grafana 已部署或运行。
 
 **待处理**
@@ -93,11 +93,15 @@ flowchart LR
 4. Playbooks owner 已完成 HK 只读盘点；待可信短期身份/凭据及 S3 bucket contract 准备好后，再部署归档 systemd、vmauth、S3FS 限额 tmpfs 和凭据续期。独立 Host/SNI 片段已通过目标 Fluxgate v0.2.0 CLI 的离线严格校验，但证书文件尚不存在；部署时先验收 TLS 与 route，再保留既有 Fluxgate/业务及回退状态。
 5. Vault/S3 owner 准备专用 S3FS 短期身份、只读回放和审计身份及 SIT bucket/prefix/lifecycle；不复用全局 root Vault 身份。
 6. GitOps owner 在凭据及 One 网络门槛就绪后，为三类采集添加独立远端目标和有界持久队列，先发隔离标记样本。
-7. 解决旧 SIT 实测约 6.3 GiB 与目标 4 GiB 的容量差距。当前按精确 chart digest 渲染的常驻 requests 为 `1070m CPU / 3248Mi RAM`，尚未包含 ESO requests、K3s/Flux 和系统开销。只读现场看到 WSL 节点 allocatable 为 `4013052Ki`（约 `3.83Gi`），当前节点内存用量 `795Mi`，3 个 kube-system Pod 合计 requests 为 `140Mi`；若叠加候选显式 requests，名义余量约 `531Mi`，但实际峰值/缓存及 ESO、Flux 资源未计入。现无候选负载 RSS/OOM、启动阶段峰值或稳定运行数据，不能判定 2 vCPU/4 GiB 全量可行或不可行。通过实测/减载证明容量可用；缺证据时不切入口。
+7. 验证 4 vCPU/6 GiB 是否承载全量目标负载。当前 WSL 实测可用内存约 `5.8Gi`，K3s 节点为 `Ready`；Flux 已固定到 revision `fea0da7d212cf9c366e415f5df417afeb520abb4`。候选静态 requests 为 `1070m CPU / 3248Mi RAM`，但 ESO 无 requests，且 K3s/Flux 和系统开销、初始化峰值及稳态 RSS 尚未纳入。当前只有基础平台负载，不能据此宣称全栈容量通过；业务负载部署后采集峰值、重启/OOM 和稳定运行数据再验收，缺证据时不切入口。
 8. 旧集群 live API 当前 SSH 查询返回 Unauthorized；需由独立审计身份取得只读 Flux/工作负载基线，再按阶段部署和验收。
 9. 回放历史批次后验证旧 23 个面板定义和新鲜样本，随后才讨论 DNS、入口交接或下线旧集群。
 
-**当前状态：** GitOps PR 和知识库文档处于候选阶段。已通过 Mac 的 SSH `known_hosts` 指纹匹配对 HK 做只读盘点，并以现有 Fluxgate v0.2.0 二进制离线校验候选片段；未修改 HK 配置、服务、S3、Vault 或 One DNS，也没有把候选业务部署到 Windows WSL。TLS 证书、One 路由、三类新鲜遥测、完整 Dashboard 运行及切换门槛均尚未通过。
+**当前状态（2026-12-06 复核）：** Windows `.wslconfig` 为 4 vCPU/6 GiB（另有 1 GiB swap），Debian 12 WSL2 的 K3s 单节点 `win-jf51vj5qgu1` 为 `Ready`，Pod/Service CIDR 分别为 `10.44.0.0/16`、`10.45.0.0/16`。Flux source 已取到 revision `fea0da7d212cf9c366e415f5df417afeb520abb4`；基础、VPA Kustomization 已 Ready/Healthy。Flux、ESO、Traefik、VPA 与 kube-system 基础 Pod 共 13 个 `Running`，另有 1 个安装 Job `Completed`。目标 `sit-homelab-secrets` Kustomization 因 Vault JWT 登录问题保持 `suspend: true`，其 28 项 inventory 仍存在；业务 SecretStore/ExternalSecret 与业务 HelmRelease 尚未完成部署验收。Windows C 盘剩余约 3.0 GiB。已通过 Mac SSH 对 HK 做只读盘点，并以现有 Fluxgate v0.2.0 CLI 离线校验独立路由片段；HK 尚未部署归档服务。One 私网路由、TLS、三类新鲜遥测、Grafana 运行时面板核对和入口切换均未通过。
+
+**Vault/Flux 根因复核与修复候选：** WSL 侧 ESO 当前 11 个 `SecretStore` 均为 `InvalidProviderConfig`，对应 `ExternalSecret` 未同步。只读 Vault 检查确认 GitOps 引用的 JWT auth mount 不存在；实际 replacement mount 的 issuer 与目标 K3s issuer 相同，11 个 reader role 的 ServiceAccount subject、audience、只读 policy 和 10 分钟 TTL 与声明相符。所需 11 个 KV 记录的 metadata 存在；没有读取或修改任何秘密值。PR [#1098](https://github.com/ai-workspace-infra/gitops/pull/1098) 修正 auth mount 引用，统一候选 root/source 与目标正在使用的 `sit-homelab-*` Flux 对象及依赖，并从候选 root 排除包含旧 SIT `root` cluster-admin 绑定的共享身份清单。PR 的 YAML-only、gitleaks 检查已通过；目标分支要求一位人工审批，当前 PR 尚未合并，变更尚未应用到集群。
+
+**目标 SSH 状态：** 本轮 Mac 到 Windows 的 ICMP 和 TCP/22 探测成功，但多次 SSH banner 握手超时；尚未取得新的 Windows/WSL/K3s 状态，期间没有重启主机或更改目标服务。PR 合并并恢复 SSH 后，先应用受 Git 管理的 candidate root，验证 SecretStore/ExternalSecret Ready，再让依赖阶段按序启动；若 Vault 验证失败则暂停后续阶段。
 
 ## 参考
 
