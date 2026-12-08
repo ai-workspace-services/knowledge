@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | `observability.svc.plus` | Home-Lab 的 One IP `10.67.0.7` | Grafana 展示和分析入口，Windows 转发至 WSL2/K3s Ingress，证书覆盖此域名。 |
 | `victoria-archive.svc.plus` | `hk-xconnect-01.svc.plus` 的实际 One IP，部署前确认 | 指标、日志、链路归档写入。HK 复用 Fluxgate 443，按 Host/SNI 路由到本机 vmauth 和归档服务。恢复任务以独立只读身份直接访问 S3。 |
-| `victoria-data.svc.plus` | 预留给 HK 数据服务，接通查询后端后再发布 | 如果后续交付 HK 在线数据服务，可用一个域名和 `/metrics/`、`/logs/`、`/traces/` 路由提供对应 API。实施时按插件协议配置路径和只读权限。 |
+| `victoria-data.svc.plus` | 可选的 Home-Lab 私网查询入口 `10.67.0.7` | 如有跨集群查询客户端，由 Home-Lab 的 Ingress 和 vmauth 路由到本机 Victoria 查询服务。Grafana 同集群部署时直接使用 Kubernetes Service，首轮无需发布此域名。 |
 
 两个拟上线记录都使用 XConnect 可见的私网 DNS，分别从用户设备和 WSL Pod 核对。若 `observability.svc.plus` 仍服务公网用户或旧采集端，先确认调用方并保留兼容路由，或逐个迁移其地址。有公网访问需求时，由独立可达的公网入口转发。对外解析的变更单独验收。
 
@@ -20,7 +20,19 @@
 | 4. 验收历史查询 | 由计算节点下载并回放一个小时间窗到隔离 Victoria 实例，通过临时 Grafana 数据源查询。 | 三类信号均保留原始事件时间，能按标签、日志标记或 trace ID 找回样本。记录恢复耗时和对象清单。在线 Dashboard 继续使用原数据源 UID。 |
 | 5. 分批切换 | 先为现有采集端逐类接入独立的 HK 归档目标并保留在线写入，后将 One 私网中的 `observability.svc.plus` 指向 `10.67.0.7`。 | 验证实际访问命中新 Grafana，三类实时写入与归档继续正常。显示入口异常时恢复旧记录；归档异常时撤回相应写入目标并保留队列和桶对象。旧 SIT 保留为回退入口。 |
 
-第一阶段的存算分离范围是长期归档与在线查询分离。若验收要求升级为 **Grafana 的三个在线数据源都直接走 HK**，应先验证三类数据都有与现用插件兼容的在线查询 API、只读身份和可承载的查询延迟，再逐个迁移数据源 URL 并保留 UID。若还要求查询计算留在 Home-Lab、在线存储搬到 HK，需要单独验证 Victoria 集群的 select/insert 与 storage 拆分和跨站链路。官方集群部署的存储组件依赖文件系统，应使用独立块盘；在 HK 仅允许 S3FS/对象存储的约束下，继续采用归档回放，在线直查需另行交付兼容的对象存储数据层。 [VictoriaStack 部署与存储](https://docs.victoriametrics.com/victoriastack/quick-start/#retention-and-storage) · [VictoriaMetrics 集群组件](https://docs.victoriametrics.com/victoriametrics/cluster-victoriametrics/#architecture-overview)
+## Grafana 数据源与计算位置
+
+指标、日志、链路的查询引擎和 Grafana 全部部署在 Home-Lab。Grafana 通过集群内 Service 访问在线 VictoriaMetrics、VictoriaLogs、VictoriaTraces，保留已有插件类型、数据源 UID、默认项及别名。用运行中的 Service 和实际 Grafana provisioning 确认地址，尤其核对链路插件现用的 Jaeger 或 Tempo 查询协议。
+
+| 信号 | 在线数据源 | 历史数据源 |
+| --- | --- | --- |
+| 指标 | Home-Lab VictoriaMetrics 的 Prometheus 兼容查询接口，沿用现有指标插件配置 | 同协议的本地隔离恢复实例，独立 UID |
+| 日志 | Home-Lab VictoriaLogs 的查询接口，沿用 VictoriaLogs 插件配置 | 同协议的本地隔离恢复实例，独立 UID |
+| 链路 | Home-Lab VictoriaTraces 的查询接口，沿用现有 Jaeger 或 Tempo 插件配置 | 同协议的本地隔离恢复实例，独立 UID |
+
+采集端向在线库和 HK 归档分别写入。Grafana 使用在线库出图。查看历史时，在 Home-Lab 触发按时间窗的恢复任务，用独立只读身份直接从 S3 下载对象，校验并保留原始事件时间回放到本地隔离实例，再于 Grafana Explore 或复用面板的副本选择相应历史数据源。历史恢复使用有上限的本地卷和清理期限，回放清单记录对象键及校验值以控制重复导入。在线面板的数据源 UID 保持稳定。HK 的 `victoria-archive.svc.plus` 只供采集端写入，其停机可影响归档进度，近期查询仍由本地引擎提供。
+
+如确需把在线持久化也迁到 HK，可另行验证 Home-Lab 的 `vmselect`、`vlselect`、`vtselect` 与 HK 的 storage 组件。上游 storage 组件仍负责索引、读盘及部分筛选或查询处理，使用受支持的文件系统。这个模式无法满足 HK 仅使用 S3FS 且全部查询处理留在 Home-Lab 的约束。若需要对象存储上的历史数据即时查询，应单独交付和验证由 Home-Lab 运行的对象读取、索引和查询后端。 [VictoriaStack 存储](https://docs.victoriametrics.com/victoriastack/quick-start/#retention-and-storage) · [VictoriaMetrics 集群](https://docs.victoriametrics.com/victoriametrics/cluster-victoriametrics/#architecture-overview) · [VictoriaLogs 集群](https://docs.victoriametrics.com/victorialogs/cluster/#architecture) · [VictoriaTraces 集群](https://docs.victoriametrics.com/victoriatraces/cluster/#architecture)
 
 ## 目标
 
@@ -32,7 +44,7 @@
 
 VictoriaMetrics、VictoriaLogs 和 VictoriaTraces 的在线数据库依赖本地文件系统目录及各自索引。VictoriaStack 当前没有 S3 历史数据分层：官方文档说明 S3/GCS 用于备份，数据仍由本地盘承载；VictoriaTraces 的集群模式仍由 `vtstorage` 节点存储。不能把 S3FS 挂载目录用作任一引擎的 `-storageDataPath`，也不能把 vmauth 当作 S3 查询引擎。 [VictoriaStack 存储](https://docs.victoriametrics.com/victoriastack/quick-start/#retention-and-storage) · [VictoriaMetrics 集群](https://docs.victoriametrics.com/cluster-victoriametrics/) · [VictoriaTraces 存储](https://docs.victoriametrics.com/victoriatraces/#storage) · [S3FS 限制](https://github.com/s3fs-fuse/s3fs-fuse#limitations)
 
-HK 节点保存的是带校验信息的**原始上报批次**，不是 Victoria 原生数据库分片。Grafana 直接查询近期样本时走计算节点；查询更久的历史数据时，先从 S3 下载批次、校验并回放到隔离恢复实例或临时数据源，再查询。若要让 Grafana 直接跨 S3 查询，仍需为三个引擎分别开发原生对象存储及索引/查询能力，并单独做一致性和故障恢复验收。
+HK 节点保存的是带校验信息的**原始上报批次**，不是 Victoria 原生数据库分片。Grafana 直接查询近期样本时走计算节点；查询更久的历史数据时，先从 S3 下载批次、校验并回放到隔离恢复实例或临时数据源，再查询。对象存储上的即时查询需要具备相应协议、索引和查询能力的后端，并单独做一致性和故障恢复验收。
 
 ## 组件与数据流
 
