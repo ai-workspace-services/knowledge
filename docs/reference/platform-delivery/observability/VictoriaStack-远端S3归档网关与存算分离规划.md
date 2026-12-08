@@ -1,5 +1,27 @@
 # VictoriaStack 远端 S3 归档网关与存算分离规划
 
+## 最小实施计划（2026-12-08）
+
+先交付两条可独立验收的链路：Home-Lab 提供 Grafana 和 VictoriaStack 在线查询，HK 接收并将长期数据存入 S3。Grafana 近期查询走计算节点的 Victoria 服务；历史查询由计算节点按需从 S3 下载并回放到隔离实例。现有归档服务的 HTTP 接口接受遥测写入，不能作为 Grafana 数据源。
+
+| 域名 | 私网解析目标 | 交付范围 |
+| --- | --- | --- |
+| `observability.svc.plus` | Home-Lab 的 One IP `10.67.0.7` | Grafana 展示和分析入口，Windows 转发至 WSL2/K3s Ingress，证书覆盖此域名。 |
+| `victoria-archive.svc.plus` | `hk-xconnect-01.svc.plus` 的实际 One IP，部署前确认 | 指标、日志、链路归档写入。HK 复用 Fluxgate 443，按 Host/SNI 路由到本机 vmauth 和归档服务。恢复任务以独立只读身份直接访问 S3。 |
+| `victoria-data.svc.plus` | 预留给 HK 数据服务，接通查询后端后再发布 | 如果后续交付 HK 在线数据服务，可用一个域名和 `/metrics/`、`/logs/`、`/traces/` 路由提供对应 API。实施时按插件协议配置路径和只读权限。 |
+
+两个拟上线记录都使用 XConnect 可见的私网 DNS，分别从用户设备和 WSL Pod 核对。若 `observability.svc.plus` 仍服务公网用户或旧采集端，先确认调用方并保留兼容路由，或逐个迁移其地址。有公网访问需求时，由独立可达的公网入口转发。对外解析的变更单独验收。
+
+| 顺序 | 最小动作 | 放行证据与回退 |
+| --- | --- | --- |
+| 1. 固定基线 | 导出旧 Grafana 的 23 个 Dashboard 定义、文件夹和数据源配置，记录 UID 和旧入口。盘点 `observability.svc.plus` 现有查询、写入路径及调用方。 | 备份可读且能恢复。用候选域名和固定地址测试，不依赖提前修改现网记录。 |
+| 2. 打通计算入口 | 确认 Windows One、Debian/K3s 开机启动和 Windows `10.67.0.7:443` 到 WSL Ingress 的转发。复用候选 Flux 交付的 VictoriaStack 和 Grafana。 | 从 One 客户端验证 TLS 和 Grafana 登录。核对 23 个 Dashboard UID、文件夹、变量、查询与数据源 UID，并用新鲜样本验收实际出图。验证重启后入口可恢复。 |
+| 3. 打通 HK 归档 | 从 WSL Pod 验证 HK One 地址可达。复用既有归档候选和 Fluxgate，先在隔离 S3 前缀接入指标、日志、链路各一组可追踪样本。 | 确认有权限的写入成功、未授权请求被拒绝、独立读取方能从 S3 校验对象。确认挂载或 S3 失败时上游可重试、在线查询保持可用、HK 根盘没有遥测数据回落，短期凭据能续期。 |
+| 4. 验收历史查询 | 由计算节点下载并回放一个小时间窗到隔离 Victoria 实例，通过临时 Grafana 数据源查询。 | 三类信号均保留原始事件时间，能按标签、日志标记或 trace ID 找回样本。记录恢复耗时和对象清单。在线 Dashboard 继续使用原数据源 UID。 |
+| 5. 分批切换 | 先为现有采集端逐类接入独立的 HK 归档目标并保留在线写入，后将 One 私网中的 `observability.svc.plus` 指向 `10.67.0.7`。 | 验证实际访问命中新 Grafana，三类实时写入与归档继续正常。显示入口异常时恢复旧记录；归档异常时撤回相应写入目标并保留队列和桶对象。旧 SIT 保留为回退入口。 |
+
+第一阶段的存算分离范围是长期归档与在线查询分离。若验收要求升级为 **Grafana 的三个在线数据源都直接走 HK**，应先验证三类数据都有与现用插件兼容的在线查询 API、只读身份和可承载的查询延迟，再逐个迁移数据源 URL 并保留 UID。若还要求查询计算留在 Home-Lab、在线存储搬到 HK，需要单独验证 Victoria 集群的 select/insert 与 storage 拆分和跨站链路。官方集群部署的存储组件依赖文件系统，应使用独立块盘；在 HK 仅允许 S3FS/对象存储的约束下，继续采用归档回放，在线直查需另行交付兼容的对象存储数据层。 [VictoriaStack 部署与存储](https://docs.victoriametrics.com/victoriastack/quick-start/#retention-and-storage) · [VictoriaMetrics 集群组件](https://docs.victoriametrics.com/victoriametrics/cluster-victoriametrics/#architecture-overview)
+
 ## 目标
 
 将 `sit-k3s-v6.svc.plus` 的工作负载分阶段迁移到 `Home-Lab-windows` 的 WSL2 + Debian + K3s。Windows/WSL 负责 SIT 计算、Grafana、VictoriaStack 在线查询及近期保留窗口；`hk-xconnect-01.svc.plus` 仅作为远端归档接收节点，通过 S3FS 把指标、日志和链路的原始请求批次写入专用 S3 前缀。其他 SIT 业务数据允许重建，Grafana 仪表盘定义必须完整保留。
