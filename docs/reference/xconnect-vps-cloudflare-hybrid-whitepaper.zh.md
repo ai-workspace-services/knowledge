@@ -66,6 +66,12 @@ Portal 构建公开首页，网站文案来自 Knowledge 固定提交。Pages �
 ## 参考
 
 - [Portal 与 Accounts 渐进模块化规划](portal-accounts-modularization-plan.zh.md)
+## 验收顺序
+
+先验证三页的移动端和桌面端、真实登录态及订阅支付回跳。再验证独立 Pages 首页和其所有资源。随后在隔离路由验证 Fluxgate 正常分流、云端失败回退及 Traefik 到 Portal 的二级回退，最后逐步开放生产公开路径并回归主站。分别记录请求时间、入口、版本、上游、状态码、资源完整性和回退结果；生产业务写操作不作为故障注入手段。
+
+## 参考
+
 - [生产混合拓扑](https://github.com/ai-workspace-infra/gitops/blob/main/topology/prod/hybrid/runtime-topology.yaml)
 - [XConnect 路由 PR #1069](https://github.com/ai-workspace-infra/gitops/pull/1069)
 - [首页恢复 PR #1074](https://github.com/ai-workspace-infra/gitops/pull/1074)
