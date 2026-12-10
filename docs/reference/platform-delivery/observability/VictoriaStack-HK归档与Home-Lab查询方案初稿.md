@@ -1,4 +1,4 @@
-# VictoriaStack 香港接入归档与 Home-Lab 查询白皮书
+# Observability 开源解决方案设计：读写分离与存算分离
 
 状态：初稿。更新日期：2026-12-10。
 
@@ -9,6 +9,20 @@
 | `obs-ingest.svc.plus` | 可观测数据网关。HTTPS + Basic Auth，接收 OTLP/HTTP | HK |
 | `obs-archive.svc.plus` | 可观测数据归档。通过独立只读凭据列举和下载批次 | HK 私网 |
 | `observability.svc.plus` | 可观测性控制台。Grafana 通过集群内 Service 查询三引擎 | Home-Lab |
+
+## 设计定位
+
+本方案以 Grafana、VictoriaMetrics、VictoriaLogs、VictoriaTraces 和 JuiceFS 为核心组件，建设读写分离、存算分离的开源可观测性平台。写入入口与归档读取入口采用不同域名和权限。香港负责接收和归档，Home-Lab 导入数据并执行索引、查询及分析。
+
+| 组件 | 职责 |
+| --- | --- |
+| Grafana | 仪表盘、交互查询与可视化 |
+| VictoriaMetrics | 指标存储、索引及查询 |
+| VictoriaLogs | 日志存储、索引及查询 |
+| VictoriaTraces | 链路存储、索引及查询 |
+| JuiceFS | 归档文件系统与 S3 对象存储之间的数据访问，计划部署 |
+
+Home-Lab 的三个 Victoria 引擎仍需本地在线数据和索引。香港持久化归档，双方之间由增量导入实现数据交接。当前存储使用 S3FS，JuiceFS 迁移需另行验收。
 
 ## 数据流
 
