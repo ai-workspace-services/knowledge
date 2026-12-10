@@ -1,119 +1,226 @@
-# Observability 开源解决方案设计：读写分离与存算分离
+# 可观测数据接入、归档与存算分离白皮书
 
-状态：初稿。更新日期：2026-12-10。
+**版本**：初稿  
+**日期**：2026 年 12 月 10 日  
+**适用范围**：生产环境遥测接入、香港节点归档、Home-Lab 查询分析
 
-本方案延续[远端 S3 归档网关与存算分离规划](./VictoriaStack-远端S3归档网关与存算分离规划.md)，明确三个域名、归档协议和增量导入流程。香港节点负责遥测接收与长期归档，Home-Lab 运行 Grafana 和 VictoriaMetrics、VictoriaLogs、VictoriaTraces，承担在线查询与分析。
+本白皮书设计一套读写分离、存算分离的开源 Observability 解决方案，核心组件包括 Grafana、VictoriaMetrics、VictoriaLogs、VictoriaTraces 和 JuiceFS。
 
-| 域名 | 服务 | 部署位置 |
-| --- | --- | --- |
-| `obs-ingest.svc.plus` | 可观测数据网关。HTTPS + Basic Auth，接收 OTLP/HTTP | HK |
-| `obs-archive.svc.plus` | 可观测数据归档。通过独立只读凭据列举和下载批次 | HK 私网 |
-| `observability.svc.plus` | 可观测性控制台。Grafana 通过集群内 Service 查询三引擎 | Home-Lab |
+## 一、建设目标
 
-## 设计定位
+本方案建立统一的指标、日志和链路数据通路。生产节点将遥测数据发送到香港接入网关，香港节点负责认证、接收和归档。Home-Lab 持续导入归档数据，由 VictoriaMetrics、VictoriaLogs、VictoriaTraces 完成索引、查询和分析，Grafana 提供统一展示入口。
 
-本方案以 Grafana、VictoriaMetrics、VictoriaLogs、VictoriaTraces 和 JuiceFS 为核心组件，建设读写分离、存算分离的开源可观测性平台。写入入口与归档读取入口采用不同域名和权限。香港负责接收和归档，Home-Lab 导入数据并执行索引、查询及分析。
+方案采用三个独立域名：
 
-| 组件 | 职责 |
-| --- | --- |
-| Grafana | 仪表盘、交互查询与可视化 |
-| VictoriaMetrics | 指标存储、索引及查询 |
-| VictoriaLogs | 日志存储、索引及查询 |
-| VictoriaTraces | 链路存储、索引及查询 |
-| JuiceFS | 归档文件系统与 S3 对象存储之间的数据访问，计划部署 |
+| 正式名称 | 域名 | 部署位置 | 职责 |
+| --- | --- | --- | --- |
+| **可观测数据网关 · Observability Data Gateway** | `obs-ingest.svc.plus` | 香港节点 | 通过 HTTPS、Basic Auth 接收 OTLP/HTTP 数据 |
+| **可观测数据归档 · Observability Archive** | `obs-archive.svc.plus` | 香港节点私网 | 提供归档批次只读列举和下载 |
+| **可观测性控制台 · Observability Console** | `observability.svc.plus` | Home-Lab | 提供 Grafana 用户入口和可视化分析 |
 
-Home-Lab 的三个 Victoria 引擎仍需本地在线数据和索引。香港持久化归档，双方之间由增量导入实现数据交接。当前存储使用 S3FS，JuiceFS 迁移需另行验收。
+数据网关面向采集端，归档接口面向 Home-Lab 导入任务。Grafana 通过集群内 Service 访问本地 Victoria 三引擎。
 
-## 数据流
-
-1. 标准 OTel 采集端设置 `OTEL_EXPORTER_OTLP_ENDPOINT=https://obs-ingest.svc.plus/ingest/otlp` 和 `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf`，发送至 `/ingest/otlp/v1/{metrics,logs,traces}`。
-2. HK 复用 Fluxgate 的 HTTPS 入口，由 vmauth 验证写入凭据并映射至归档接收器的 `/v1/{metrics,logs,traces}`。接收器保留原始负载、协议元数据、长度和 SHA-256，完成持久化后应答。
-3. Home-Lab 导入任务从只读归档接口拉取已完成批次，经校验后分别送入本地三个 Victoria 引擎。Grafana 保留现有数据源 UID。
-
-## 首期交付
-
-- **OTLP metrics**。复用 VictoriaStack 归档接收器，补齐 OTLP metrics 路径及 protobuf、gzip 验收。保留现有 OTLP logs、OTLP traces、Remote Write 和 JSON Lines。采集端使用现有有界队列承担断网补发。
-- **归档只读接口**。为 `obs-archive.svc.plus` 提供按信号列举及按批次 ID 下载。分页游标覆盖跨小时和迟到批次，列表只发布已完成的文件。Home-Lab 通过接口读取归档文件，JuiceFS 管理底层 S3 对象。写入、读取和主机管理使用独立身份。
-- **持续增量导入**。复用单批回放的校验与转发逻辑，增加按信号持久记录进度、失败重试、已导入批次记录和延迟监控。目标引擎确认导入后才推进进度，保留原事件时间。对提交后应答丢失的批次验证重复处理行为。
-
-## 存储与验收
-
-- HK 现有归档角色使用 S3FS。JuiceFS 单独迁移，使用独立 S3 前缀、HK 本地 SQLite、内存缓存和关闭 writeback。验证挂载失败时拒绝写入、S3 断连恢复、主机重启与 SQLite 备份恢复。以实测确定缓存预算、峰值内存和已应答批次的恢复范围。
-- Home-Lab 为在线数据和索引预留独立卷，优先使用非 Windows C 盘存储。在线保留期按容量实测决定，较老数据按需从 HK 回放。核对 Windows 实际释放空间与旧数据可恢复性后再回收旧卷。
-- 先以真实探针写入带唯一标识的三种信号，从归档接口校验原始批次，再从 Grafana 查回指标、日志和 Trace ID。验证无权限访问被拒绝、导入器重启续跑以及采集端断连补发。
-- 新旧入口并行验证后再迁移探针，核对三信号和现有采集依赖后缩减中心 Collector。保留旧入口与旧数据卷直至切换验收；保存新链路积压，便于回退后补导。
-
-## 交付归属
-
-VictoriaStack 负责接收器、读取接口和导入逻辑。Playbooks 负责 HK 服务、Fluxgate、vmauth 与 JuiceFS 生命周期。GitOps 负责 Home-Lab 导入任务、Victoria 在线卷和 Grafana 数据源。接入网关已运行，归档只读接口、持续增量导入及 Grafana 端到端查询仍待交付验收。
-
-- [VictoriaStack 现有归档服务与回放](https://github.com/ai-workspace-infra/VictoriaStack/tree/e197039/deployment/victoria-archive)
-- [Playbooks 现有归档角色](https://github.com/ai-workspace-infra/playbooks/tree/99f5e9ce/roles/vhosts/victoria_archive)
-
-
-## 总体架构
+## 二、总体架构
 
 ```text
-生产探针 / OTel SDK
-  │ HTTPS + Basic Auth · OTLP/HTTP
-  ▼
-obs-ingest.svc.plus · HK
-  Fluxgate → vmauth → Victoria Archive 接收器
-                            │
-                      归档文件系统 → S3
-                            │
-obs-archive.svc.plus · HK 私网（规划）
-  │ 只读列举、下载与完整性校验
-  ▼
-Home-Lab 增量导入
-  ├─ VictoriaMetrics  指标计算与查询
-  ├─ VictoriaLogs     日志计算与查询
-  └─ VictoriaTraces   链路计算与查询
-           │ 集群内 Service
-           ▼
-observability.svc.plus · Grafana
+生产节点 / OTel SDK / 采集探针
+    │
+    │ OTLP/HTTP · HTTPS · Basic Auth
+    ▼
+obs-ingest.svc.plus                         香港节点
+    │
+    ├─ Fluxgate             TLS 与域名入口
+    ├─ vmauth               写入认证与路径转发
+    └─ Victoria Archive     接收并归档原始遥测批次
+                 │
+                 ▼
+            归档存储
+                 │
+                 ▼
+obs-archive.svc.plus                        香港私网
+    │ 只读列举、下载与完整性校验
+    ▼
+Home-Lab 持续增量导入
+    ├─ VictoriaMetrics      指标索引与查询
+    ├─ VictoriaLogs         日志索引与查询
+    └─ VictoriaTraces       链路索引与查询
+                 │
+                 ▼
+observability.svc.plus                      Home-Lab
+    Grafana 仪表盘、查询与分析
 ```
 
-## 域名与身份
+首期建设分为三个相互衔接的能力：
 
-| 名称 | 域名 | 位置 | 作用 |
-| --- | --- | --- | --- |
-| 可观测数据网关 | `obs-ingest.svc.plus` | HK | 接收标准 OTLP/HTTP 三信号 |
-| 可观测数据归档 | `obs-archive.svc.plus` | HK 私网 | 归档批次只读列举和下载 |
-| 可观测性控制台 | `observability.svc.plus` | Home-Lab | Grafana 用户入口 |
+1. 接收标准 OTLP metrics、logs 和 traces。
+2. 提供归档批次的只读列举与下载。
+3. 在 Home-Lab 持续校验并导入增量批次。
 
-生产写入凭据来源为 Vault KV `kv/prod/services/observability/obs-ingest-writer`，包含 `username` 和 `password`。采集写入和归档读取采用独立身份。业务、系统管理及审计身份按三权分立实施，授予必要的最小权限。
+## 三、香港可观测数据网关
 
-标准客户端设置 `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf`，指标、日志、链路依次发送 `/ingest/otlp/v1/metrics`、`/ingest/otlp/v1/logs` 和 `/ingest/otlp/v1/traces`。Fluxgate 提供 TLS，vmauth 执行 Basic Auth，归档接收器在持久化批次后确认请求。
+### 3.1 接入协议
 
-## 接入、存储和计算边界
+采集端统一使用：
 
-香港网关保存原始 OTLP 批次及其协议元数据、长度和 SHA-256。采集侧使用有界持久队列和重试，监控失败及溢出。现有 Vector 主机保留采集源，通过本机转换链将指标和日志送入网关。应用链路通过 OTLP 接入。
+```ini
+OTEL_EXPORTER_OTLP_ENDPOINT=https://obs-ingest.svc.plus/ingest/otlp
+OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
+```
 
-当前 HK 使用 AWS S3 东京区 `ap-northeast-1` 的 S3FS 挂载，bucket `sit-victoria-archive` 挂载在 `/srv/victoria_archive`。该既有 bucket 继续由 S3FS 使用。JuiceFS 是独立的目标存储阶段，使用独立 bucket 或前缀，元数据存于 HK 本地 SQLite。计划使用 `--cache-dir=memory --cache-size=64 --buffer-size=64` 并关闭 writeback。内存与持久性以实际测试为准。
+标准 OTLP/HTTP 采集端分别发送：
 
-归档只读 API 只发布完整批次，支持按信号分页、稳定游标和下载，允许发现迟到批次。Home-Lab 按信号执行列举、下载、长度及 SHA-256 校验、导入和进度持久化。目标确认后推进进度，并处理重试与应答丢失引起的重复。Victoria 三引擎仍需在线数据及索引存储，在线保留期以实际容量决定。
+| 信号 | 写入路径 |
+| --- | --- |
+| Metrics | `/ingest/otlp/v1/metrics` |
+| Logs | `/ingest/otlp/v1/logs` |
+| Traces | `/ingest/otlp/v1/traces` |
 
-## 实施进度与验收边界
+Fluxgate 负责域名、TLS 和入口转发。vmauth 校验 Basic Auth，并将三条路径转发给 Victoria Archive 接收器。接收器保存原始请求体与协议元数据，完成归档写入后返回响应。
 
-| 项目 | 状态 | 证据与待办 |
+生产写入凭据使用 Vault KV：
+
+```text
+kv/prod/services/observability/obs-ingest-writer
+```
+
+运行时通过受控的凭据交付方式使用 `username` 和 `password`。采集端的任务身份应仅拥有读取其所需凭据的权限。
+
+### 3.2 现有 Vector 节点
+
+已使用 Vector 的节点继续利用其现有采集源。指标和日志通过本机 OTLP 转换链发送到数据网关。转换链保留有界队列和重试能力，采集源、节点标识及标签随数据进入归档。
+
+应用可以直接使用 OTel SDK 发送 traces。接入节点应在真实采集数据中验证节点标识和原始事件时间。
+
+### 3.3 数据接收与确认
+
+Victoria Archive 按信号和接收时间保存批次。批次至少包含：
+
+- 信号类型、接收时间和原始协议路径。
+- 回放需要的非敏感请求头。
+- 原始请求体、长度和 SHA-256。
+- 可用于区分批次的对象标识。
+
+接收端应对不支持的格式、过大的请求、存储不可用和并发饱和返回明确错误。采集端根据响应重试，并监控队列积压和丢弃情况。成功响应对应的实际持久性，以存储故障和重启恢复测试为准。
+
+## 四、香港归档存储
+
+### 4.1 当前存储
+
+当前 HK 归档接收器使用 S3FS 挂载 AWS S3：
+
+```text
+Bucket：sit-victoria-archive
+区域：ap-northeast-1
+挂载点：/srv/victoria_archive
+```
+
+现有 bucket 和 S3FS 归档链保留原有职责。当前已接入的网关数据使用该挂载进行归档。
+
+### 4.2 JuiceFS 目标存储
+
+后续建立独立 JuiceFS 文件系统，承载新归档数据：
+
+```text
+Victoria Archive
+    │
+    ▼
+JuiceFS 挂载目录
+    ├─ 元数据：HK 本地 SQLite
+    ├─ 数据缓存：内存
+    └─ 对象数据：AWS S3 独立 bucket 或前缀
+```
+
+首轮验证配置采用：
+
+```text
+--cache-dir=memory
+--cache-size=64
+--buffer-size=64
+```
+
+关闭 JuiceFS `writeback`，并为 SQLite 建立一致性备份与恢复流程。内存缓存、读写缓冲、FUSE 和内核页缓存共同影响节点实际内存，应通过真实流量测量。
+
+JuiceFS 迁移按独立阶段执行。先验证挂载失败保护、数据写入、S3 回读、断链恢复、主机重启和 SQLite 恢复，再切换归档接收器。新旧存储的对象命名空间独立管理。
+
+### 4.3 归档读取
+
+`obs-archive.svc.plus` 面向 Home-Lab 导入任务，提供独立只读身份和私网访问路径。接口需要：
+
+- 按信号列举已完成的批次，支持分页和断点续取。
+- 按批次标识下载内容。
+- 返回长度、SHA-256 和必要的协议元数据。
+- 避免将写入中的不完整批次发布给读取方。
+- 支持迟到批次和短时中断后的重新发现。
+
+归档接口读取 JuiceFS 中的文件，由 JuiceFS 管理底层 S3 对象。
+
+## 五、Home-Lab 导入与查询
+
+### 5.1 持续增量导入
+
+Home-Lab 增量导入任务从 `obs-archive.svc.plus` 获取批次，按信号处理：
+
+```text
+列举批次 → 下载 → 校验长度和 SHA-256 → 导入 Victoria 引擎 → 记录进度
+```
+
+导入任务按信号保存持久进度。目标引擎确认接收后推进进度。下载失败、校验失败和导入失败均应保留待处理状态并重试。
+
+重试可能造成重复投递。实现时应记录批次标识和导入结果，对应答丢失的情况按信号验证目标数据，再决定重试。回放保留事件原始时间，避免以导入时间替代观测时间。
+
+### 5.2 查询与展示
+
+| 引擎 | 职责 |
+| --- | --- |
+| VictoriaMetrics | 指标存储、索引和查询 |
+| VictoriaLogs | 日志存储、索引和查询 |
+| VictoriaTraces | 链路存储、索引和查询 |
+| Grafana | 仪表盘、关联查询和用户交互 |
+
+Grafana 位于 `observability.svc.plus`，通过集群内 Service 访问三引擎。已有数据源 UID 和仪表盘作为迁移验收对象。
+
+Home-Lab 仍需为在线数据与索引提供存储。在线保留期由实际容量、写入速度和查询需求决定。长周期数据保存在香港归档，历史数据按需导入或在隔离实例中回放。
+
+## 六、可靠性与安全
+
+### 6.1 凭据和身份
+
+- 采集写入、归档读取、系统管理和审计使用独立身份。
+- 网关写凭据从生产 Vault 路径交付，归档读取凭据仅授予只读能力。
+- Vault 策略按实际消费者限制路径和操作，验证允许读取以及写入和相邻路径访问被拒绝。
+- 节点业务进程使用独立身份运行，系统管理身份用于受审计的部署和恢复。
+
+### 6.2 网络中断
+
+采集端使用有界持久队列承受短时网络中断。Home-Lab 导入任务保留未完成批次及进度。队列容量按实际峰值流量和目标中断时长确定，并监控：
+
+- 采集端待发送量、失败重试和丢弃量。
+- 香港归档接收成功率、`503` 和写入延迟。
+- Home-Lab 待导入批次、最早未导入时间及导入失败数。
+- 从事件产生到 Grafana 可查询的延迟。
+- S3、JuiceFS 挂载与 SQLite 备份状态。
+
+## 七、交付归属
+
+| 仓库或组件 | 交付职责 |
+| --- | --- |
+| **VictoriaStack** | OTLP 归档接收器、批次格式、校验、回放及后续只读接口和增量导入逻辑 |
+| **Playbooks** | HK 和节点上的服务、Vector 转换链、主机身份、配置与 ansible-pull 收敛 |
+| **GitOps** | Home-Lab 工作负载、Vault 身份引用、Victoria 在线卷和 Grafana 数据源声明 |
+| **Vault** | 写入与读取凭据、角色和授权策略 |
+| **基础设施与 DNS** | 域名解析、网络路径、AWS S3 和证书相关资源 |
+
+## 八、实施状态与后续阶段
+
+| 阶段 | 状态 | 验收目标 |
 | --- | --- | --- |
-| OTLP 网关 | 已运行 | 公网三信号认证写入及匿名拒绝已验证 |
-| HK、JP01–JP05、US01 节点 | 已接入 | 指标和日志归档批次已回读及校验 |
-| PROD K3s | 已接入 | 集群 Collector 的测试指标和日志已归档回读 |
-| PH 节点 | 未完成 | SSH 握手超时，待连通后按批次实施 |
-| JuiceFS | 规划 | 挂载保护、断链、重启及 SQLite 恢复待验证 |
-| 归档只读接口 | 规划 | 列举、下载、访问拒绝和完整性待验证 |
-| Home-Lab 持续增量导入 | 规划 | 断点续跑、迟到数据、重复处理与积压监控待验证 |
-| Grafana 端到端 | 未验收 | 需验证三信号导入后可经既有数据源查询 |
+| **数据网关** | 已落地 | Fluxgate、vmauth 和 Victoria Archive 接收三信号，认证写入可用 |
+| **节点采集接入** | 部分完成 | 已接入节点的真实指标和日志可从归档回读。PH 节点仍待连通后处理 |
+| **JuiceFS 归档** | 待实施 | 独立文件系统、故障恢复和存储切换验证 |
+| **只读归档接口** | 待实施 | Home-Lab 身份能够列举、下载并校验已完成批次 |
+| **持续增量导入** | 待实施 | 断点续跑、重试、重复处理和积压监控通过 |
+| **Grafana 端到端** | 待验收 | 三信号经归档、导入后可通过现有数据源查询 |
 
-Playbooks 接入和后续批处理见 [PR #1094](https://github.com/ai-workspace-infra/playbooks/pull/1094)、[PR #1095](https://github.com/ai-workspace-infra/playbooks/pull/1095) 与 [PR #1096](https://github.com/ai-workspace-infra/playbooks/pull/1096)。VictoriaStack OTLP metrics 支持见 [PR #5](https://github.com/ai-workspace-infra/VictoriaStack/pull/5)。生产 K3s 采集配置见 [GitOps PR #1121](https://github.com/ai-workspace-infra/gitops/pull/1121)。
+当前已经验证了接入网关和部分节点到 HK 归档的链路。**完整目标**是采集端持续写入，香港可靠归档，Home-Lab 自动导入后可通过 Grafana 查询，并能在网络中断和重启后恢复处理。
 
-## 实施顺序
-
-1. 以现有采集数据逐节点验证接收和归档，保留断连队列和明确的恢复路径。
-2. 独立验证 JuiceFS、S3 访问、SQLite 一致性备份与恢复，再逐服务切换。
-3. 交付私网只读接口和 Home-Lab 持续增量导入，覆盖权限拒绝、重启续跑、重复投递与迟到数据。
-4. 保留 Grafana 数据源 UID，在面板查回三信号。记录写入、归档、导入、查询四个环节的时间及结果。
-
-迁移期间保留现有数据和服务回退能力。切换后的新数据需定义补导或回放路径。生产变更按固定版本、主机身份及实际运行证据验收。
+相关实施记录包括 [VictoriaStack PR #5](https://github.com/ai-workspace-infra/VictoriaStack/pull/5)、[GitOps PR #1121](https://github.com/ai-workspace-infra/gitops/pull/1121)、[Playbooks PR #1094](https://github.com/ai-workspace-infra/playbooks/pull/1094)、[PR #1095](https://github.com/ai-workspace-infra/playbooks/pull/1095) 和 [PR #1096](https://github.com/ai-workspace-infra/playbooks/pull/1096)。本文延续[远端 S3 归档网关与存算分离规划](./VictoriaStack-远端S3归档网关与存算分离规划.md)。
