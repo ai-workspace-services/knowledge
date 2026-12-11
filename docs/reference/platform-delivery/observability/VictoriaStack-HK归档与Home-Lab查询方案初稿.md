@@ -10,12 +10,12 @@
 
 本方案建立统一的指标、日志和链路数据通路。生产节点将遥测数据发送到香港接入网关，香港节点负责认证、接收和归档。Home-Lab 按需启动，并从上次确认的位置补拉归档数据，由 VictoriaMetrics、VictoriaLogs、VictoriaTraces 完成索引、查询和分析，Grafana 提供统一展示入口。
 
-入口与部署位置如下。
+`obs-archive.svc.plus` 代表数据存储侧的只读入口。Home-Lab 代表客户端计算分析侧，可以部署在 Mac 的 OrbStack 或其他查询环境。
 
 | 正式名称 | 域名 | 部署位置 | 职责 |
 | --- | --- | --- | --- |
 | **可观测数据网关 · Observability Data Gateway** | `obs-ingest.svc.plus` | 香港节点 | 通过 HTTPS、Basic Auth 接收 OTLP/HTTP 数据 |
-| **可观测数据归档 · Observability Archive** | `obs-archive.svc.plus` | 香港节点私网 | 提供归档批次只读列举和下载 |
+| **可观测数据归档 · Observability Archive** | `obs-archive.svc.plus` | 香港数据存储侧，私网访问 | 提供归档批次只读列举和下载 |
 | **可观测性控制台 · Observability Console** | `observability.svc.plus` | Home-Lab，可部署在本机 OrbStack | 提供 Grafana 用户入口和可视化分析 |
 | **遥测查询 API** | `victoria-data.svc.plus` | 与 Home-Lab 或本机 Victoria 同侧 | 按需提供私网只读查询，供 OpenCost 等调用方使用 |
 
@@ -38,10 +38,11 @@ obs-ingest.svc.plus                         香港节点
             香港归档挂载 ──→ AWS S3
                  │           对象存储
                  ▼
-obs-archive.svc.plus                        香港私网
+obs-archive.svc.plus                        数据存储侧 · 香港私网
     │ 只读列举、下载与完整性校验
     ▼
-Home-Lab / 本机按需增量导入
+Home-Lab                                    客户端计算分析侧
+    按需增量导入
     ├─ VictoriaMetrics      指标索引与查询
     ├─ VictoriaLogs         日志索引与查询
     └─ VictoriaTraces       链路索引与查询
