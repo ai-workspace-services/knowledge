@@ -9,11 +9,11 @@ navigation:
   cta: { label: "注册", href: "/register" }
   copyright: "© 2026 XWork Technologies LLC. All rights reserved."
 hero:
-  badge: "OPEN SOURCE · GLOBAL AI CONNECTIVITY"
+  badge: "OPEN SOURCE · AI ACCELERATION"
   title: "XConnect"
-  headline: ["全球 AI 加速，", "三步开始。"]
-  subtitle: "开源、跨平台，连接状态实时可见。"
-  description: "XConnect 是一款面向全球用户的开源 AI 连接加速工具，支持 iOS、Android、macOS、Windows 和 Linux，并提供实时诊断与修复建议。"
+  headline: ["AI 加速，", "三步开始。"]
+  subtitle: "开源、全平台，连接状态实时可见。"
+  description: "开源 AI 加速客户端，支持 Android、iOS、macOS、Windows 和 Linux。"
   cta:
     label: "注册并开始"
     href: "/register"
@@ -30,7 +30,7 @@ services:
   names: ["ChatGPT", "Gemini", "Grok AI"]
 wizard:
   title: "注册。下载。登录。"
-  description: "简单三步，启动全球 AI 加速。"
+  description: "注册、下载、登录，三步开始。连接状态实时可见。"
   steps:
     - step: 1
       title: "注册"
@@ -58,14 +58,14 @@ diagnostics:
   privacyNote: "基于 TCP 连接探测，诊断结果仅保存在本机。"
 guide:
   eyebrow: "GUIDE"
-  title: "全球 AI 使用，从这里开始。"
+  title: "AI 加速，从这里开始。"
   description: "注册、登录、订阅与账号恢复的参考攻略。"
   cta:
     label: "阅读使用攻略"
     href: "https://github.com/ai-workspace-services/knowledge/blob/main/docs/get-started/overseas-ai-service-access-guide.zh.md"
   note: "网络连接与第三方账号注册是独立环节。"
   image: "/marketing/xconnect/ai-service-guide.png"
-  imageAlt: "XConnect 全球 AI 服务使用攻略"
+  imageAlt: "XConnect AI 加速使用攻略"
 source:
   eyebrow: "OPEN SOURCE"
   title: "开放代码。透明连接。"
@@ -79,10 +79,10 @@ source:
   pricingCta:
     label: "查看价格"
     href: "/prices"
-  availability: "各平台版本与安装方式以下载中心及 GitHub Release 为准。"
+  availability: "全平台安装包可在下载页获取，先注册账号再开始使用。"
 sharing:
-  title: "XConnect — 开源全球 AI 连接加速"
-  description: "注册、下载、登录，三步启动全球 AI 连接加速。支持 iOS、Android、macOS、Windows 和 Linux，提供实时诊断与修复建议。"
+  title: "XConnect — 开源 AI 加速客户端"
+  description: "注册、下载、登录，三步开始。连接状态实时可见。"
   image: "/marketing/xconnect/ai-connectivity-hero.png"
 team:
   title: "团队专属定制"
