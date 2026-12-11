@@ -9,11 +9,11 @@ navigation:
   cta: { label: "Sign up", href: "/register" }
   copyright: "© 2026 XWork Technologies LLC. All rights reserved."
 hero:
-  badge: "OPEN SOURCE · GLOBAL AI CONNECTIVITY"
+  badge: "OPEN SOURCE · AI ACCELERATION"
   title: "XConnect"
-  headline: ["Global AI connectivity.", "Three steps to start."]
-  subtitle: "Open source. Cross-platform. Connection status at a glance."
-  description: "XConnect is an open-source AI connectivity accelerator for users worldwide, supporting iOS, Android, macOS, Windows, and Linux with real-time diagnostics and repair guidance."
+  headline: ["AI acceleration.", "Three steps to start."]
+  subtitle: "Open source. All platforms. Connection status at a glance."
+  description: "Open-source AI acceleration client for Android, iOS, macOS, Windows, and Linux."
   cta:
     label: "Sign up and start"
     href: "/register"
@@ -30,7 +30,7 @@ services:
   names: ["ChatGPT", "Gemini", "Grok AI"]
 wizard:
   title: "Sign up. Download. Sign in."
-  description: "Three simple steps to start connecting to global AI."
+  description: "Sign up, download, and sign in. Three steps to start. Connection status stays visible."
   steps:
     - step: 1
       title: "Sign up"
@@ -58,14 +58,14 @@ diagnostics:
   privacyNote: "TCP-based connection probes. Diagnostic results stay on your device."
 guide:
   eyebrow: "GUIDE"
-  title: "Your starting point for global AI."
+  title: "AI acceleration starts here."
   description: "A practical reference for registration, sign-in, subscriptions, and account recovery."
   cta:
     label: "Read the guide"
     href: "https://github.com/ai-workspace-services/knowledge/blob/main/docs/get-started/overseas-ai-service-access-guide.zh.md"
   note: "Network connectivity and third-party account registration are separate steps. The linked guide is in Chinese."
   image: "/marketing/xconnect/ai-service-guide.png"
-  imageAlt: "XConnect guide to using global AI services"
+  imageAlt: "XConnect AI acceleration guide"
 source:
   eyebrow: "OPEN SOURCE"
   title: "Open code. Transparent connections."
@@ -79,10 +79,10 @@ source:
   pricingCta:
     label: "View pricing"
     href: "/prices"
-  availability: "Check the download center and GitHub releases for platform versions and installation options."
+  availability: "All-platform installers are on the download page. Create an account first, then start."
 sharing:
-  title: "XConnect — Open-source global AI connectivity"
-  description: "Sign up, download, and sign in to start connecting to global AI. Supports iOS, Android, macOS, Windows, and Linux with real-time diagnostics and repair guidance."
+  title: "XConnect — Open-source AI acceleration client"
+  description: "Sign up, download, and sign in. Three steps to start. Connection status stays visible."
   image: "/marketing/xconnect/ai-connectivity-hero.png"
 team:
   title: "Dedicated team service"
