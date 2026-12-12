@@ -863,3 +863,33 @@ import /etc/fluxgate/conf.d/*.conf
 
 - **推断（未经主机内部确认）**：`jp-xconnect-05` 的公网 443 目前由 HTTPS 终止处理，外部探测中没有观察到 REALITY 透传。
 - 服务器内部核查未能进行：SSH 连接在收到 SSH 横幅之前就被断开，未能登录主机查看监听进程与配置。
+
+---
+
+## JP05 三条线路对比测试（2026-12-12）
+
+本节记录晚于上述 10:43 状态的测试快照。JP05 的 Fluxgate v0.2.2 与 Xray proxy 分别运行，三条线路共用公网 443。前述 PR 状态与外部探测属于当时的历史记录，不代表本次测试时的现状。
+
+在 macOS Apple Silicon 上使用 Xray-core 26.11.9，绑定 Wi-Fi `en0`，向 `speed.cloudflare.com` 发起 HTTP/1.1 请求。每条线路依次测量三次 1 KiB 响应首字节、三次 5,000,000 字节下载和三次 1,000,000 字节上传。下表取三次中位数，吞吐量按整个请求耗时计算。
+
+| 指标 | 标准 XHTTP + TLS | RAW + REALITY + Vision | 加密 XHTTP + TLS + Vision |
+| --- | ---: | ---: | ---: |
+| 首字节延迟 | 505 ms | 415 ms | 505 ms |
+| 下载吞吐 | 14.85 Mbps | 18.20 Mbps | 25.99 Mbps |
+| 上传吞吐 | 8.87 Mbps | 5.80 Mbps | 10.25 Mbps |
+| 下载峰值 | 27.11 Mbps | 20.89 Mbps | 29.36 Mbps |
+| 请求成功 | 9/9 | 9/9 | 9/9 |
+
+此数据仅反映该工作站与当时网络条件下的少量短请求，不能证明长期性能排序。首字节时间包含连接建立、TLS 和服务端响应，不是 ICMP 往返时延或 AI 首 Token 时间。真实 AI 流式请求、长时间 SSE 断流情况尚未验证。
+
+### 现有 VPN 下的失败现象
+
+默认路由经现有 XConnect 的 `utun6` 时，标准 XHTTP 成功，REALITY 收到真实证书并校验失败，加密 XHTTP 的 `/split` 请求出现 EOF。固定 JP05 IP 后，使用加密 XHTTP SNI 的 TLS 握手在 `utun6` 失败，而绑定 `en0` 成功。REALITY 与加密 XHTTP 绑定 `en0` 后均可连接。
+
+本机对 `jp-xconnect-05-encrypted.svc.plus` 的 DNS 查询当时无结果。隧道识别 SNI 后改写目标地址或中间链路干扰均为待验证假设，现有证据尚不足以确定请求最终到达位置或根因。
+
+### APP 兼容性与验收边界
+
+本地 XConnect APP 修复提交 `a647ed6` 调整 macOS PacketTunnel 对 Vision 的处理，并让本地 SOCKS/HTTP 入站使用 `routeOnly`。三份导入配置经处理后，由绑定 `en0` 的独立 Xray 进行追加测试，每条线路五次均成功。此前 REALITY 有一次超时。该结果不能替代新版 APP 安装后的系统 VPN 验收，嵌套 VPN 的实际转发行为仍需核对。
+
+三种线路可分别用于兼容、低延迟和备用场景，实际选择应结合真实 AI 首 Token、吞吐和长时间流式稳定性测试。测试未包含凭据，报告不记录可导入的连接链接。
