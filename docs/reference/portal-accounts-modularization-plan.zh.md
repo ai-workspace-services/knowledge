@@ -18,6 +18,8 @@ tags: [portal, accounts, billing, content-service, distribution, xconnect, fluxg
 
 ## 目标架构
 
+![Portal 与 Accounts 目标架构分层图：产品域名、边缘接入与两级回退、共享 API 和服务、内容与交付底座](assets/portal-accounts/target-architecture-layered.png)
+
 ```mermaid
 flowchart TB
     Console["console.svc.plus · 平台聚合与管理"]
