@@ -106,3 +106,5 @@ tags:
 | `XConnect-One` | `https://github.com/ai-workspace-xstream/XConnect-One` | 客户端 CLI / `app-bridge`、`accounts.svc.plus` 登录与 Gateway Endpoint 选择、本地隧道与路径管理 |
 | `accounts` | `accounts.svc.plus` 控制面后端 | 统一用户认证、Overlay v1 签名控制面、Edge Agent 状态接收与遥测持久化聚合 |
 | `portal` | `console.svc.plus/panel/xconnect-zero` | Zero Trust 控制台 BFF 与前端页面（保持现有 UI 布局点亮功能） |
+
+发布证书和 Vault 路径见 [XConnect 发布证书与 Vault 管理白皮书](13-xconnect-release-signing-vault-whitepaper.zh.md)。
