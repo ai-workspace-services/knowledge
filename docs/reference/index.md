@@ -152,6 +152,7 @@ GitHub 组织入口：[ai-workspace-infra](https://github.com/ai-workspace-infra
 | [全链路接口契约、数据模型与控制台对齐规范](xconnect-zero-control-data-plane/02-wire-contracts-and-apis.md) | 本地遥测/apply 契约、Edge Agent 上报、One login/enroll 与 Portal 对齐 | 规划草案 |
 | [后续任务拆解与跨仓并行调度矩阵](xconnect-zero-control-data-plane/03-task-breakdown-and-roadmap.md) | 跨 5 仓 16 个可执行开发任务（Task A1–E2，含分支/文件/验收标准）与 Wave 1–3 并行调度矩阵 | 规划草案 |
 | [边缘节点 8 个 Role 职责边界、归属矩阵与组合编排规划](xconnect-zero-control-data-plane/04-ansible-role-decomposition-and-orchestration.md) | 8 个 Ansible Role 的单一职责、资源归属、契约变量、Proxy / Gateway 流量账单标签、组合场景与迁移步骤 | 规划草案 |
+| [设计白皮书：FluxGate 扩展设计，443 端口 SNI 分流与蜂群模式下的 REALITY 调度](xconnect-zero-control-data-plane/12-fluxgate-443-sni-split-swarm-reality-design-whitepaper.zh.md)（[PDF](xconnect-zero-control-data-plane/12-fluxgate-443-sni-split-swarm-reality-design-whitepaper.zh.pdf)） | 主力 REALITY 与 HTTPS/XHTTP 备选线路共用 443，蜂群模式下 REALITY 本机优先、最多 1 跳溢出；只扩展 FluxGate；附 2026-12-12 后续进展 | 设计草案（Proposed） |
 
 ### 客户端多区域下载与双镜像分发规划（2026-11-23）
 
