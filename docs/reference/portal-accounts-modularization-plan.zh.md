@@ -18,8 +18,6 @@ tags: [portal, accounts, billing, content-service, distribution, xconnect, fluxg
 
 ## 目标架构
 
-![Portal 与 Accounts 目标架构分层图：产品域名、边缘接入与两级回退、共享 API 和服务、内容与交付底座](assets/portal-accounts/target-architecture-layered.png)
-
 ```mermaid
 flowchart TB
     Console["console.svc.plus · 平台聚合与管理"]
@@ -49,6 +47,8 @@ flowchart TB
 PostgreSQL、受限范围内的 SQLite、缓存、队列、OAuth/OIDC 和 OpenTelemetry 为相应服务提供基础能力。GitOps 声明目标环境与版本，IaC 执行 DNS 等资源的对账，Vault 和 External Secrets Operator（ESO）按部署边界交付凭据与证书。图中服务关系代表目标契约，具体能力的落地状态以末尾的源码和部署证据为准。
 
 ## 现代 SaaS 核心技术栈
+
+![Portal 与 Accounts 目标架构分层图：产品域名、边缘接入与两级回退、共享 API 和服务、内容与交付底座](assets/portal-accounts/target-architecture-layered.png)
 
 以 Rust 代理、Next.js 前端、Go API Server 和 PostgreSQL 组成最小可部署服务。单个产品站可复用这四层，同时按需接入 Billing、Content Service、Distribution 或产品 API。服务边界由业务数据归属、授权和部署需求决定。新功能先落到现有服务内的模块，出现独立扩缩容、故障隔离或交付节奏的需求时再拆成微服务。
 
