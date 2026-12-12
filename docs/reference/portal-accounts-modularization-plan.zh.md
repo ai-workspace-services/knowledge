@@ -1,104 +1,232 @@
 ---
-title: Portal 与 Accounts 渐进模块化规划
-description: 以 XConnect 为首个产品 Profile，规划入口、网关、APM、内容与下载、身份和数据模块的渐进演进。
+title: Portal 与 Accounts 渐进模块化架构白皮书
+description: 以 XConnect 为首个产品 Profile，说明 Rust 代理、Next.js、Go 与 PostgreSQL 如何组成轻量 SaaS，以及容器化、混合部署和渐进演进方式。
 slug: portal-accounts-modularization-plan
 lang: zh
 date: 2026-12-04
+updated: 2026-12-12
 status: review-draft
 category: reference
-tags: [portal, accounts, content-service, xconnect, fluxgate, opentelemetry]
+tags: [portal, accounts, billing, content-service, distribution, xconnect, fluxgate, opentelemetry]
 ---
 
-# Portal 与 Accounts 渐进模块化规划
+# Portal 与 Accounts 渐进模块化架构白皮书
 
-**状态（2026-12-04）** · 设计草案。以 XConnect 为首个产品 Profile，按现有实现抽取契约，在 SIT 逐项验证。
+**2026-12-12 · 目标架构与演进计划。**
 
-`console.svc.plus` 是平台主站，继续提供产品聚合和管理入口。`xconnect.svc.plus` 聚焦产品首页、用户中心、订阅三页，移动端优先，桌面端沿用现有布局。未来的产品可复用同一结构，独立域名与部署 Profile，共用 Accounts、Billing 等后台能力。
+用一套共享服务支撑多个独立产品站和多端 App。每个产品可有自己的域名、品牌、页面和下载渠道，共用账户、权限、计费、内容与交付能力。`console.svc.plus` 负责平台聚合和管理，`xconnect.svc.plus` 是首个产品站，聚焦产品首页、用户中心和订阅。手机端优先，桌面端沿用现有布局。第二个产品用来检验主要接入工作能否通过选择模块、编写少量产品代码和声明域名完成。
 
-参考 DeepSeek Harness 的 Profile、稳定标识和可替换组件：先由配置组合仓库内已有实现，接口以真实调用为准。Portal 负责 UI、路由、内容呈现及必要的 BFF 代理，Accounts 持有身份和会话，Billing 持有计费业务。GitOps 声明环境拓扑和非敏感配置，IaC 执行资源对账，凭据由 Vault／ESO 交付。各能力可独立验证和回退。[DeepSeek Harness 架构](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/architecture.md)
+## 目标架构
 
-## 模块怎么拆
-
-| 能力 | 扩展边界 | 第一阶段 |
-| --- | --- | --- |
-| **前端** | 模块声明页面、导航、访问规则、BFF 依赖和静态资源。部署 Profile 选择需要打包的入口。 | 复用 `DashboardExtension`、现有构建路由清单和 `feature_flags.yaml`，输出 `Profile → 模块 → 页面 / BFF / 资源` 清单。分别验收菜单隐藏、路由不可达和构建产物裁剪。 |
-| **DNS** | GitOps 声明域名、记录类型、目标和 TTL，IaC Provider 执行并对账。 | 盘点现有记录的声明、执行方和回退目标。核对解析和旧目标可用性，第二家 Provider 按实际需求接入。 |
-| **TLS** | 签发、凭据投递、证书消费独立管理。Vault／ESO 交付证书材料，Traefik 消费 TLS Secret。 | 对齐 Host、SAN、Secret 归属、续期与轮换验收。Portal、Accounts 通过各自服务入口调用。 |
-| **代理入口** | 公网入口持有 Host、路径、TLS 终止点和源站回退关系。代理按部署形态实现该契约。 | K3s 用现有 Traefik。独立 VPS 的 HTTPS/L7 可选 Caddy，TCP/L4、TLS 透传或区域接入可选 HAProxy。 |
-| **混合网关 / 轻量 Service Mesh Gateway** | **Fluxgate 留在 VPS 承载**。对外提供上游匹配、健康检查、超时、请求预算与回退。将来在独立的东西向部署配置里逐步加入服务身份和策略。 | 使用隔离 Host 验证公开请求的 Pages、按需 SSR Worker 和 VPS 回退。线上 XConnect 当前走 Traefik → Portal。 |
-| **APM SDK** | 统一 W3C Trace Context 和 OpenTelemetry SDK／OTLP。其他 SDK 通过构建参数选装，运行期开关控制已编入的采集器和采样。 | 先在 SIT 串通 Traefik → Portal → Accounts 的只读追踪，再覆盖 Fluxgate 分流和回退。 |
-| **内容系统** | Knowledge 管理内容源、语言和版本。Content Service 同步、索引、渲染和提供读取接口，Portal 负责呈现与服务端接入。 | 复用 Git 快照、内容 hash、ETag 和上一版快照回退。先用一份 XConnect 攻略或安装说明验证发布、读取、缓存失效和回退。 |
-| **下载分发** | 客户端 CI 产出安装包与 Release 版本矩阵。GitOps 声明镜像和商店渠道，Portal 汇总并渲染。 | 以 `/download?product=xconnect` 验证矩阵、双镜像和 TestFlight 链接，沿用现有页面布局。 |
-| **缓存** | 公开 CDN 缓存、应用读取缓存、身份状态分别管理。 | Pages 承载匿名公开内容和同版资源，账户、订阅及账单走私有路径。应用层先试点一个可重建读缓存，验证键、TTL、失效、重建和降级。需要跨副本一致性时再接 Redis。 |
-| **队列** | 按任务定义入队、领取、租约、重试、确认、幂等和积压指标。 | 先封装邮件数据库租约并复用当前实现。任务会话沿用 PostgreSQL 领取，Billing 的 PGMQ 路径单独明确事务与交付语义。 |
-| **AUTH** | Accounts 管理账户绑定、会话、MFA、封禁和审计。Portal 获取可用登录方式与会话结果。 | 收敛登录与注册发现入口，保留已有账户 ID、订阅和权限。新增外部登录仍使用 Accounts 的绑定和会话规则。 |
-| **OAuth / OIDC** | Accounts 作为登录客户端，通过适配器接入 GitHub OAuth、Google OIDC 和其他 issuer。对外提供标准 OIDC 签发是独立能力。 | 收敛现有 `OAuthProvider`，向 Portal 提供登录方式。现有 JWKS 继续用于令牌验证，对外 OIDC 签发等真实调用方出现后再评估。 |
-| **DB** | 应用用例依赖小型仓储接口和显式事务边界，每个服务声明支持的存储能力。 | PostgreSQL 继续承载生产账户和账务。SQLite 先面向本地及单机轻量模块。Accounts 主存储工厂目前提供内存与 PostgreSQL，SQLite 当前用于内存模式下的管理库及测试。 |
-
-### 前端 Profile 与服务端组合
-
-- Portal 保留通用构建；XConnect 构建以 `feature_flags.yaml` 的 allowlist 生成专用产物，源码保持完整。三页以外保留其依赖的登录、验证、订阅与支付回跳能力及静态资源。用户入口、BFF handler 和资源按产物验证，菜单下架、服务端拒绝访问、产物裁剪各有自己的验收。
-- 账户和账务写入继续走原有 API 与应用用例。先以邮件任务验证队列接口，账单事件按现有事务语义核对生产者、消费幂等与对账。数据库试点定义 schema、迁移、恢复、并发与单写者边界，SQLite 仅开放已通过验收的模块。系统管理、业务读写和审计使用独立身份，业务渐进 rootless，审计由权限强制只读。
-- 身份适配器输出统一的 provider 身份，再交 Accounts 处理绑定与会话。OIDC 身份键以 `issuer + sub` 为准，GitHub 使用稳定的上游用户 ID。应用测试覆盖老账号、多个登录方式、MFA、禁用账户和回跳，保留服务端的权限判定。
-
-## DNS、TLS 与代理入口
-
-每个域名用一个版本化配置描述 DNS 记录及目标、入口实现、TLS 终止和证书引用、Host/Path 规则、应用服务与回退目的地。支持 TLS 透传的 Profile 明确由哪个下游终止 TLS，以及该下游是否能执行 HTTP 路由。Traefik、Caddy、HAProxy 可复用这些共有字段，专有功能通过各自适配器表达。每条路由有一个明确的负责人，配置检查覆盖重复 Host/Path、优先级、TLS 终止归属和源站回退可达性。
-
-DNS 验收看权威解析、TTL 和客户端解析；证书验收看 SNI、SAN、证书链和轮换期间的可用性；路由验收看公网与直连代理返回的 Host、路径改写及目标服务。独立 VPS Profile 可按实际流量选择 Caddy 或 HAProxy，回退点写在各 Profile 中。
-
-## VPS Fluxgate 混合网关与轻量 Mesh 演进
-
-```text
-浏览器 → xconnect.svc.plus → VPS Traefik
-  ├─ 当前生产全部路径 → 全功能 web-saas-console → Accounts / Billing
-  └─ 可选的公开路径分流（先在 SIT 验证）
-       VPS Fluxgate → Pages（静态）或 public SSR Worker（按需）
-                    → 云端上游失败时回到 web-saas-console
-       Traefik → Fluxgate 不可用或约定错误时直达 web-saas-console
+```mermaid
+flowchart TB
+    Console["console.svc.plus · 平台聚合与管理"]
+    XConnect["xconnect.svc.plus · 产品站"]
+    Future["future-product.svc.plus · 后续产品示例"]
+    Console --> DNS["DNS · 记录、目标、TTL"]
+    XConnect --> DNS
+    Future --> DNS
+    DNS --> Entry["TLS 与代理入口 · K3s Traefik / 独立部署可选 Caddy 或 HAProxy"]
+    Entry -->|应用路径，含账户与支付| Portal["VPS 全功能 Portal · 页面、导航、同源 BFF"]
+    Entry -->|可选的匿名公开路径| Fluxgate["VPS Fluxgate · 路由、上游与观测"]
+    Fluxgate --> Pages["Cloudflare Pages · 预渲染与静态资源"]
+    Fluxgate --> Worker["公开 SSR Worker · 按需"]
+    Fluxgate -->|云上游故障回退| Portal
+    Entry -.->|Fluxgate 故障时直达| Portal
+    Native["移动端与桌面端 App"] --> API["产品和共享服务 API"]
+    Portal --> API
+    API --> Accounts["Accounts · 账户、身份绑定、会话、权限"]
+    API --> Billing["Billing · 计费支付与权益目标边界"]
+    API --> Content["Content Service · 内容读取、索引与渲染"]
+    API --> Dist["Distribution · 版本目录与下载渠道"]
+    API --> Product["产品服务 · XConnect / AI Workspace / 后续产品"]
+    Knowledge["Knowledge · 内容源"] --> Content
+    Release["客户端发布 CI · 签名制品与发布矩阵"] --> Dist
 ```
 
-- 公开分流要求明确的 Host/Path allowlist，且限于可安全重放的 `GET/HEAD`。静态 HTML 和配套资源同版交付。认证、用户中心、订阅、账单、支付回跳及业务 API 直达 VPS Portal。Pages 可直接作为 Fluxgate 上游，`frontend-router` 保留为其他部署形态的可选组件。
-- XConnect 首页先把 `/` 改写为 `/products/xconnect`，Fluxgate 与本地回退沿用相同 Host 和目标路径。SIT 覆盖 Pages 或 Worker 超时、限额和错误响应，另测 Fluxgate 自身不可用与首页规则返回 `404`。`404` 回退限于已知存在的首页，保留普通路径的真实 `404`。预算耗尽时转本地，响应已经开始发送时结束当次请求，避免重复输出。
-- Mesh 从一个东西向服务试点开始。Fluxgate 继续运行在 VPS，先验证内部服务发现、健康路由和流量观测，再引入工作负载身份、mTLS 与最小访问策略。分别测峰均 CPU、内存、p95/p99 延迟和上游不可用时的行为，按单机容量与延迟预算决定是否增加接入面。
+PostgreSQL、受限范围内的 SQLite、缓存、队列、OAuth/OIDC 和 OpenTelemetry 为相应服务提供基础能力。GitOps 声明目标环境与版本，IaC 执行 DNS 等资源的对账，Vault 和 External Secrets Operator（ESO）按部署边界交付凭据与证书。图中服务关系代表目标契约，具体能力的落地状态以末尾的源码和部署证据为准。
 
-## APM SDK 与构建选择
+## 现代 SaaS 核心技术栈
 
-| 层 | 约定 |
-| --- | --- |
-| **应用** | Portal 的 Node 服务端、Accounts、Content Service 和 Fluxgate 各用其运行时适配器，以 OpenTelemetry 为首选。Content Service 已有 `no_apm` 构建标签，可复用其构建隔离方式。Cloudflare 运行形态独立验证 SDK 兼容性、包体和导出方式。 |
-| **构建** | 每个产物选择 `otel`、显式可选的其他适配器（如 `ddtrace`），或 `none`。构建清单记录编入的适配器和依赖，其他 SDK 仅在选择对应参数时进入产物。以上为契约取值，实际参数名随各仓实现落定。 |
-| **运行** | 运行时配置控制采集开关、OTLP 端点和采样。入口规范化 `traceparent`，下游保留 trace ID。记录稳定的路由模板、上游、回退原因和版本，过滤 Cookie、令牌、支付载荷及用户标识。 |
-| **导出** | 使用异步、有界队列和导出超时。SIT 验证采集器中断、拥塞及停用时的业务可用性。可先复用具备 OTLP 接收能力的采集器，按环境选择实际后端。 |
+以 Rust 代理、Next.js 前端、Go API Server 和 PostgreSQL 组成最小可部署服务。单个产品站可复用这四层，同时按需接入 Billing、Content Service、Distribution 或产品 API。服务边界由业务数据归属、授权和部署需求决定。新功能先落到现有服务内的模块，出现独立扩缩容、故障隔离或交付节奏的需求时再拆成微服务。
 
-首个验收样本用同一个 trace ID 在工具中看到入口、Portal 和 Accounts 三段，可对照请求日志。第二个样本记录 Pages 命中和强制回退两个场景。每一段记录采样率、可见 spans 和 CPU／内存变化，按单 VPS 的容量余量调整后再考虑生产启用。[W3C Trace Context](https://www.w3.org/TR/trace-context/) · [OpenTelemetry Trace SDK](https://opentelemetry.io/docs/specs/otel/trace/sdk/) · [OTLP](https://opentelemetry.io/docs/specs/otlp/)
-
-## 内容系统与 XConnect 下载分发
-
-| 维护内容 | 负责仓库与入口 |
-| --- | --- |
-| 产品文案、攻略、版本说明文档 | **Knowledge** 保存源文件与导航。内容变更走知识库发布流程。[Knowledge](https://github.com/ai-workspace-services/knowledge) |
-| 文档与博客的索引、渲染、搜索和内容 API | **Content Service** 从 Git 加载快照，提供 `/docs`、`/blogs` 和服务端 API。Portal 的 `docsServiceClient.ts` 消费这些接口。[Content Service 路由](https://github.com/ai-workspace-services/content-service/blob/4e6b60060f07632aa269023eb4871d0df90171ef/internal/http/routes.go) · [Portal 内容客户端](https://github.com/ai-workspace-services/portal/blob/eec9b4558978e15fb612405ba62c257a27d06bdc/src/lib/docsServiceClient.ts) |
-| 下载页 UI、平台展示与安装链接 | **Portal** 的 `src/app/download/page.tsx` 识别 `product=xconnect`，映射为 `xconnect-app`，由 `XConnectDownloads.tsx` 渲染商店入口和下载表格。页面汇总 Release 矩阵、GitHub Releases 和通用制品目录。这条下载路径由 Portal 处理。[入口页面](https://github.com/ai-workspace-services/portal/blob/eec9b4558978e15fb612405ba62c257a27d06bdc/src/app/download/page.tsx) · [XConnect 下载组件](https://github.com/ai-workspace-services/portal/blob/eec9b4558978e15fb612405ba62c257a27d06bdc/src/components/download/XConnectDownloads.tsx) |
-| 安装包、版本、架构和 SHA-256 | **xconnect-app** 的 `build-and-release.yml` 发布安装包，生成 `release-matrix.json`，同步到全球 R2 镜像 `dl.svc.plus` 和中国大陆 OSS 镜像 `cn-dl.svc.plus`。GitHub Releases 是另一个下载来源。[客户端发布工作流](https://github.com/ai-workspace-xstream/xconnect-app/blob/465a25efb1fa0a592d5ec9110ac5b978691baf66/.github/workflows/build-and-release.yml) |
-| 镜像地址、矩阵路径、商店状态与 TestFlight URL | **GitOps** 的 `download-channels-configmap.yaml` 下发渠道配置，生产 HelmRelease 将 ConfigMap 注入 Portal 的 `DOWNLOAD_CHANNELS_CONFIG_JSON`。修改 TestFlight URL 或发布状态从这里入手。[生产下载渠道声明](https://github.com/ai-workspace-infra/gitops/blob/d854b2c8e3dfdf9135f015810a2e043b971cae7e/services/prod-k3s-v6/web-saas-prod/download-channels-configmap.yaml) |
-
-2026-12-04 实测下载页返回 `200`，HTML 包含全球镜像安装包、XConnect App 的 GitHub Release 和 Apple TestFlight 链接。两区镜像的矩阵均以 GET 返回 `200`，`latest` 同为 `latest-45952421230-ccf91a1`。全球镜像对页面所列 APK 的单字节 Range 请求返回 `206`。生产渠道将 Apple 标为 `testflight`，配置文案为「iPhone · iPad · Mac · 公测版本」。完整下载、校验及安装仍是独立验收项。[XConnect 下载页](https://xconnect.svc.plus/download?product=xconnect) · [Apple TestFlight](https://testflight.apple.com/join/5gPuRsBr)
-
-首期把内容和下载作为两个可独立接入的能力。文档用内容提交与 hash 确认版本，下载用发布 tag、架构、受众和校验值确认版本。通用 Portal 继续承接下载页，专用三页 Profile 可链接到该入口。双镜像验收覆盖矩阵与包同版本、区域切换、镜像故障回退、校验值匹配及商店状态展示。APT、RPM 等包仓库的聚合与索引归到独立的 Distribution 能力。[客户端双镜像与分发方案](client-distribution/README.md)
-
-## 推进顺序与退出条件
-
-| 阶段 | 最小交付 | 推进条件 |
+| 层 | 核心技术与职责 | 深入阅读 |
 | --- | --- | --- |
-| **一、基线与首个切片** | 生成 Portal Profile 清单，核对实际入口、证书、路由和存储归属。以 XConnect 三页、下载目录和邮件队列作为首个切片。 | 两种 Portal 产物通过路由与依赖校验，三页完成移动和桌面验收，下载目录可追溯到矩阵和渠道配置，邮件领取与重试在租约超时后保持幂等。 |
-| **二、SIT 网关与 APM** | 用独立 Host 接入 VPS Fluxgate，采集两条代表性请求，验证两层回退和本地直达。 | Pages/Worker 故障和 Fluxgate 故障均能回 VPS Portal；真实 `404` 保留；登录、账户、账单始终由自托管链路处理；trace 可关联且资源开销符合预算。 |
-| **三、按需求增加适配器** | 单独评估第二个 DNS Provider、Caddy/HAProxy 部署、共享缓存、新身份 Provider、SQLite 单机模块及东西向网关。 | 每个适配器有独立的契约测试、回退路径、版本和性能证据。涉及生产写者变更时，先完成数据一致性与恢复验收。 |
+| **代理与网关** | **Rust + Pingora（Fluxgate）** 负责 VPS 侧的请求路由、受控分流、上游失败回退和遥测。K3s 的 Traefik 继续承担外部入口与 TLS 终止，Caddy 和 HAProxy 可用于其他部署形态。 | [Fluxgate 源码](https://github.com/ai-workspace-xstream/fluxgate) · [XConnect 混合调度白皮书](xconnect-vps-cloudflare-hybrid-whitepaper.zh.md) |
+| **前端与 BFF** | **Next.js / Node.js / TypeScript（Portal）** 提供产品 UI、服务端渲染、路由与浏览器同源 BFF。静态页可单独构建发布，浏览器通过 BFF 获取账户数据，原生 App 消费版本化 API。 | [前端拆分部署](../01-console/zh/deployment/frontend-split.md) · [Next.js 自托管](https://nextjs.org/docs/app/guides/self-hosting) |
+| **后端 API** | **Go API Server** 承担服务端授权和业务用例。Accounts 的 Gin API 处理账户与会话，计费、内容和产品服务按各自契约交付。同步业务通过版本化 HTTP API 协作，邮件和账单事件按语义走异步任务。 | [Accounts 架构总览](../02-accounts/architecture/overview.md) · [租户订阅与计费](../02-accounts/architecture/tenant-subscription-billing.md) |
+| **权威数据** | **PostgreSQL** 持有账户和账务等持久化状态。轻量部署可共享 PostgreSQL 实例，各服务使用独立数据库或 schema 与受限角色，容量、连接与恢复按实例统筹。缓存和队列的职责按业务语义演进。 | [PostgreSQL 架构](../04-postgresql/architecture/overview.md) · [PostgreSQL 官方文档](https://www.postgresql.org/docs/current/) |
+| **容器与交付** | 应用以不可变 OCI 镜像交付，K3s 上用 Helm、Flux 和 Flagger 管理声明、同步和渐进发布。OpenTelemetry 把入口与 API 的请求证据关联到发布版本。 | [K3s 特性环境与渐进发布](feature-environments-traffic-lanes-k3s-whitepaper.zh.md) · [平台交付文档](platform-delivery/README.md) · [K3s 核心业务监控](k3s-core-observability-whitepaper.zh.md) |
 
-陈旧函数和模块单独收敛。综合 TypeScript 静态依赖、Go 编译与死代码分析、Next.js 文件路由、构建脚本、GitOps 引用和可获得的运行证据，记录文件、入口、适用 Profile 和置信度。动态路由、反射、构建标签、回调及历史数据迁移需要核对真实消费者。已确认无消费者的项独立提交删除，产品构建裁剪继续通过配置完成。
+### 云原生、容器化与混合部署
 
-## 基线与参考
+| 部署形态 | 运行方式 | 验收重点 |
+| --- | --- | --- |
+| **本地或单机开发** | 用本地进程或容器启动 Portal、Go API 与 PostgreSQL，按需启用已验证的适配器。 | 真实页面、API 契约和数据库迁移可以独立验证。 |
+| **VPS / K3s 自托管** | Traefik 接入，VPS 常驻全功能 Portal，Go 服务与 PostgreSQL 走私有连接。镜像按 digest 固定，Helm 声明端口、探针、资源和依赖，状态数据放在持久化存储。 | 检查容器就绪、优雅退出、数据库恢复和灰度回退。单机承载仍有主机故障边界。 |
+| **VPS + 云边缘混合** | 公开无状态流量可按路径经 VPS Fluxgate 导向 Pages 或按需 SSR Worker。账户、订阅、支付和业务 API 继续走自托管，公开请求由全功能 Portal 提供本地回退。 | 页面与资源同版、两级回退和写入路径分别验收，云端部分可独立停用。 |
 
-- **2026-12-04 生产核查** · GitOps `d854b2c8`。XConnect 直达共享 Portal，Fluxgate 直测 `/` 返回 `404`、`/products/xconnect` 返回 `200` 并命中 Pages，主站首页实测命中 `cf_pages`。Traefik 的 Prometheus 指标已启用，Fluxgate、Portal、Accounts、Billing 的追踪关闭，DataKit 无就绪采集端点。云端及网关故障回退留待隔离环境实测。[XConnect 混合调度白皮书](xconnect-vps-cloudflare-hybrid-whitepaper.zh.md)
-- **Portal 源码基线** · [构建与运行配置](https://github.com/ai-workspace-services/portal/blob/eec9b4558978e15fb612405ba62c257a27d06bdc/config/feature_flags.yaml) · [DashboardExtension 契约](https://github.com/ai-workspace-services/portal/blob/eec9b4558978e15fb612405ba62c257a27d06bdc/src/modules/extensions/types.ts)
-- **Accounts 源码基线** · [OAuthProvider](https://github.com/ai-workspace-services/accounts/blob/aa802974184480fe4a3c57fac9d7fe15608547b0/internal/auth/oauth.go) · [主存储工厂](https://github.com/ai-workspace-services/accounts/blob/aa802974184480fe4a3c57fac9d7fe15608547b0/internal/store/postgres.go) · [任务会话 PostgreSQL 实现](https://github.com/ai-workspace-services/accounts/blob/aa802974184480fe4a3c57fac9d7fe15608547b0/internal/tasksession/postgres_store.go) · [Billing 事件 PGMQ 实现](https://github.com/ai-workspace-services/accounts/blob/aa802974184480fe4a3c57fac9d7fe15608547b0/internal/store/billing_postgres.go)
+这三种部署形态共用产品 Profile 和应用契约。环境配置选择入口、服务地址、凭据引用和运行组件。日常交付先证明镜像和 API 兼容，再看 Flux、Flagger 和核心流量指标，最后验证登录、订阅或下载等用户路径。数据迁移另有兼容窗口、备份恢复和单写者验证。[Web SaaS K3s 验收参考](kubernetes-uat-gitops-web-saas-k3s-v5-acceptance.zh.md) · [XConnect 版本分发](client-distribution/README.md)
+
+## 组合模型
+
+### WordPress Core 与 DeepSeek Harness 的借鉴
+
+WordPress 的 Core、主题和插件形成了长期可维护的扩展方式。Core 提供公共 API 与生命周期，主题定义展示，插件通过预先声明的扩展点接入能力。Actions 用于在特定时点执行行为，Filters 用于变换数据。同样的分工可用于 SaaS 产品站。Accounts 提供稳定的账户与会话契约，Portal 提供应用外壳和页面注册能力，产品主题负责布局和品牌，计费、内容、下载与 AI 能力各有明确的接入接口。[WordPress 插件基础](https://developer.wordpress.org/plugins/plugin-basics/) · [WordPress Hooks](https://developer.wordpress.org/plugins/hooks/) · [WordPress 主题](https://developer.wordpress.org/themes/getting-started/what-is-a-theme/)
+
+DeepSeek Harness 基于 Cordis 用具名 Profile 组合有序的 bundles。配置按稳定 ID 定位组件，组件可注册服务、类型化事件和随卸载撤销的运行时效果。其可替换能力明确区分接口定义、提供者和消费者。对应到本架构，Profile 选择模块和适配器，消费者只依赖明确的契约，CI 输出最终启用的模块、依赖与入口，便于独立验证和追溯。[DeepSeek Harness 架构](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/architecture.md)
+
+| 借鉴点 | 在 Portal 与 Accounts 中的落点 |
+| --- | --- |
+| **Core 与主题分工** | 核心保持账户 ID、会话与权限语义稳定。切换产品主题只影响前端呈现，产品归属和数据访问仍由服务端判定。 |
+| **显式扩展点** | 用类型化注册声明页面、导航或适配器。支付、权益和账户写入由拥有业务状态的服务执行，通过版本化 API 或事件与其他模块协作。 |
+| **提供者与消费者分离** | 例如 Accounts 定义登录契约，GitHub 和 Google 提供各自的实现，Portal 与多端 App 消费 Accounts 返回的可用方式和登录结果。 |
+| **可验证的配置组合** | 每个产品 Profile 解析为一份有效清单。启用前检查依赖与版本，停用后检查入口及任务是否退出，持久化数据按模块自己的策略保留或迁移。 |
+
+首期复用 Portal 的 TypeScript 注册表和 Accounts 的 Go 接口，模块随应用构建和发布。优先验证注册、替换、停用与回退。出现第三方扩展、独立升级或故障隔离的实际需求时，再评估独立进程和插件 SDK，并定义版本兼容、能力授权与资源隔离。
+
+### 产品 Profile、部署配置与用户权益
+
+| 配置或判定 | 负责内容 | 归属 |
+| --- | --- | --- |
+| **产品 Profile** | 页面、导航、主题、客户端入口、需要的共享能力和允许展示的登录方式。 | 产品维护者选择模块。相同 Profile 可用于本地、SIT 和生产。 |
+| **部署环境配置** | 域名、DNS/TLS、代理入口、服务地址、存储、运行开关、凭据引用与制品版本。 | GitOps 管理。一个环境可承载多个产品，可按需使用通用或专用 Portal 镜像。 |
+| **用户权限与权益** | 账户或租户能否访问资源，套餐、配额、到期时间和功能授权。 | Accounts、Billing 和产品服务按各自边界在服务端执行。页面和导航按结果展示。 |
+
+模块清单最少定义稳定 ID、契约版本、维护者、依赖、入口和所需权限。涉及数据的模块再声明迁移、停用后的数据保留和回退条件。入口包括页面、BFF 路由、资源、事件消费者和定时任务。首期由 CI 生成可审阅清单，检查缺失的必需依赖、路由冲突和不兼容的运行配置。构建产物附上 Profile、源码提交和依赖版本，部署引用对应的镜像 digest。
+
+## 模块职责与扩展边界
+
+| 能力 | 目标归属与边界 | 首期做法 |
+| --- | --- | --- |
+| **前端** | Portal 提供布局、页面、导航、访问条件和浏览器同源 BFF，产品模块声明页面、资源和接口依赖。 | 复用 `DashboardExtension`、构建清单和现有路由，输出可检查的 XConnect 依赖清单。 |
+| **账户与 AUTH** | Accounts 管理用户、外部身份绑定、会话、MFA、禁用与审计，向 Web 和 App 发布一致的身份契约。 | 保留账户 ID、权限和订阅归属，盘点登录、注册、会话和退出入口。 |
+| **OAuth / OIDC** | Accounts 接入 GitHub OAuth、Google OIDC 和其他 issuer，将外部身份映射为内部账户。对外签发标准 OIDC 有独立的契约。 | 收敛现有 `OAuthProvider`、登录方式发现、发起、回调和绑定，先验证现有两个身份源。 |
+| **计费支付** | Billing 是目标计费边界，负责套餐、价格、订单、支付事件、订阅与权益。Stripe 等支付方式通过适配器接入。 | 盘点 Accounts 与 Billing 当前的 API、表和事件写者，逐项确定权威来源。 |
+| **内容系统** | Knowledge 管理内容源和语言版本，Content Service 同步、索引、渲染与读取，Portal 负责呈现。 | 以一份 XConnect 攻略或安装说明验证版本、ETag、缓存失效和上一版快照回退。 |
+| **下载分发** | 客户端 CI 发布制品及矩阵，Distribution 管理已发布目录，GitOps 声明商店渠道，Portal 展示。 | 以 XConnect 验证区域一致、版本、架构、渠道、制品校验值和历史入口。 |
+| **DNS / TLS** | GitOps 声明域名、目标和证书引用，IaC 对账 DNS，签发、投递和消费分别管理。 | 核对域名归属、权威解析、TTL、证书续期与旧目标可用性。 |
+| **代理入口** | 声明 Host、Path、优先级、TLS 终止点、上游和回退。 | K3s 使用现有 Traefik，独立部署按需求选择 Caddy 或 HAProxy。 |
+| **Fluxgate** | VPS 网关按明确的规则转发公开请求，并记录上游与失败原因。 | 验证当前配置和实现，用隔离 Host 验收 Pages、按需 Worker 与 VPS 回退。 |
+| **APM** | 统一传播 Trace Context，以 OpenTelemetry 和 OTLP 为首选。 | 在 SIT 串通一条只读请求，其他 SDK 通过构建参数选装。 |
+| **缓存** | 匿名公开内容、可重建业务读取缓存、身份状态采用各自的策略。 | 先选一个公开读取缓存验证键、TTL、失效和降级。账户与账单响应走私有路径。 |
+| **队列** | 按业务任务定义入队、领取、租约、确认、重试、幂等和积压观测。 | 先封装现有邮件任务。任务会话与账单事件分别保留其交付语义。 |
+| **数据库** | 用例依赖小型仓储接口与显式事务，各模块声明支持的存储能力。 | PostgreSQL 继续承载生产账户与账务。SQLite 先用于开发或经过验证的单机模块。 |
+
+## XConnect Profile 示例
+
+以下配置用于表达产品和环境的契约。具体字段与加载器在首期验证中确定。
+
+```yaml
+# 产品 Profile
+apiVersion: saas.svc.plus/v1alpha1
+kind: ProductProfile
+metadata:
+  id: xconnect
+spec:
+  frontend:
+    theme: xconnect
+    modules: [product-home, user-center, subscription, onboarding, download]
+  capabilities:
+    accounts: required
+    billing: required
+    content: optional
+    distribution: required
+  identity:
+    providers: [password, github, google]
+```
+
+```yaml
+# 部署环境绑定，逻辑引用由 GitOps 在目标环境解析
+apiVersion: saas.svc.plus/v1alpha1
+kind: ProductDeployment
+metadata:
+  id: xconnect-prod
+spec:
+  profileRef: xconnect
+  host: xconnect.svc.plus
+  entry:
+    provider: traefik
+    certificateRef: xconnect-site
+  services:
+    portalRef: portal-vps
+    accountsRef: accounts
+    billingRef: billing
+  publicRouting:
+    gateway: fluxgate
+    enabled: false
+    fallbackRef: portal-vps
+```
+
+- 产品体验以 `/`、`/panel`、`/panel/subscription` 为核心。`/panel` 包含订阅摘要和按进度展开的开始使用模块。登录、验证、退出、下载、支付回跳以及必要的 BFF 路由和资源属于同一个交互依赖清单。能力可由当前产物提供，也可显式指向负责的入口。
+- 保留通用 Portal build 和已存在的 XConnect 专用 build 选项。现有 `feature_flags.yaml` 内的 allowlist 裁剪路由入口与公开资源，运行时路径开关由 `feature-toggles.json` 负责。共享组件的传递依赖仍可能进入产物。分别验收菜单、直接访问、服务端授权和实际构建产物。[Portal 功能和构建清单](https://github.com/ai-workspace-services/portal/blob/9381b8312c7bc49a66d3370fe6d01289fe894dee/config/feature_flags.yaml) · [专用构建说明](https://github.com/ai-workspace-services/portal/blob/9381b8312c7bc49a66d3370fe6d01289fe894dee/docs/usage/xconnect-console-build-profile.md)
+- 为每条交互记录入口、目标、所属模块与部署形态。用通用和专用镜像分别点通下载、GitHub/Google 登录和支付回跳。未启用的页面按路由策略处理，资源/API 权限由服务端判定。
+
+## 账户、登录方式与产品权益
+
+内部 `account_id` 随账号保持稳定。OIDC 身份使用发行者 `issuer` 与 `sub`，GitHub 使用来源与稳定的用户 ID。邮箱用于联系和验证，已有账户关联走已认证的绑定或显式迁移。Accounts 维护会话和身份生命周期，产品服务根据用户、租户、产品与权限范围执行授权。
+
+先用现有 `OAuthProvider` 作为适配入口。登录事务约束短时且一次性消费的 state、发起会话绑定、PKCE 和回跳地址。OIDC 回调校验 ID Token 签名、issuer、audience、时效，以及发送的 nonce。按目标平台验证浏览器和 App 登录、重复回调、旧账户绑定、MFA、禁用和已有权益。若需要 Accounts 对外提供标准 OIDC，另行验证发现、授权、令牌、客户端注册策略与密钥轮换。[Accounts OAuth 实现](https://github.com/ai-workspace-services/accounts/blob/120d9c53203b3f45f256758ee3dd9a4f9ddc32c1/internal/auth/oauth.go) · [OAuth 安全实践 RFC 9700](https://www.rfc-editor.org/rfc/rfc9700) · [OpenID Connect Core](https://openid.net/specs/openid-connect-core-1_0.html)
+
+## 计费和支付
+
+将支付渠道与业务状态分开。支付渠道适配器处理发起支付、签名事件与查询。Billing 以订单和经确认的支付事件更新订阅及权益，Portal 提供支付入口、回跳和状态查看，产品服务消费可追溯的权益结果。回跳用于恢复页面流程并查询状态，业务确认来自服务端。
+
+Accounts 源码已有套餐、订阅和 Billing 相关路由与存储。先列出现有套餐、价格、订单、续费、退款、订阅、权益和用量的 API、数据存储、写入服务与下游消费者，再逐项确认迁移顺序。每种业务事实在每个阶段只有一个权威写者。切换前核对续费、退款、乱序与重复 webhook、权益补偿和对账，旧账户的套餐、额度、到期日都要可比对。[Accounts 计费 API](https://github.com/ai-workspace-services/accounts/blob/120d9c53203b3f45f256758ee3dd9a4f9ddc32c1/api/billing_plans.go) · [Billing 服务](https://github.com/ai-workspace-services/billing-service)
+
+## DNS、TLS、代理入口与 Fluxgate
+
+每个域名对应可审查的 GitOps 声明，包含记录与 TTL、入口适配器、证书引用、Host/Path、上游、超时和回退。IaC 对账域名记录。证书签发方管理续期，Vault／ESO 按声明投递，代理加载证书并负责 TLS 终止。采用 TLS 透传时，声明下游终止点和 HTTP 路由归属。按权威解析、客户端解析、SNI/SAN、证书轮换、路由优先级和目标服务逐项验收。K3s 继续用 `traefik-ingress`。独立 VPS 可选 Caddy 承担 HTTPS 与反代，或按需求选 HAProxy 承担 L4、透传与区域接入。
+
+XConnect 的登录、账户、订阅、账单、支付回跳和业务 API 走 **VPS Traefik → 全功能 Portal → 后端**。VPS 常驻一套全功能 `web-saas-console`，同时提供平台服务和本地热备。按 Host 与 Path 明确列出的匿名公开请求可以通过 **VPS Traefik → VPS Fluxgate → Cloudflare Pages** 分担流量。确有公开 SSR 时可选 public Worker。Fluxgate 可直接访问这两个上游，`frontend-router` 继续作为可选部署组件。
+
+公开分流限定可安全重放的 `GET/HEAD`，首页 HTML 与其资源按同一版本校验。XConnect `/` 按现有规则内部改写为 `/products/xconnect`，分流和源站回退都验证 Host 与路径。先让 Fluxgate 加载配置并直测，再启用 Traefik 的公开路径匹配。隔离环境分别验收云上游超时、错误或限额后 Fluxgate 回本地，以及 Fluxgate 不可用时 Traefik 直达 Portal。约定的 `404` 回退仅适用于已确认存在的首页路径，普通不存在的资源保留 `404`。响应开始发送后结束当次失败请求。单 VPS 主机故障需要单独的跨主机恢复方案。[XConnect VPS 与 Cloudflare 混合调度白皮书](xconnect-vps-cloudflare-hybrid-whitepaper.zh.md)
+
+Fluxgate 向轻量 Service Mesh Gateway 演进时，从一条内部服务调用验证服务发现、健康路由和可观测性，再逐项引入工作负载身份、mTLS 和服务访问策略。先确认每项能力在所用实现和版本中可用，再测 CPU、内存、p95/p99 延迟与故障行为。
+
+## 数据库、缓存与队列
+
+| 能力 | 契约与首期验收 |
+| --- | --- |
+| **PostgreSQL** | 保持现有生产账户与账务写入路径。业务按用例依赖仓储和事务，区分系统管理、应用读写和只读审计身份。涉及 schema 或写者切换时，先验证兼容窗口、迁移、一致性、备份恢复和回退。 |
+| **SQLite** | 按模块白名单接入本地或单机持久化。验证并发写入、文件权限、迁移、备份恢复和重启。现有 Accounts 主存储以 PostgreSQL 和内存实现为起点。对生产身份或账务的替代需单独验证。[Accounts 存储实现](https://github.com/ai-workspace-services/accounts/blob/120d9c53203b3f45f256758ee3dd9a4f9ddc32c1/internal/store/postgres.go) · [SQLite WAL](https://www.sqlite.org/wal.html) |
+| **缓存** | 公开内容按产品、语言与版本隔离，缓存采用明确 TTL、失效与降级策略。应用内先试一个可重建的读缓存，命中失败返回权威源。共享缓存按跨副本需求引入。会话等身份状态遵循自己的持久化和撤销策略，账户、订阅与账单响应设置私有缓存策略。 |
+| **队列** | 先抽取邮件任务接口并复用数据库租约，验证领取、租约到期重领、幂等、退避、失败可见性和积压。任务会话保持 PostgreSQL 领取路径。Billing 的 PGMQ 等实现独立核对事务与投递，消费者按可重复交付设计，并通过对账恢复遗漏。[任务会话存储](https://github.com/ai-workspace-services/accounts/blob/120d9c53203b3f45f256758ee3dd9a4f9ddc32c1/internal/tasksession/postgres_store.go) · [Billing 事件存储](https://github.com/ai-workspace-services/accounts/blob/120d9c53203b3f45f256758ee3dd9a4f9ddc32c1/internal/store/billing_postgres.go) |
+
+## APM、发布与可观测性
+
+入口、网关、Portal 和服务统一传播 W3C Trace Context，以 OpenTelemetry SDK 和 OTLP 为首选。构建产物声明编入的 SDK，可通过编译参数选择其他适配器或关闭 SDK。运行配置独立控制开关、端点和采样。Accounts 已有 OTLP 与 `no_apm` 构建边界，可作为起点。[Accounts OTel 实现](https://github.com/ai-workspace-services/accounts/blob/120d9c53203b3f45f256758ee3dd9a4f9ddc32c1/internal/observability/otel.go) · [W3C Trace Context](https://www.w3.org/TR/trace-context/) · [OTLP](https://opentelemetry.io/docs/specs/otlp/)
+
+SIT 先用一条只读请求串起 Traefik、Portal 和 Accounts，再覆盖 Pages 命中、云上游失败和回退。记录稳定的路由模板、上游、回退原因、服务版本和耗时。遥测使用有界队列与导出超时，剔除 Cookie、凭据和支付载荷，验证采集器中断时服务仍可处理请求。CI 发布可追溯的不可变制品，GitOps 引用其版本，Flux 同步后由 Flagger 渐进放量。分别记录部署状态、健康与核心 API 指标，以及真实业务验收。路由和镜像可用上一版声明恢复，数据变更按各自的恢复方案验收。
+
+## 内容、下载、多端 App 与 AI 能力
+
+| 能力 | 发布和验收 |
+| --- | --- |
+| **内容** | Knowledge 的提交提供源文档与语言版本。Content Service 以快照和内容摘要提供索引、渲染和读取，Portal 按接口呈现并跟随缓存版本。[Knowledge](https://github.com/ai-workspace-services/knowledge) · [Content Service](https://github.com/ai-workspace-services/content-service) |
+| **下载** | XConnect CI 生成签名制品、`release-matrix.json` 与校验值，同步全球 R2 和中国大陆 OSS。Distribution 校验双镜像的版本、平台、包路径与可用性后更新区域目录。Portal 按已发布目录选择矩阵，展示最新构建、已发布的最新 stable 和商店入口。历史版本引导至 GitHub Releases。缺少 stable 条目时页面明确显示不可用。商店状态和渠道链接由 GitOps 下发。[分发工作流](https://github.com/ai-workspace-lab/distribution/blob/main/.github/workflows/xconnect-catalog-refresh.yml) · [下载页](https://xconnect.svc.plus/download?product=xconnect) · [客户端双镜像与分发方案](client-distribution/README.md) |
+| **多端 App** | Web、桌面和移动端复用账户、产品与权益 API，运行各自的界面，并按平台提供发布渠道和登录回调。Profile 声明客户端入口及支持的平台。服务端校验调用方、产品与账户权限，旧客户端在版本兼容期内保持可用。 |
+| **AI 能力** | AI Workspace、模型和工具入口按 Profile 选装，经产品 API 或相应服务接入。模块声明所需权限、模型或工具能力、限额和审计事件。其服务故障独立降级，账户、支付和下载仍由各自服务承接。 |
+
+## 渐进实施顺序
+
+| 阶段 | 最小交付 | 验收条件 |
+| --- | --- | --- |
+| **0 · 建立现状清单** | 盘点 Portal、Accounts、Billing、Content Service、Distribution 的入口、数据所有者和部署依赖。 | 固定源码与配置提交，记录实际调用链、运行证据和待核验项。 |
+| **1 · XConnect Profile 闭包** | 梳理三页、开始使用、下载、登录、退出和支付回跳，生成 BFF 与资源依赖清单。 | 通用和专用构建通过路由、权限与端到端交互验收。分别检查移动端和桌面端。 |
+| **2 · 身份契约收敛** | 统一登录方式发现、回调和绑定，验证 GitHub 与 Google。 | 覆盖旧账户、state/PKCE、重复回调、禁用、MFA 和原有订阅归属。 |
+| **3 · 计费、内容与下载** | 明确 Accounts/Billing 数据写者，固定内容与目录契约。 | 套餐、订单、支付回跳、权益和双镜像版本可追溯，验证内容和分发回退。 |
+| **4 · 基础设施适配器** | 隔离验证 Traefik + VPS Fluxgate、OTel 链路和邮件队列接口。 | 两层回退、真实 `404`、追踪关联、资源开销和队列幂等均有证据。 |
+| **5 · 第二个产品验证** | 组合已有模块，配置独立域名、品牌及客户端入口。 | 主要接入通过 Profile 和 GitOps 完成，根据实际重复使用收敛契约。 |
+| **6 · 按需扩展** | 评估 SQLite、第二 DNS Provider、共享缓存、独立插件进程或 Mesh。 | 逐项验证兼容性、性能、故障和回退。涉及数据写者时先完成恢复和一致性验收。 |
+
+死函数和陈旧模块作为各阶段独立的小任务。以当前提交重跑 TypeScript 静态依赖和 Go 可达性扫描，并通过 Next.js 文件路由、动态加载、构建标签、回调、Profile、GitOps 引用和运行证据复核。确认没有消费者后单独清理，能力裁剪继续通过构建配置完成。旧扫描只作为候选索引。
+
+## 实现与历史运行证据
+
+| 证据 | 范围 |
+| --- | --- |
+| **Portal `9381b831`** | 已有扩展注册表、运行时功能开关与 XConnect 专用构建。三页的完整依赖和第二产品的组合能力仍需验收。[扩展契约](https://github.com/ai-workspace-services/portal/blob/9381b8312c7bc49a66d3370fe6d01289fe894dee/src/modules/extensions/types.ts) · [构建 Profile](https://github.com/ai-workspace-services/portal/blob/9381b8312c7bc49a66d3370fe6d01289fe894dee/docs/usage/xconnect-console-build-profile.md) |
+| **Accounts `120d9c53`** | 已有 GitHub/Google 适配、Google ID Token 校验、PostgreSQL 实现和 OTLP 追踪。身份回调与绑定契约按实际用户链路继续验收。[源码基线](https://github.com/ai-workspace-services/accounts/tree/120d9c53203b3f45f256758ee3dd9a4f9ddc32c1) |
+| **2026-12-04 · 边缘路由核查** | 当时 XConnect 经 Traefik 直达共享 Portal，主站首页命中 Pages。Fluxgate 直测 XConnect 的 `/` 返回 `404`，`/products/xconnect` 命中 Pages。Traefik 指标已启用，应用追踪未启用。该记录说明首页改写与回退需要各自的运行证据。[当期核查](xconnect-vps-cloudflare-hybrid-whitepaper.zh.md#2026-12-04-线上复核) |
+| **2026-12-05 · 分发与 Portal 发布** | 当期 XConnect 1.1.3 构建完成并同步双镜像，Distribution 更新区域目录后，经 GitOps 和 Flagger 发布 Portal，公网下载页显示该构建。这是一次链路验收记录。当前版本应以在线目录为准。[客户端流水线](https://github.com/ai-workspace-xstream/xconnect-app/actions/runs/47499204959) · [目录刷新](https://github.com/ai-workspace-lab/distribution/actions/runs/47502209642) · [GitOps #1089](https://github.com/ai-workspace-infra/gitops/pull/1089) |

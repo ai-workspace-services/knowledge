@@ -86,6 +86,8 @@ flowchart TB
 
 ## 5. Next.js＋Go＋PG 的第一阶段选型
 
+Rust 代理、Next.js/Node.js 前端、Go API 与 PostgreSQL 的整体职责，以及产品 Profile 和 VPS 混合部署的关系，见 [Portal 与 Accounts 渐进模块化架构白皮书](portal-accounts-modularization-plan.zh.md#现代-saas-核心技术栈)。
+
 | 层 | 初期选择 | 后续触发条件 |
 | --- | --- | --- |
 | 构件 | Next.js 与 Go 分别构建 OCI 镜像，固定 digest | 多仓库组成统一发布清单 |
