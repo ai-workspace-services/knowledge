@@ -12,6 +12,16 @@
 
 ## Current Delivery Model
 
+### K3s SIT/UAT release path
+
+Portal CI builds and pushes an immutable GHCR image with its digest and retained build provenance. SIT/UAT cluster changes belong in a reviewed `ai-workspace-infra/gitops` PR. Flux reconciles the HelmRelease image reference, and Flagger advances the Console Canary through its configured metrics before promotion. Rollback is a GitOps revert to the previous immutable image digest. CI must not run kubectl, helm, SSH, or provider deployment commands against a cluster.
+
+The current `ci-pipeline.yml` builds the image but does not yet open a GitOps PR or promote the same digest from SIT to UAT. The GitOps repository currently declares the SIT Console Canary only. A UAT K3s Console target and an approved cross-repository PR credential/workflow are prerequisites before this path can be dispatched end to end. The OrbStack kubeconfig on this workstation points to `web-saas-k3s-v5`; it does not contain the GitOps `sit-k3s-v6` namespace or Flagger CRDs, so it is not the SIT acceptance target.
+
+The separate `console-uat-pipeline.yml` deploys the Cloudflare SSR Worker directly. It is independent of the K3s SIT/UAT GitOps and Flagger path and must not be presented as a Flagger release.
+
+The build job exposes the immutable `image_digest_ref` output and records the same reference in `console-build-provenance-*`. A dedicated GitOps owner workflow should accept that digest, update only the selected environment's Console image declaration, open a PR, and wait for Flux/Flagger analysis before declaring SIT accepted. In the current SIT HelmRelease the Console image is declared both as the Deployment image and as `FRONTEND_IMAGE`; the GitOps update must keep both references identical. UAT promotion must reuse the accepted digest, not rebuild it.
+
 The production frontend is deployed as a prebuilt container image from GitHub Actions.
 
 - The target host does not build images locally.
