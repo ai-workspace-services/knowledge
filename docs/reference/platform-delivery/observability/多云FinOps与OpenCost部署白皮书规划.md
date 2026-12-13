@@ -14,7 +14,7 @@ flowchart LR
   C[生产集群和节点采集] --> I[香港 obs-ingest]
   I --> S[监控对象存储]
   S --> A[obs-archive 或授权对象回读]
-  A --> V[香港 VictoriaMetrics 远程查询]
+  V[生产 VictoriaMetrics 短期查询] --> O[生产 OpenCost API/MCP]
   A --> H[Home-Lab 按需隔离回放]
   V -->|私网 Prometheus 查询| O[prod-k3s-v6 OpenCost API / MCP]
   B[厂商账单数据源] -->|独立读取权限| O
@@ -23,7 +23,7 @@ flowchart LR
 
 - 香港 Data Gateway 承担 7×24 接入。保留当前归档链路进行验收，原生 S3 直写单独灰度。直写验收覆盖对象格式兼容、存储成功后应答、采集端持久队列、重试重复和回退。
 - GitOps 为生产 OpenCost 声明独立 HelmRelease，关闭内置 UI 和 Prometheus，开启 MCP 和 CloudCost。Mac 运行独立 UI。已有 Home-Lab HelmRelease 包含后端和 UI，迁移时明确替换范围，避免出现两个成本计算后端。
-- 生产 OpenCost 经私网访问 `obs-archive.svc.plus` 的 Prometheus 兼容查询。香港 VictoriaMetrics 从 JuiceFS 增量导入指标。归档写入独立持续运行，查询恢复后按游标补导。发布前从生产验证查询范围、容器指标和数据水位，再用现有 Flagger 渐进发布。
+- 生产 OpenCost 查询同命名空间的单实例 VictoriaMetrics，保留 48 小时并使用有容量上限的 `emptyDir`。复用节点和集群状态指标采集，并验证 cAdvisor、即时查询及区间查询。香港持续归档，供历史回放。
 - 厂商账单使用独立的写入流程和存储权限。OpenCost 只从已验收的账单数据源读取。CloudCost 开关、API 非空和金额对账分别验收。
 - API/MCP 通过私网或受控入口提供。Mac UI 使用 API 身份。MCP 单独验证授权边界与实际工具权限。
 
