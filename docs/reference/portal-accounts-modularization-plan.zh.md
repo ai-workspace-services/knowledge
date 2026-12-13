@@ -1,28 +1,47 @@
 ---
 title: Portal 与 Accounts 渐进模块化架构白皮书
-description: 以 XConnect 为首个产品 Profile，说明 Rust 代理、Next.js、Go 与 PostgreSQL 如何组成轻量 SaaS，以及容器化、混合部署和渐进演进方式。
+description: 以开放的 AI 工作空间为目标，规划共享 SaaS 内核、产品模块、基础设施适配器和产品 Profile 如何支撑 XConnect、XConnect-Zero 与 XWorkMate。
 slug: portal-accounts-modularization-plan
 lang: zh
 date: 2026-12-04
-updated: 2026-12-12
+updated: 2026-12-13
 status: review-draft
 category: reference
-tags: [portal, accounts, billing, content-service, distribution, xconnect, fluxgate, opentelemetry]
+tags: [portal, accounts, billing, content-service, distribution, xconnect, xconnect-zero, xworkmate, ai-workspace, fluxgate, opentelemetry]
 ---
 
 # Portal 与 Accounts 渐进模块化架构白皮书
 
-**2026-12-12 · 目标架构与演进计划。**
+**2026-12-13 · 目标架构与演进计划。**
 
-用一套共享服务支撑多个独立产品站和多端 App。每个产品可有自己的域名、品牌、页面和下载渠道，共用账户、权限、计费、内容与交付能力。`console.svc.plus` 负责平台聚合和管理，`xconnect.svc.plus` 是首个产品站，聚焦产品首页、用户中心和订阅。手机端优先，桌面端沿用现有布局。第二个产品用来检验主要接入工作能否通过选择模块、编写少量产品代码和声明域名完成。
+目标是让个人或小团队用一套控制服务运营多个产品站和多端 App。架构围绕 **共享 SaaS 内核 + 产品模块 + 基础设施适配器 + 产品 Profile** 演进。先用 XConnect 验证订阅和交付，再用 XConnect-Zero 验证网络授权，最后用 XWorkMate / AI Workspace 验证不同产品如何协作完成任务。
+
+## 开放的 AI 工作空间
+
+用户可以从任一端提出任务，选择获准使用的模型、Agent、工具和数据，随后在另一端查看进度、接手或取回结果。**AI Workspace 组织用户的工作，XWorkMate 提供交互和执行入口，XConnect 提供按需连接，Open Platform 提供可复用的接入契约。** 个人可以只用连接服务，也可以只用工作区处理公开资料。涉及私有资源时，才按资源策略引入 XConnect-Zero。
+
+以「用团队资料生成一份周报」为例，用户在桌面端选择资料范围，Agent 通过只读工具取回允许使用的内容，模型根据获准发送的片段起草报告，用户在手机上检查引用并保存。发布到外部系统是另一个动作，需要单独的写入授权。用户应能查到委托人、读取范围、执行记录，以及结果和费用的归属。
+
+| 工作空间中的角色 | 在周报任务中的责任 | 可以独立替换或撤销的部分 |
+| --- | --- | --- |
+| **XWorkMate** | 展示任务、来源、进度和交付物，支持跨端接手。 | 切换客户端时沿用工作区、会话和运行标识。 |
+| **XConnect / XConnect-Zero** | 按需提供连接和私有资源访问路径。 | 网络可达后，资料服务仍须核对文档权限。撤销网络访问后，任务不得绕过策略重试。 |
+| **Open Platform** | 发布连接器、工具和数据源的版本、输入输出、权限范围与错误约定。 | 替换连接器时保留来源和审计记录。首期复用现有 API 与注册表。 |
+| **Models** | 根据任务所允许的数据范围和预算生成草稿。 | 备选模型也必须满足数据处理约束，无法满足时由用户决定是否缩小范围。 |
+| **Agents** | 规划步骤、保存执行进度、处理取消与恢复。 | 受委托范围约束，恢复时重新核对授权，跳过已经完成的外部写入。 |
+| **Tools 与数据源** | 检索、引用、保存或发布。数据源掌握原文访问权，工作区记录引用版本和结果归属。 | 读取、修改和对外发布分别授权。移除连接器后停止新调用，按保留策略处理已有副本。 |
+
+**开放程度分三步推进。** 先让网页和原生客户端使用同一组版本化接口，再让自有产品通过公开契约组合能力，最后用一个外部只读连接器验证接入、限额、撤权和卸载。只有在外部开发者确实需要独立发布时，才将已验证的接口整理为 SDK。共享内核始终可以在未启用 AI 模块的环境里完成登录、订阅和产品管理。
 
 ## 目标架构
+
+从用户视角看，AI Workspace 把分散的能力组织成一次可完成的任务。从部署视角看，各产品通过共享契约协作。图中的 Open Platform 表示版本化接口和接入规则，可由多个服务实现。XConnect 的登录、订阅与连接无需经过工作区或模型网关。
 
 ```mermaid
 flowchart TB
     Console["console.svc.plus · 平台聚合与管理"]
     XConnect["xconnect.svc.plus · 产品站"]
-    Future["future-product.svc.plus · 后续产品示例"]
+    Future["后续产品入口 · XConnect-Zero / XWorkMate"]
     Console --> DNS["DNS · 记录、目标、TTL"]
     XConnect --> DNS
     Future --> DNS
@@ -39,7 +58,10 @@ flowchart TB
     API --> Billing["Billing · 计费支付与权益目标边界"]
     API --> Content["Content Service · 内容读取、索引与渲染"]
     API --> Dist["Distribution · 版本目录与下载渠道"]
-    API --> Product["产品服务 · XConnect / AI Workspace / 后续产品"]
+    API --> Product["XConnect / XConnect-Zero · 连接与私有网络"]
+    API --> Workspace["AI Workspace · 会话与任务"]
+    Workspace --> Platform["Open Platform · 模型、Agent、工具与数据接口"]
+    Workspace -.->|按需访问私有资源| Product
     Knowledge["Knowledge · 内容源"] --> Content
     Release["客户端发布 CI · 签名制品与发布矩阵"] --> Dist
 ```
@@ -71,6 +93,37 @@ PostgreSQL、受限范围内的 SQLite、缓存、队列、OAuth/OIDC 和 OpenTe
 这三种部署形态共用产品 Profile 和应用契约。环境配置选择入口、服务地址、凭据引用和运行组件。日常交付先证明镜像和 API 兼容，再看 Flux、Flagger 和核心流量指标，最后验证登录、订阅或下载等用户路径。数据迁移另有兼容窗口、备份恢复和单写者验证。[Web SaaS K3s 验收参考](kubernetes-uat-gitops-web-saas-k3s-v5-acceptance.zh.md) · [XConnect 版本分发](client-distribution/README.md)
 
 ## 组合模型
+
+### 共享 SaaS 内核、产品模块、基础设施适配器与产品 Profile
+
+以「创建私有网络」为例。Portal 根据 Profile 加载 Zero 页面。Accounts 确认用户身份，权益接口判定该租户能否使用 Zero，控制器再检查该用户在目标网络中的角色。存储适配器把策略写入部署环境指定的数据库。在目标设计中，网络策略由控制器解释。
+
+| 组成 | 对外承诺 | 如何决定一项改动放在哪里 |
+| --- | --- | --- |
+| **共享 SaaS 内核** | Portal 提供页面注册、导航、会话接入与同源代理。Accounts 提供稳定的账户、租户、身份和权限语义。两端约定产品标识、权益判定结果与审计上下文。 | 去掉任一产品后仍须成立的规则才进入内核。内核定义接口，按需接入计费、内容、下载和邮件服务。 |
+| **产品模块** | 声明页面、BFF、业务 API、资源权限和数据所有者。产品自行解释流量包、网络成员、任务运行等业务概念。 | 新增网络策略只改 Zero 模块和控制器。新增模型只改工作区模块及其模型提供方。共享登录流程无需识别这两种业务。 |
+| **基础设施适配器** | 按调用方定义的契约接入 DNS、TLS、网关、OAuth、数据库、队列与遥测，明确事务、重试和故障行为。 | 换提供方时重跑同一组契约用例。存储或消息语义不满足要求时，部署校验应拒绝该组合。 |
+| **产品 Profile** | 声明产品 ID、启用模块、必需和可选能力、主题与客户端入口。构建时据此列出页面、API 和静态资源。 | 域名、上游地址、凭据引用和运行形态由部署配置绑定。用户是否有权访问资源由服务端逐次判定。 |
+
+依赖方向是产品模块调用共享契约，适配器实现契约，应用启动或构建时选择实现。先在 Portal 和 Accounts 各自仓库内注册。两个产品重复使用且语义一致的能力，再提取为共享接口。只有需要独立扩缩容、隔离故障或独立发布时才拆进程。
+
+### 组织仓库与职责归属
+
+下表依据 2026-12-13 可见的 [17 个公开仓库](https://github.com/orgs/ai-workspace-services/repositories) 整理。链接固定到核对时的提交。仓库说明和源码用于定位实现，线上流量与实际写入方仍需按环境核实。
+
+| 仓库 | 已有实现与建议收敛方向 |
+| --- | --- |
+| [portal](https://github.com/ai-workspace-services/portal/blob/fe60f1bb1f437b110300fe60b8f550a432a353e5/src/modules/extensions/types.ts)、[accounts](https://github.com/ai-workspace-services/accounts/blob/5368080794728c8ab14a9d26685c76cdbe04bd54/internal/auth/oauth.go) | 分别维护前端扩展点和身份契约。产品页面在注册表接入，资源授权由所属服务执行。 |
+| [billing-service](https://github.com/ai-workspace-services/billing-service/blob/dbab57d7dfcb65322a7717a310293f76195f4c9b/README.md) | 已处理计量快照、分钟增量和幂等写入。[订阅购买](https://github.com/ai-workspace-services/accounts/blob/5368080794728c8ab14a9d26685c76cdbe04bd54/api/stripe_subscription_purchase.go)仍有 Accounts 实现。先区分用量事实、支付事件和最终权益。 |
+| [xconnect-controller](https://github.com/ai-workspace-services/xconnect-controller/blob/512bd4e4d65ec733552026616360e3cd865a743a/internal/httpapi/router.go) | 承接 Overlay 与 Agent 控制面。先确定与 Accounts 重叠的路由、策略版本和写权限。 |
+| [task-session-orchestrator](https://github.com/ai-workspace-services/task-session-orchestrator/blob/b574bfdc6aadb542a020440acf1163124ee87eb7/README.md)、[xworkmate-profile-bridge](https://github.com/ai-workspace-services/xworkmate-profile-bridge/blob/d017edeb93413600c0008fc403fcd29dd16900c0/README.md)、[ai-aggregator-gateway](https://github.com/ai-workspace-services/ai-aggregator-gateway/blob/5759f48a250059a8af23bffe5ba57cbfc1b42b60/README.md) | 分别提供任务编排、工作区配置与凭据、模型聚合的实现。按工作区需要接入，模型网关的消费记录需与平台账务对账。 |
+| [marketing-email-service](https://github.com/ai-workspace-services/marketing-email-service/blob/6ad267c5a5f83eb3c437679815eb432c8e1ce966/README.md) | 营销、引导邮件和退订独立管理。验证、找回密码和 MFA 邮件保留在 Accounts，分别核对发送任务和重试。 |
+| [knowledge](https://github.com/ai-workspace-services/knowledge/blob/29e282713ca0503e9b7474dc7e2a4316ca5ba2e1/README.md)、[content-service](https://github.com/ai-workspace-services/content-service/blob/17ea6ba82339fd7621cb4d3cd5d13b915127d0f2/README.md)、[ebooks](https://github.com/ai-workspace-services/ebooks/blob/d26a7b137d74e71c5f9a3d4b4c03dbd8a3efc85d/README.md) | 分别管理内容源、读取与渲染、电子书构建。阅读产品文档无需启动电子书构建流程。 |
+| [distribution](https://github.com/ai-workspace-services/distribution/blob/b7197381aac24c1428f1786902d04a9c0eed0083/.github/workflows/xconnect-catalog-refresh.yml) | 负责目录刷新和镜像一致性。客户端 CI 提供签名制品，Portal 按目录显示下载入口。 |
+| [portal-public-config](https://github.com/ai-workspace-services/portal-public-config/blob/0a555cbc60390fa54fab9e7e8cdb8b6947ceb6da/README.md)、[frontend-router](https://github.com/ai-workspace-services/frontend-router/blob/702f144401827e5842af84827e3aa9f8a2103fd6/README.md)、[edge-gateway](https://github.com/ai-workspace-services/edge-gateway/blob/f59980891aac64238e238404fef8f915d9349966/README.md) | 分别负责公开概览等有限接口、前端路径分发和 API 网关。公开配置接口不承担产品 Profile 管理。XConnect 可由 VPS Fluxgate 直连公开上游。 |
+| [postgresql](https://github.com/ai-workspace-services/postgresql/blob/1ee4395274b2a1ba1983e8d08d293400d4af1cff/README.md)、[.github](https://github.com/ai-workspace-services/.github/blob/68023ed65cb68bd3556891bc87695c4f98b3e792/profile/README.md) | 前者提供数据库运行环境与扩展，业务表迁移归数据所有者。后者维护组织介绍与仓库导航。 |
+
+[Accounts 服务拆分规划](platform-delivery/clusters/prod-k3s-v6/PROD-K3S-V6-Accounts纯净回归与非核心服务双形态拆分规划.md)中的 Worker 与 Go 方案按服务分别评估。零副本的 Go 服务需要启动时间。Durable Objects 中的状态也不会自动出现在 PostgreSQL 中。有状态服务启用回退前，必须证明数据可恢复且同一时刻只有一个写入方。公开页面的两级回退仅适用于可安全重放的请求。
 
 ### WordPress Core 与 DeepSeek Harness 的借鉴
 
@@ -115,9 +168,51 @@ DeepSeek Harness 基于 Cordis 用具名 Profile 组合有序的 bundles。配�
 | **队列** | 按业务任务定义入队、领取、租约、确认、重试、幂等和积压观测。 | 先封装现有邮件任务。任务会话与账单事件分别保留其交付语义。 |
 | **数据库** | 用例依赖小型仓储接口与显式事务，各模块声明支持的存储能力。 | PostgreSQL 继续承载生产账户与账务。SQLite 先用于开发或经过验证的单机模块。 |
 
+## 三个产品如何验证共享边界
+
+保留 `console.svc.plus` 作为平台聚合与管理入口。XConnect 先验证独立产品站，XConnect-Zero 验证同一产品家族内的权限和故障隔离，XWorkMate / AI Workspace 再验证跨业务复用。后两者先复用已有入口，独立域名和部署时机按用户入口、发布节奏和容量决定。下表中的产品 ID 为规划用名。
+
+| 产品 Profile | 用户要完成的工作 | 产品拥有的状态 | 可选能力失效时的体验 |
+| --- | --- | --- | --- |
+| XConnect · `xconnect` | 获取客户端、订阅、查看剩余流量、完成连接设置 | 套餐与连接资格的映射、连接配置和使用量展示规则 | 公开分流故障回到 VPS。目录不可用时保留账户与订阅，标明下载信息暂不可用。 |
+| XConnect-Zero · `xconnect-zero` | 创建私有网络、邀请成员、接入设备、发布访问策略 | 网络、成员关系、设备、策略版本及撤销记录 | 控制面中断时，已授权连接按上次有效策略及其期限运行。暂停新增授权，过期后按策略拒绝，恢复后先同步撤销。 |
+| XWorkMate / AI Workspace · `xworkmate` | 网页或客户端进入工作区、选择模型、发起任务并查看结果 | 工作区成员、配置、凭据引用、会话、运行记录与用量归属 | 模型提供方不可用时保留可访问的历史记录。运行结果未知时先查状态，避免重复执行工具或重复计费。 |
+
+### XConnect 的最小产品站
+
+独立站 `xconnect.svc.plus` 优先优化手机端，桌面端沿用现有布局。首页引导下载，用户中心展示套餐、剩余流量和到期日，订阅页承接选购、续费和待支付订单。
+
+以产品首页、用户中心和订阅页为主路径，用一次完整的下载、登录、购买和连接流程验证共享服务。[当前构建清单](https://github.com/ai-workspace-services/portal/blob/fe60f1bb1f437b110300fe60b8f550a432a353e5/config/feature_flags.yaml)列出了 `api/xconnect-zero/[...segments]`，但页面列表没有 Zero 管理页，也没有单独列出下载页。先追踪开始使用模块是否依赖这条代理，并核实下载由哪个入口承接。只有确认消费者和替代路径后，才调整构建清单。页面可见性、构建是否包含代码、服务端是否授权分别验收。
+
+### XConnect-Zero 的网络边界
+
+[Portal 扩展](https://github.com/ai-workspace-services/portal/blob/fe60f1bb1f437b110300fe60b8f550a432a353e5/src/modules/extensions/builtin/xconnect-zero/index.ts)已注册 `/panel/xconnect-zero`，声明 `xconnect.zero.read`。[同源代理](https://github.com/ai-workspace-services/portal/blob/fe60f1bb1f437b110300fe60b8f550a432a353e5/src/app/api/xconnect-zero/%5B...segments%5D/route.ts)按配置转向 `/api/overlay/v1`。[Accounts](https://github.com/ai-workspace-services/accounts/blob/5368080794728c8ab14a9d26685c76cdbe04bd54/api/overlay_v1.go) 和 [控制器](https://github.com/ai-workspace-services/xconnect-controller/blob/512bd4e4d65ec733552026616360e3cd865a743a/internal/httpapi/router.go) 均有该前缀的实现。迁移单位应细到每个方法、资源和后台任务，逐项记录生效上游、数据库写入方和旧客户端版本。
+
+先让控制器对已有策略做只读比对，核对网络归属、版本、签名与设备确认记录。再选一个试点网络，停用旧写入和后台对账后切换策略发布。切换后若需回滚，先核对最新版本及撤销记录，旧端无法识别新版本时暂停写入并恢复数据。验证同一用户拥有普通连接套餐时仍无法管理未加入的网络，移除成员后旧授权在约定时限内失效。[控制器拆分与持久化规划](xconnect-zero-control-data-plane/11-xconnect-controller-accounts-split-and-persistence-plan.md)
+
+### XWorkMate 与 AI Workspace 的工作区边界
+
+首期按同一产品的多个入口规划，保留 [`/xworkmate`](https://github.com/ai-workspace-services/portal/blob/fe60f1bb1f437b110300fe60b8f550a432a353e5/src/app/xworkmate/page.tsx)、[`/ai-workspace`](https://github.com/ai-workspace-services/portal/blob/fe60f1bb1f437b110300fe60b8f550a432a353e5/src/app/ai-workspace/page.tsx) 与原生 App。只有当购买主体、数据隔离或发布周期出现实质差异时，再评估拆成两个 Profile。工作区个人设置属于用户数据，与构建用的产品 Profile 分开。
+
+- **身份与凭据**。[个人配置代理](https://github.com/ai-workspace-services/portal/blob/fe60f1bb1f437b110300fe60b8f550a432a353e5/src/app/api/xworkmate/profile/route.ts)目前调用 Accounts API。接入独立配置服务前，先核对租户归属、凭据引用、轮换和撤销。产品清单只声明能力，客户端和模型请求不携带管理凭据。
+- **会话与执行**。[会话代理](https://github.com/ai-workspace-services/portal/blob/fe60f1bb1f437b110300fe60b8f550a432a353e5/src/app/api/ai-workspace/sessions/%5B...segments%5D/route.ts)先解析已登录用户的 Bridge，再访问其命名空间或会话接口。[Accounts 任务实现](https://github.com/ai-workspace-services/accounts/blob/5368080794728c8ab14a9d26685c76cdbe04bd54/api/task_sessions_v1.go)和独立编排仓库均有相关代码。先追踪一次创建、领取、取消和结果回放，确定每一步由谁持久化，保证同一次运行只有一个有效执行者。
+- **模型与成本**。工作区校验成员和工具权限，模型适配器选择上游。按租户、工作区、运行和调用 ID 关联额度预留、实际消耗与结算。分别验证跨租户拒绝、断线重连、重复回调和取消后迟到的结果。[AI Workspace 多执行器与记忆规划](ai-workspace-agent-memory-variants.zh.md)
+
+### 统一权益语义，保留不同的计量方式
+
+同一账户可以购买多个产品。服务端根据账户、租户、产品、动作和目标资源判断访问资格，返回允许或拒绝、原因、有效期和策略版本。购买成功只改变相应产品的权益。网络成员资格、工作区角色与工具权限还需由产品服务核实。权益暂不可查时，新增授权和付费操作保持待确认，已有访问按明确的有效期处理。
+
+| 业务事实 | 建议权威来源 | 跨产品共用的约束 |
+| --- | --- | --- |
+| 账户与租户 | Accounts 管理主体、会话与租户关系。各产品管理资源级角色。 | 保留原账户 ID，外部身份绑定和迁移不能改变原订单归属。 |
+| 订单、支付与权益 | 按现有写入方维持交易，逐项明确计费边界。产品消费确认后的权益版本。 | 订单关联产品与价格版本。支付通知可重放，退款和撤销要能追溯到原交易。 |
+| 用量与成本 | XConnect 上报流量。Zero 可评估席位或设备数。工作区区分模型用量、工具费用和任务执行成本。 | 原始事实包含来源、事件 ID、计量单位、时间窗口和更正依据。统一幂等与对账流程，按产品制定价格和结算规则。 |
+
+席位、设备和模型用量仅作为计量候选。允许产品独立定价或组合销售，组合套餐拆成多项可单独撤销的权益。计费时分别核对供应商成本、客户消费和赠送额度。
+
 ## XConnect Profile 示例
 
-以下配置用于表达产品和环境的契约。具体字段与加载器在首期验证中确定。
+以下示例表达目标契约。产品 Profile 描述用户需要的能力，部署配置绑定具体服务。示例中的下载能力可以由独立内容入口提供。当前专用构建仍以 Portal 的 `build_profiles.xconnect` 为准。
 
 ```yaml
 # 产品 Profile
@@ -161,7 +256,7 @@ spec:
 ```
 
 - 产品体验以 `/`、`/panel`、`/panel/subscription` 为核心。`/panel` 包含订阅摘要和按进度展开的开始使用模块。登录、验证、退出、下载、支付回跳以及必要的 BFF 路由和资源属于同一个交互依赖清单。能力可由当前产物提供，也可显式指向负责的入口。
-- 保留通用 Portal build 和已存在的 XConnect 专用 build 选项。现有 `feature_flags.yaml` 内的 allowlist 裁剪路由入口与公开资源，运行时路径开关由 `feature-toggles.json` 负责。共享组件的传递依赖仍可能进入产物。分别验收菜单、直接访问、服务端授权和实际构建产物。[Portal 功能和构建清单](https://github.com/ai-workspace-services/portal/blob/9381b8312c7bc49a66d3370fe6d01289fe894dee/config/feature_flags.yaml) · [专用构建说明](https://github.com/ai-workspace-services/portal/blob/9381b8312c7bc49a66d3370fe6d01289fe894dee/docs/usage/xconnect-console-build-profile.md)
+- 保留通用 Portal build 和已存在的 XConnect 专用 build 选项。现有 `feature_flags.yaml` 内的 allowlist 裁剪路由入口与公开资源，运行时路径开关由 `feature-toggles.json` 负责。共享组件的传递依赖仍可能进入产物。分别验收菜单、直接访问、服务端授权和实际构建产物。[Portal 功能和构建清单](https://github.com/ai-workspace-services/portal/blob/fe60f1bb1f437b110300fe60b8f550a432a353e5/config/feature_flags.yaml) · [专用构建说明](https://github.com/ai-workspace-services/portal/blob/fe60f1bb1f437b110300fe60b8f550a432a353e5/docs/usage/xconnect-console-build-profile.md)
 - 为每条交互记录入口、目标、所属模块与部署形态。用通用和专用镜像分别点通下载、GitHub/Google 登录和支付回跳。未启用的页面按路由策略处理，资源/API 权限由服务端判定。
 
 ## 账户、登录方式与产品权益
@@ -206,7 +301,7 @@ SIT 先用一条只读请求串起 Traefik、Portal 和 Accounts，再覆盖 Pag
 | 能力 | 发布和验收 |
 | --- | --- |
 | **内容** | Knowledge 的提交提供源文档与语言版本。Content Service 以快照和内容摘要提供索引、渲染和读取，Portal 按接口呈现并跟随缓存版本。[Knowledge](https://github.com/ai-workspace-services/knowledge) · [Content Service](https://github.com/ai-workspace-services/content-service) |
-| **下载** | XConnect CI 生成签名制品、`release-matrix.json` 与校验值，同步全球 R2 和中国大陆 OSS。Distribution 校验双镜像的版本、平台、包路径与可用性后更新区域目录。Portal 按已发布目录选择矩阵，展示最新构建、已发布的最新 stable 和商店入口。历史版本引导至 GitHub Releases。缺少 stable 条目时页面明确显示不可用。商店状态和渠道链接由 GitOps 下发。[分发工作流](https://github.com/ai-workspace-lab/distribution/blob/main/.github/workflows/xconnect-catalog-refresh.yml) · [下载页](https://xconnect.svc.plus/download?product=xconnect) · [客户端双镜像与分发方案](client-distribution/README.md) |
+| **下载** | XConnect CI 生成签名制品、`release-matrix.json` 与校验值，同步全球 R2 和中国大陆 OSS。Distribution 校验双镜像的版本、平台、包路径与可用性后更新区域目录。Portal 按已发布目录选择矩阵，展示最新构建、已发布的最新 stable 和商店入口。历史版本引导至 GitHub Releases。缺少 stable 条目时页面明确显示不可用。商店状态和渠道链接由 GitOps 下发。[分发工作流](https://github.com/ai-workspace-services/distribution/blob/b7197381aac24c1428f1786902d04a9c0eed0083/.github/workflows/xconnect-catalog-refresh.yml) · [下载页](https://xconnect.svc.plus/download?product=xconnect) · [客户端双镜像与分发方案](client-distribution/README.md) |
 | **多端 App** | Web、桌面和移动端复用账户、产品与权益 API，运行各自的界面，并按平台提供发布渠道和登录回调。Profile 声明客户端入口及支持的平台。服务端校验调用方、产品与账户权限，旧客户端在版本兼容期内保持可用。 |
 | **AI 能力** | AI Workspace、模型和工具入口按 Profile 选装，经产品 API 或相应服务接入。模块声明所需权限、模型或工具能力、限额和审计事件。其服务故障独立降级，账户、支付和下载仍由各自服务承接。 |
 
@@ -219,16 +314,43 @@ SIT 先用一条只读请求串起 Traefik、Portal 和 Accounts，再覆盖 Pag
 | **2 · 身份契约收敛** | 统一登录方式发现、回调和绑定，验证 GitHub 与 Google。 | 覆盖旧账户、state/PKCE、重复回调、禁用、MFA 和原有订阅归属。 |
 | **3 · 计费、内容与下载** | 明确 Accounts/Billing 数据写者，固定内容与目录契约。 | 套餐、订单、支付回跳、权益和双镜像版本可追溯，验证内容和分发回退。 |
 | **4 · 基础设施适配器** | 隔离验证 Traefik + VPS Fluxgate、OTel 链路和邮件队列接口。 | 两层回退、真实 `404`、追踪关联、资源开销和队列幂等均有证据。 |
-| **5 · 第二个产品验证** | 组合已有模块，配置独立域名、品牌及客户端入口。 | 主要接入通过 Profile 和 GitOps 完成，根据实际重复使用收敛契约。 |
+| **5a · XConnect-Zero** | 复用身份和权益，试点一个网络的控制面切换。 | 普通套餐无法越权管理网络。策略版本、撤销时限和恢复路径均可验证。 |
+| **5b · XWorkMate / AI Workspace** | 通过 Open Platform 接入一个只读资料源，跨端完成周报任务。 | 同一任务可追溯、可取消、可接手，撤权后无法继续读取，重试不会重复扣费。 |
 | **6 · 按需扩展** | 评估 SQLite、第二 DNS Provider、共享缓存、独立插件进程或 Mesh。 | 逐项验证兼容性、性能、故障和回退。涉及数据写者时先完成恢复和一致性验收。 |
 
 死函数和陈旧模块作为各阶段独立的小任务。以当前提交重跑 TypeScript 静态依赖和 Go 可达性扫描，并通过 Next.js 文件路由、动态加载、构建标签、回调、Profile、GitOps 引用和运行证据复核。确认没有消费者后单独清理，能力裁剪继续通过构建配置完成。旧扫描只作为候选索引。
+
+## 长期演进与拆分决策
+
+以未来三年为规划窗口，按验证结果调整节奏。一个产品可以先拥有独立入口和发布清单，继续共用运行实例。服务一旦独立部署，就要承担版本兼容、数据库恢复、告警和持续维护成本。个人或小团队优先控制常驻组件数量。
+
+| 规划窗口 | 核心决策与交付 | 进入下一阶段的依据 |
+| --- | --- | --- |
+| **近期 · 0–6 个月** | 用 XConnect 建立基线。按用户路径列出模块、路由、数据写入方、依赖和回退。平台站与产品站先共用全功能 Portal。 | 记录登录、订阅、下载成功率，关键 API 延迟、常驻资源和每次接入所需改动。能独立关闭公开分流并恢复自托管服务。 |
+| **中期 · 6–18 个月** | 用 Zero 验证同一账户下的产品授权和控制面隔离。用工作区验证长任务、凭据与模型费用。在两个产品中分别试用共享契约。 | 能单独停用 Zero 管理或 AI 任务，账户与其他产品继续可用。一次策略撤销和一次任务重试均可完整追溯，迁移前后账务一致。 |
+| **远期 · 18–36 个月** | 固化经多产品验证的身份、权益、目录、观测与交付契约。把主题、产品模块、环境绑定和验收用例整理成可复用的 SaaS 模板。 | 用一个空白产品演练接入与退役。无需改共享登录、支付主流程或已有产品，能够撤销路由、停止任务、导出数据并保留账务。 |
+| **持续评估** | 根据实际需求选择第三方 SDK、独立进程、多区域数据或 Mesh。 | 每项扩展都有明确消费者、负责人、成本预算及退出方案。已有模块能满足需求时继续复用。 |
+
+### 哪些信号值得改变架构
+
+| 观察到的信号 | 优先动作 | 何时停止扩大范围 |
+| --- | --- | --- |
+| 每增加一个产品都要修改共享登录或导航分支 | 比较三个产品的差异，把重复且稳定的部分提取成注册接口，其余留在产品模块。 | 新产品能通过声明入口和权限接入，核心不再按产品名称分支。 |
+| 网络轮询或 AI 长任务持续影响登录与支付 | 先隔离并发、队列、连接池和资源预算，再评估独立部署与扩缩容。 | 在相同负载下核心请求已满足服务目标，额外拆分的收益低于维护成本。 |
+| 同一数据存在多个候选服务 | 建立读写清单，先比较读取结果，再按租户或资源切换唯一写入方。 | 无法证明版本兼容、对账一致或故障恢复时，保留原写入方。 |
+| 云边缘费用、错误率或运维负担上升 | 对比同一流量窗口的上游成本、命中率、回退成功率和 VPS 余量。 | 公开分流未带来可测收益时，允许产品仅使用 VPS。 |
+
+### 契约升级与产品退役
+
+共享接口先增加兼容字段，再迁移消费者。版本清单包含移动端、桌面端、网页、后台任务和支付回调。根据实际活跃版本确定兼容窗口，确认旧请求和积压事件处理完毕后再撤旧接口。定期复盘产品接入周期、改动共享内核的次数、跨产品事故、每活跃租户成本和恢复演练结果，并与 XConnect 基线比较。
+
+产品退役时先停新增购买和授权，处理续费、退款与未完成任务，再撤销产品凭据和路由。按约定导出、保留或清理产品数据，保留其他产品依赖的身份和应留存的账务记录。用一个同时订阅两个产品的账户演练，确认退出一个产品后仍能登录并使用另一个产品。
 
 ## 实现与历史运行证据
 
 | 证据 | 范围 |
 | --- | --- |
-| **Portal `9381b831`** | 已有扩展注册表、运行时功能开关与 XConnect 专用构建。三页的完整依赖和第二产品的组合能力仍需验收。[扩展契约](https://github.com/ai-workspace-services/portal/blob/9381b8312c7bc49a66d3370fe6d01289fe894dee/src/modules/extensions/types.ts) · [构建 Profile](https://github.com/ai-workspace-services/portal/blob/9381b8312c7bc49a66d3370fe6d01289fe894dee/docs/usage/xconnect-console-build-profile.md) |
+| **Portal `9381b831`** | 已有扩展注册表、运行时功能开关与 XConnect 专用构建。三页的完整依赖和跨产品的组合能力仍需验收。[扩展契约](https://github.com/ai-workspace-services/portal/blob/9381b8312c7bc49a66d3370fe6d01289fe894dee/src/modules/extensions/types.ts) · [构建 Profile](https://github.com/ai-workspace-services/portal/blob/9381b8312c7bc49a66d3370fe6d01289fe894dee/docs/usage/xconnect-console-build-profile.md) |
 | **Accounts `120d9c53`** | 已有 GitHub/Google 适配、Google ID Token 校验、PostgreSQL 实现和 OTLP 追踪。身份回调与绑定契约按实际用户链路继续验收。[源码基线](https://github.com/ai-workspace-services/accounts/tree/120d9c53203b3f45f256758ee3dd9a4f9ddc32c1) |
 | **2026-12-04 · 边缘路由核查** | 当时 XConnect 经 Traefik 直达共享 Portal，主站首页命中 Pages。Fluxgate 直测 XConnect 的 `/` 返回 `404`，`/products/xconnect` 命中 Pages。Traefik 指标已启用，应用追踪未启用。该记录说明首页改写与回退需要各自的运行证据。[当期核查](xconnect-vps-cloudflare-hybrid-whitepaper.zh.md#2026-12-04-线上复核) |
 | **2026-12-05 · 分发与 Portal 发布** | 当期 XConnect 1.1.3 构建完成并同步双镜像，Distribution 更新区域目录后，经 GitOps 和 Flagger 发布 Portal，公网下载页显示该构建。这是一次链路验收记录。当前版本应以在线目录为准。[客户端流水线](https://github.com/ai-workspace-xstream/xconnect-app/actions/runs/47499204959) · [目录刷新](https://github.com/ai-workspace-lab/distribution/actions/runs/47502209642) · [GitOps #1089](https://github.com/ai-workspace-infra/gitops/pull/1089) |
