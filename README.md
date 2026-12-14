@@ -55,6 +55,8 @@
 
 ### Open Platform / 多云 IaC
 
+- [解决方案合集 v1.1](products/solution/解决方案合集-v1.1.md)（当前）· [v1.0 基线](products/solution/解决方案合集-v1.0.md)
+- [可观测数据解决方案](products/solution/open-platform/observability/可观测数据解决方案.md) · [多云 FinOps 与 OpenCost 解决方案](products/solution/open-platform/observability/多云FinOps与OpenCost解决方案.md)
 - [撕破云厂高墙：把割裂的异构云拧成一股绳（系列 5 篇）](content/02-iac-devops/multi-cloud-iac-mesh/README.md)：[1 背景与 FinOps 对冲](content/02-iac-devops/multi-cloud-iac-mesh/01-background-and-finops-arbitrage.zh.md) · [2 S3 统一 IaC 状态](content/02-iac-devops/multi-cloud-iac-mesh/02-unified-iac-state-on-s3.zh.md) · [3 Zero-Secret 凭据网络](content/02-iac-devops/multi-cloud-iac-mesh/03-zero-secret-credential-mesh.zh.md) · [4 Global Mesh 与跨仓库闭环](content/02-iac-devops/multi-cloud-iac-mesh/04-global-mesh-and-cross-repo-orchestration.zh.md) · [5 迁移与验收](content/02-iac-devops/multi-cloud-iac-mesh/05-migration-and-verification.zh.md)
   - English: [1](content/02-iac-devops/multi-cloud-iac-mesh/01-background-and-finops-arbitrage.en.md) · [2](content/02-iac-devops/multi-cloud-iac-mesh/02-unified-iac-state-on-s3.en.md) · [3](content/02-iac-devops/multi-cloud-iac-mesh/03-zero-secret-credential-mesh.en.md) · [4](content/02-iac-devops/multi-cloud-iac-mesh/04-global-mesh-and-cross-repo-orchestration.en.md) · [5](content/02-iac-devops/multi-cloud-iac-mesh/05-migration-and-verification.en.md)
 - [GCP Cloud IAC 方案：Bootstrap OIDC、凭据分层与多云 Landing Zone 接入](products/solution/open-platform/IAC/gcp-oidc-bootstrap-solution.md)

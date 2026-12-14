@@ -1,7 +1,8 @@
 # 多云 FinOps 与 OpenCost 部署白皮书规划
 
-状态：v0.1，评审草案
-范围：prod-k3s-v6、香港观测归档、Mac Home-Lab、多云 VPS 与 SaaS 账单。
+状态：v0.2，评审草案（2026-12-14 修订，Asia/Shanghai）
+范围：prod-k3s-v6-ulhost、香港观测归档、Mac Home-Lab（dev-k3s-v6 / OrbStack）、多云 VPS 与 SaaS 账单。
+说明：本文是**规划**。已合并的 GitOps 声明单独标注；未经验收的运行态不得写成已上线。
 
 ## 1. 目标
 
@@ -22,8 +23,8 @@ flowchart LR
 ```
 
 - 香港 Data Gateway 承担 7×24 接入。保留当前归档链路进行验收，原生 S3 直写单独灰度。直写验收覆盖对象格式兼容、存储成功后应答、采集端持久队列、重试重复和回退。
-- GitOps 为生产 OpenCost 声明独立 HelmRelease，关闭内置 UI 和 Prometheus，开启 MCP 和 CloudCost。Mac 运行独立 UI。已有 Home-Lab HelmRelease 包含后端和 UI，迁移时明确替换范围，避免出现两个成本计算后端。
-- 生产 OpenCost 查询同命名空间的单实例 VictoriaMetrics，保留 48 小时并使用有容量上限的 `emptyDir`。复用节点和集群状态指标采集，并验证 cAdvisor、即时查询及区间查询。香港持续归档，供历史回放。
+- **当前声明**：生产 OpenCost 工作负载已停止（[#1154](https://github.com/ai-workspace-infra/gitops/pull/1154)）；Home-Lab（dev-k3s-v6）承载 OpenCost UI/API/MCP 与同命名空间 VictoriaMetrics，入口 `opencost.svc.plus`（[#1156](https://github.com/ai-workspace-infra/gitops/pull/1156)–[#1164](https://github.com/ai-workspace-infra/gitops/pull/1164)）。避免同时存在两个成本计算后端。
+- 若未来恢复生产 OpenCost：单独 PR，默认关 UI，MCP/CloudCost 分权，并写清与 Home-Lab 后端的切换/退役。指标侧继续复用节点与集群状态采集及 cAdvisor 归档（[#1155](https://github.com/ai-workspace-infra/gitops/pull/1155)）；香港持续归档供历史回放。
 - 厂商账单使用独立的写入流程和存储权限。OpenCost 只从已验收的账单数据源读取。CloudCost 开关、API 非空和金额对账分别验收。
 - API/MCP 通过私网或受控入口提供。Mac UI 使用 API 身份。MCP 单独验证授权边界与实际工具权限。
 
@@ -51,14 +52,36 @@ kv/<env>/platform/finops/saas/<provider>/<org-id>/usage-readonly
 | 3. 生产 OpenCost | 独立 HelmRelease、Mac UI 配置、回退提交 | GitOps 合并与 Flux 实际收敛；从生产查询 node-exporter、KSM、cAdvisor 瞬时和区间数据；分摊 API 出数、MCP 权限和 Mac UI 连通 |
 | 4. 扩展 FinOps | 独立账单接入、首份账期对账、补全账号覆盖 | CloudCost 有实际账单记录；按同账期和币种与厂商对账；列出未分摊和未覆盖范围 |
 
-第 2 阶段通过后才部署生产 OpenCost。vmagent 写入域名迁移与 OpenCost 上线分别提交，以便独立回退。写入迁移前从实际采集端验证协议、鉴权和目标归档；保留原路由与队列回退指引，恢复后核对漏写和重复。
+观测归档回读与停机补导入（原第 2 阶段）仍是账单/分摊验收前提。**生产 OpenCost 当前保持停止**；成本分析先在 Home-Lab 声明栈上做运行时验收。若再启用生产 OpenCost，须单独提交、可独立回退，并与 Home-Lab 后端切换方案一并评审。写入域名迁移与 OpenCost 变更继续分开提交。
 
-## 5. 已知现状与待确认项
+## 5. 已知现状与待确认项（2026-12-14）
 
-- GitOps 主分支已有 Home-Lab OpenCost 声明。上次运行核对时，本机 OrbStack Flux 指向 SIT。生产 OpenCost 和 Mac UI 验收待执行。
-- 生产可通过 SSH 到达，现有 operator 集群客户端证书过期。实际 Flux 根路径与版本以取得有效读取身份后的查询为准。
-- AWS 归档只读会话待完成，EC2 和 Lightsail 数量、香港真实归档回读与停机补导入待核实。
-- 新监控入口匿名响应 401。真实写入与查询端到端验收待完成，旧 Remote Write 配置切换待放行。
+### 5.1 已合并的 GitOps 声明（不等于运行时已验收）
+
+| 项 | 状态 | 来源 |
+| --- | --- | --- |
+| 生产 OpenCost 工作负载 | **已停止**；opencost kustomization 仅保留 namespace | [gitops #1154](https://github.com/ai-workspace-infra/gitops/pull/1154) |
+| 生产 cAdvisor 经现有 collector 归档 | 声明已合并 | [gitops #1155](https://github.com/ai-workspace-infra/gitops/pull/1155) |
+| Home-Lab OpenCost（dev-k3s-v6） | HelmRelease / VictoriaMetrics / archive-sync / Vault ESO 声明已合并 | [gitops #1156](https://github.com/ai-workspace-infra/gitops/pull/1156)–[#1162](https://github.com/ai-workspace-infra/gitops/pull/1162) |
+| `opencost.svc.plus` Ingress/TLS/BasicAuth | 声明已合并 | [gitops #1163](https://github.com/ai-workspace-infra/gitops/pull/1163) |
+| ExternalDNS 自动发布 | 声明已合并 | [gitops #1164](https://github.com/ai-workspace-infra/gitops/pull/1164) |
+| FinOps 台账 v1 | 已入库 knowledge | [knowledge #469](https://github.com/ai-workspace-services/knowledge/pull/469) |
+
+### 5.2 仍待确认 / 待验收
+
+- Home-Lab OpenCost：Pod Ready、`opencost.svc.plus` 鉴权登录、allocation/MCP 实际出数。
+- AWS CUR 首批投递与 Athena 非空行；CloudCost 有真实账单记录前不得宣称对账完成（台账 v1：CUR `Executions: []`、Athena `0` 行）。
+- 香港真实归档回读抽样（长度 + SHA-256）与停机补导入按原时间戳查询。
+- 未登录平台：GCP `manbuzhe2008@gmail.com` / `manbuzhe2026@gmail.com`、Cloudflare、阿里云、SaaS 发票台账。
+- 生产集群 operator kubeconfig / Flux 根路径以有效只读身份现场查询为准（历史证书过期问题仍可能存在）。
+- 监控写入入口匿名 401 为预期；授权写入与查询端到端仍须单独回执。
+
+### 5.3 规划与方案交叉链接
+
+- 可落地方案（非白皮书原文拷贝）：[多云 FinOps 与 OpenCost 解决方案](../../../../products/solution/open-platform/observability/多云FinOps与OpenCost解决方案.md)
+- 观测落地路径：[可观测数据解决方案](../../../../products/solution/open-platform/observability/可观测数据解决方案.md)
+- 台账快照：[多云FinOps统一资源与成本盘点台账-v1](./多云FinOps统一资源与成本盘点台账-v1.md)
+- 解决方案合集：[v1.1](../../../../products/solution/解决方案合集-v1.1.md)
 
 ## 6. 相关设计
 
