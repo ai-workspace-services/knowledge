@@ -57,9 +57,9 @@ docs/reference/platform-delivery/
 | [**可观测数据接入、归档与存算分离白皮书**](observability/可观测数据接入归档与存算分离白皮书.md) | **【体系白皮书】** 读写分离、存算分离的开源 Observability 正式方案；2026-12-14 修订明确生产 OpenCost 已停止、Home-Lab `opencost.svc.plus` 为声明承载面。 |
 | [**多云 FinOps 与 OpenCost 部署白皮书规划**](observability/多云FinOps与OpenCost部署白皮书规划.md) | **【规划草案 v0.2】** 台账/账单/分摊/差异四结果；对照 GitOps #1154–#1164 声明与待验收门禁。 |
 | [**多云 FinOps 统一资源与成本盘点台账（v1）**](observability/多云FinOps统一资源与成本盘点台账-v1.md) | **【只读快照】** 2026-12-13 AWS/GCP/Linode/UCloud 盘点；不编造金额。 |
-| [**可观测数据解决方案**](../../products/solution/open-platform/observability/可观测数据解决方案.md) | **【解决方案】** 写入/归档/只读同步/按需计算落地路径。 |
-| [**多云 FinOps 与 OpenCost 解决方案**](../../products/solution/open-platform/observability/多云FinOps与OpenCost解决方案.md) | **【解决方案】** OpenCost 部署边界与 FinOps 放行门禁。 |
-| [**解决方案合集 v1.1**](../../products/solution/解决方案合集-v1.1.md) | **【合集】** Open Platform 方案清单与状态（v1.0 基线保留）。 |
+| [**可观测数据解决方案**](../../../products/solution/open-platform/observability/可观测数据解决方案.md) | **【解决方案】** 写入/归档/只读同步/按需计算落地路径。 |
+| [**多云 FinOps 与 OpenCost 解决方案**](../../../products/solution/open-platform/observability/多云FinOps与OpenCost解决方案.md) | **【解决方案】** OpenCost 部署边界与 FinOps 放行门禁。 |
+| [**解决方案合集 v1.1**](../../../products/solution/解决方案合集-v1.1.md) | **【合集】** Open Platform 方案清单与状态（v1.0 基线保留）。 |
 | [21个 Grafana 面板数据流检查与修复验收报告](observability/21个Grafana面板数据流检查与修复验收报告.md) | 21 个 Grafana 核心面板的数据流校验、图表指标源梳理与修复验收回执。 |
 | [Antigravity：21个 Grafana 面板数据流检查与修复提示词](observability/Antigravity-21个Grafana面板数据流检查与修复提示词.md) | Agent 自动化修复与数据流逐 Panel 核验工程提示词。 |
 | [Grafana 独立 PostgreSQL 与 GitOps 持久化规划](observability/Grafana独立PostgreSQL与GitOps持久化规划.md) | 共享业务 PostgreSQL 实例、独立 `grafana` 数据库、生命周期与 GitOps 持久化配置。 |

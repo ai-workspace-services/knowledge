@@ -4,8 +4,8 @@
 > 版本：v1.0  
 > 日期：2026-12-14（Asia/Shanghai）  
 > 状态：基于白皮书规划、台账 v1 与 GitOps 已合并声明整理；**规划 ≠ 已对账 / 已出数**  
-> 关联规划：[多云 FinOps 与 OpenCost 部署白皮书规划](../../../docs/reference/platform-delivery/observability/多云FinOps与OpenCost部署白皮书规划.md)  
-> 关联台账：[多云 FinOps 统一资源与成本盘点台账（v1）](../../../docs/reference/platform-delivery/observability/多云FinOps统一资源与成本盘点台账-v1.md)  
+> 关联规划：[多云 FinOps 与 OpenCost 部署白皮书规划](../../../../docs/reference/platform-delivery/observability/多云FinOps与OpenCost部署白皮书规划.md)  
+> 关联台账：[多云 FinOps 统一资源与成本盘点台账（v1）](../../../../docs/reference/platform-delivery/observability/多云FinOps统一资源与成本盘点台账-v1.md)  
 > 关联观测方案：[可观测数据解决方案](./可观测数据解决方案.md)
 
 本方案说明如何在现有观测存算分离架构上，落地「资源台账 + 厂商账单 + Kubernetes 分摊 + 差异」四份可对账结果，以及当前 OpenCost 应部署在哪里、不能部署在哪里。
