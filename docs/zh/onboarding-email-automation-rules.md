@@ -21,7 +21,7 @@ description: XConnect / XWorkmate 新用户分步引导规则（时间窗口、�
 
 ### 关键防呆与合规保障
 
-1. **严格 Opt-in 合规（方案 A）**：`first_steps` 归属 `tutorials`、`discover_more` 归属 `offers`，均严格要求用户本人主动勾选对应偏好类别，Root 无法代开；`discover_more` 自动附带 `AD:` 标题前缀、邮件偏好与一键退订页脚。启用第 3 步前需先确认订阅页已生效 8 折价格（默认停用）。
+1. **严格 Opt-in 合规（方案 A）**：`first_steps` 归属 `tutorials`、`discover_more` 归属 `offers`，均严格要求用户本人主动勾选对应偏好类别，Root 无法代开；`discover_more` 自动附带 `AD:` 标题前缀、邮件偏好与一键退订页脚，当前默认启用（仍受 `offers` 偏好与订阅页实际价格约束）。
 2. **步骤独立性与频控豁免**：`OnboardingPredecessorSent` 仅保留 `first_steps -> hello` 的顺序依赖，`discover_more` 不依赖 `first_steps`；同时引导步骤在派发前豁免 `EmailFrequencyAvailable` 7 天/30 天全局营销频控（发送后仍计入后续公告活动频控统计），避免 24h 教程将 72h–168h 优惠顺延到窗口外。
 3. **注册后中途付费拦截**：用户即使在未付费时已入队第 3 步，若在真正投递前完成个人订阅或加入有效团队，发送前实时校验会将其判定为已付费并标记 `suppressed`（`paid_subscriber_skipped`）。
 4. **超窗自动过期**：若因重试或等待导致超过 `maxAgeHours`（如 `hello` > 24h、`discover_more` > 168h），发送前自动标记 `cancelled`（`window_expired`），绝不发出过时邮件。
@@ -38,7 +38,7 @@ description: XConnect / XWorkmate 新用户分步引导规则（时间窗口、�
   - `body_en TEXT NOT NULL DEFAULT ''`
   - `action_label_en TEXT NOT NULL DEFAULT ''`
   - `max_age_hours BIGINT NOT NULL DEFAULT 0`（`0` 表示不限制，默认 `hello=24`、`first_steps=72`、`discover_more=168`）
-  - `skip_paid_subscribers BOOLEAN NOT NULL DEFAULT FALSE`（`discover_more` 强制为 `TRUE` 且默认 `enabled=FALSE`）
+  - `skip_paid_subscribers BOOLEAN NOT NULL DEFAULT FALSE`（`discover_more` 强制为 `TRUE` 且默认 `enabled=TRUE`）
 - **`email_management_settings` 新增列**：
   - `slack_invite_url TEXT NOT NULL DEFAULT ''`（可选 HTTPS 邀请链接，仅允许 `join.slack.com` 或 `*.slack.com`）
   - `slack_invite_expires_at TIMESTAMPTZ NULL`（可选 RFC3339 过期时间）

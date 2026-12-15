@@ -158,7 +158,7 @@
     },
     {
       "id": "discover_more",
-      "enabled": false,
+      "enabled": true,
       "delayHours": 72,
       "maxAgeHours": 168,
       "skipPaidSubscribers": true,
