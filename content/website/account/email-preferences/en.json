@@ -203,5 +203,9 @@
   "slackInviteUrl": "Slack community invite URL (HTTPS, optional)",
   "slackInviteExpiresAt": "Slack invite link expiry (optional)",
   "loadPreset": "Load built-in template",
-  "loadPresetConfirm": "This step already has content. Replace the current edits with the built-in template? Click Save step afterwards to apply."
+  "loadPresetConfirm": "This step already has content. Replace the current edits with the built-in template? Click Save step afterwards to apply.",
+  "testSendEmail": "Test recipient email",
+  "testSendButton": "Send test email",
+  "testSendSuccess": "Test email sent",
+  "testSendHint": "Send a single test email using this step's saved template (does not enqueue or affect user caps)."
 }

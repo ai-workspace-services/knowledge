@@ -203,5 +203,9 @@
   "slackInviteUrl": "Slack 社区邀请链接（HTTPS，可选）",
   "slackInviteExpiresAt": "Slack 邀请链接过期时间（可选）",
   "loadPreset": "载入内置模版",
-  "loadPresetConfirm": "当前步骤已有内容，确定用内置模版覆盖当前编辑吗？载入后仍需点击「保存步骤」。"
+  "loadPresetConfirm": "当前步骤已有内容，确定用内置模版覆盖当前编辑吗？载入后仍需点击「保存步骤」。",
+  "testSendEmail": "测试收件邮箱",
+  "testSendButton": "发送测试邮件",
+  "testSendSuccess": "测试邮件已发送",
+  "testSendHint": "使用当前已保存的模版向指定邮箱发送单封测试邮件（不计入用户发送队列）。"
 }
