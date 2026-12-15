@@ -1,5 +1,8 @@
 {
   "tab": "Email & notifications",
+  "batchRecipientsTitle": "Eligible registered users (up to first 100)",
+  "batchRenderedPreviewTitle": "Variable-substituted content preview",
+  "batchNoRecipients": "No eligible users in the current window.",
   "title": "Email & notifications",
   "description": "Configure the marketing sender identity and footer. Recipients manage their own preferences.",
   "identity": "Sender identity",
