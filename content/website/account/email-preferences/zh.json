@@ -1,5 +1,8 @@
 {
   "tab": "邮件与通知",
+  "batchRecipientsTitle": "待发送注册用户名单（最多展示前 100 位）",
+  "batchRenderedPreviewTitle": "变量替换后内容预览",
+  "batchNoRecipients": "当前窗口内暂无符合条件的待发送用户。",
   "title": "邮件与通知",
   "description": "设置营销邮件发件主体、预览统一页脚，并由用户自己管理接收偏好。",
   "identity": "发件主体",
