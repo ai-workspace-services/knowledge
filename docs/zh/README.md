@@ -25,6 +25,7 @@ description: docs.svc.plus 的中文入口，按入门、基础、集成、参�
 ## 实用指南
 
 - [海外 AI 服务注册与订阅实践攻略](../get-started/overseas-ai-service-access-guide.zh.md)
+- [新用户 Onboarding 邮件自动化规则与混合调度架构](onboarding-email-automation-rules.md)
 
 ## 现有双语规范页
 
@@ -37,6 +38,7 @@ description: docs.svc.plus 的中文入口，按入门、基础、集成、参�
 
 ## 服务运行时架构
 
+- [marketing-email-service 混合调度架构白皮书](marketing-email-hybrid-dispatch-whitepaper.md) · Cloudflare Workers 主执行 + VPS/K3s Go 独立兜底（基于 Fluxgate `hybrid_proxy`）
 - [Portal 与 Accounts 渐进模块化架构白皮书](../reference/portal-accounts-modularization-plan.zh.md) · Rust / Next.js / Go / PostgreSQL、产品 Profile 与 SaaS 混合部署
 - [Console Frontend Router 与 Edge Gateway 目标架构及实施计划](frontend-edge-routing-target-architecture.md)
 - [UAT Serverless 运行时拓扑、路由契约与全链路验证指南](serverless-uat-runtime-topology-and-verification.md)
