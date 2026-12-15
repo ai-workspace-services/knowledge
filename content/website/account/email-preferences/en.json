@@ -201,5 +201,7 @@
   "batchDispatched": "Dispatched",
   "batchWindowMissing": "Window not configured",
   "slackInviteUrl": "Slack community invite URL (HTTPS, optional)",
-  "slackInviteExpiresAt": "Slack invite link expiry (optional)"
+  "slackInviteExpiresAt": "Slack invite link expiry (optional)",
+  "loadPreset": "Load built-in template",
+  "loadPresetConfirm": "This step already has content. Replace the current edits with the built-in template? Click Save step afterwards to apply."
 }
