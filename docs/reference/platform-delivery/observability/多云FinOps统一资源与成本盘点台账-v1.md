@@ -191,3 +191,16 @@ kv/prod/platform/finops/
 | **P2** | **阿里云 (Alibaba Cloud)** | 未认证 | 本地未配置 `aliyun` CLI 只读凭据 | 在阿里云 RAM 创建专用只读角色/子账号（仅授 `ReadOnlyAccess` 与 `AliyunBSSReadOnlyAccess`），配置 `aliyun configure` 后纳入全区资源与账单盘点 |
 | **P2** | **Akamai / Linode Object Storage** | CLI 缺口 | 本地 `linode-cli` 执行 `object-storage buckets-list` 返回 `Action not found`；2026-12-01 有 `4.26 USD` 发票 | 升级 `linode-cli` 或通过只读 API `GET /v4/object-storage/buckets` / 控制台核验是否存在残留对象存储桶，并核对 `#33040753` 发票构成 |
 | **P2** | **SaaS 供应商** | 手工台账缺口 | 外部 SaaS（代码托管、域名注册商、AI 订阅、邮件/监控服务等）无统一云 API | 通过近 3 个月企业/个人信用卡账单、邮箱账单检索（`Invoice`/`Receipt`/`Renewal`）及 DNS/SSO 清单交叉汇总，按 15 项交接字段录入 `manual-ledger / saas` 台账并标注续费周期与到期日 |
+
+---
+
+## 8. 关联方案与修订说明（2026-12-14）
+
+> 本节不修改上文任何资源数量、金额或采集时间，仅补充交叉链接与部署边界说明。
+
+- **台账性质**：本文是 2026-12-13 只读快照基线，不是实时 CMDB。
+- **OpenCost 边界**：生产 OpenCost 工作负载已由 GitOps [#1154](https://github.com/ai-workspace-infra/gitops/pull/1154) 停止；Home-Lab OpenCost / `opencost.svc.plus` 为 [#1156](https://github.com/ai-workspace-infra/gitops/pull/1156)–[#1164](https://github.com/ai-workspace-infra/gitops/pull/1164) 的**声明**承载面。CUR 仍无首批数据时，CloudCost 不得视为已对账。
+- **可落地方案**：[多云 FinOps 与 OpenCost 解决方案](../../../../products/solution/open-platform/observability/多云FinOps与OpenCost解决方案.md) · [可观测数据解决方案](../../../../products/solution/open-platform/observability/可观测数据解决方案.md)
+- **解决方案合集**：[v1.0 基线](../../../../products/solution/解决方案合集-v1.0.md) · [v1.1（本轮）](../../../../products/solution/解决方案合集-v1.1.md)
+- **规划原文**：[多云FinOps与OpenCost部署白皮书规划](./多云FinOps与OpenCost部署白皮书规划.md)
+- **观测白皮书**：[可观测数据接入归档与存算分离白皮书](./可观测数据接入归档与存算分离白皮书.md)
