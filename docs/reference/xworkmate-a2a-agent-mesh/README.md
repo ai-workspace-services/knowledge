@@ -124,6 +124,7 @@ flowchart TB
 
 | 章节 | 文件 | 核心内容 | 状态 |
 | :--- | :--- | :--- | :--- |
+| 00 | [00-local-baseline-audit-and-selection.md](00-local-baseline-audit-and-selection.md) | 本地现状核验摘要（`obsyAgentTeams` / `dsh` / `qmd` / `Fluxgate` / `task-session-orchestrator`）与 ADR-001 选型决策依据 | 已核验基线 & 规划 |
 | 01 | [01-protocol-contracts-and-dual-mcp-bridge.md](01-protocol-contracts-and-dual-mcp-bridge.md) | A2A v1.0/v0.3 协议基线、Agent Card 规范、任务状态机与 `input-required` 载荷、Go/TS 双语言 MCP Bridge 架构、6 个标准 MCP Tool 契约及 QMD 协作时序 | 规划草案 |
 | 02 | [02-dsh-plugin-integration-and-headless-worker.md](02-dsh-plugin-integration-and-headless-worker.md) | DSH 生态插件红线、`dsh-connectors` / `zyfgood/dsh-a2a` / `ryubyte/dsh-a2a` / `1acp` 评估与本地测试矩阵、Path A/B 接入路径与 **DSH Headless Worker** A2A Server 安全设计 | 规划草案 |
 | 03 | [03-task-session-orchestrator-a2a-evolution.md](03-task-session-orchestrator-a2a-evolution.md) | `task-session-orchestrator` 双形态演进为 A2A 网关与持久化 `TaskStore`（增量 DDL + `fencing_token` 防脑裂 + Form B/A 分流）与 **Go SRE/观测常驻 Agent**（`go-sre-observer`）设计 | 规划草案 |

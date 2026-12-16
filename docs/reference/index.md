@@ -188,6 +188,7 @@ GitHub 组织入口：[ai-workspace-infra](https://github.com/ai-workspace-infra
 | 文档 | 用途 | 状态 |
 | --- | --- | --- |
 | [XWorkmate 多 Agent 跨语言协同网络与标准 A2A 服务网格架构规划总览](xworkmate-a2a-agent-mesh/README.md) | ADR-001 两层解耦选型（`DSH + QMD` 交互层 + `A2A + 双语言 MCP Bridge` 服务网）、6 维对比矩阵（含 `obsyAgentTeams` 处置边界）、总体架构与原则 | 规划草案 |
+| [本地现状核验摘要与技术选型决策依据](xworkmate-a2a-agent-mesh/00-local-baseline-audit-and-selection.md) | `obsyAgentTeams` / `dsh` / `qmd` / `Fluxgate` / `task-session-orchestrator` 只读核验基线与 Why Not Obsy / Why DSH + A2A 决策推导 | 已核验基线 & 规划 |
 | [A2A 协议契约、双语言 MCP Bridge 与 QMD 协作时序规范](xworkmate-a2a-agent-mesh/01-protocol-contracts-and-dual-mcp-bridge.md) | A2A v1.0/v0.3 `agent-card.json`、任务状态机与 `input-required` 审批载荷、Go/TS 双语言 Bridge、6 个标准 `a2a_*` 工具契约及 QMD 时序 | 规划草案 |
 | [DSH 插件集成、社区 A2A 方案评估与 DSH Headless Worker 设计](xworkmate-a2a-agent-mesh/02-dsh-plugin-integration-and-headless-worker.md) | DSH 插件边界、`dsh-connectors` 与社区 A2A/ACP 插件评估、Path A/B 接入路径与 `DSH Headless Worker` 安全红线 | 规划草案 |
 | [`task-session-orchestrator` A2A 协议演进与 Go SRE 常驻 Agent 设计](xworkmate-a2a-agent-mesh/03-task-session-orchestrator-a2a-evolution.md) | 双形态 Orchestrator 增量 DDL 与 `fencing_token` 防脑裂调度、Form B/A 分流边界及 `go-sre-observer` 只读常驻 Agent 设计 | 规划草案 |
