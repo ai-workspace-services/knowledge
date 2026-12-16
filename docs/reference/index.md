@@ -183,6 +183,16 @@ GitHub 组织入口：[ai-workspace-infra](https://github.com/ai-workspace-infra
 | [事实标准对齐、Owl CLI 复用与 ACP 本地 Code Agent 桥接](xworkmate-sre-agent-loop/03-owl-cli-acp-bridge-and-open-standards.md) | MCP / ACP / OTLP / Alertmanager v4 / `SKILL.md` 对齐、观测云 Owl CLI + `owl-diagnostics` 复用规程与 Gemini/Codex ACP 桥接 | 规划草案 |
 | [Vault KV v2 凭据治理、安全红线与分阶段落地路线图](xworkmate-sre-agent-loop/04-vault-kv-credentials-security-and-roadmap.md) | Vault Server `kv/<scope>/svc.plus/...` 路径合同、按角色最小只读 Policy、凭据清洗与 Step 0 + Phase 1–4 路线图 | 规划草案 |
 
+### 多 Agent 跨语言协同网络与 A2A 服务网格规划（2026-12-16）
+
+| 文档 | 用途 | 状态 |
+| --- | --- | --- |
+| [XWorkmate 多 Agent 跨语言协同网络与标准 A2A 服务网格架构规划总览](xworkmate-a2a-agent-mesh/README.md) | ADR-001 两层解耦选型（`DSH + QMD` 交互层 + `A2A + 双语言 MCP Bridge` 服务网）、6 维对比矩阵（含 `obsyAgentTeams` 处置边界）、总体架构与原则 | 规划草案 |
+| [A2A 协议契约、双语言 MCP Bridge 与 QMD 协作时序规范](xworkmate-a2a-agent-mesh/01-protocol-contracts-and-dual-mcp-bridge.md) | A2A v1.0/v0.3 `agent-card.json`、任务状态机与 `input-required` 审批载荷、Go/TS 双语言 Bridge、6 个标准 `a2a_*` 工具契约及 QMD 时序 | 规划草案 |
+| [DSH 插件集成、社区 A2A 方案评估与 DSH Headless Worker 设计](xworkmate-a2a-agent-mesh/02-dsh-plugin-integration-and-headless-worker.md) | DSH 插件边界、`dsh-connectors` 与社区 A2A/ACP 插件评估、Path A/B 接入路径与 `DSH Headless Worker` 安全红线 | 规划草案 |
+| [`task-session-orchestrator` A2A 协议演进与 Go SRE 常驻 Agent 设计](xworkmate-a2a-agent-mesh/03-task-session-orchestrator-a2a-evolution.md) | 双形态 Orchestrator 增量 DDL 与 `fencing_token` 防脑裂调度、Form B/A 分流边界及 `go-sre-observer` 只读常驻 Agent 设计 | 规划草案 |
+| [Fluxgate 边缘网关、零信任安全模型与分阶段落地路线图](xworkmate-a2a-agent-mesh/04-fluxgate-zero-trust-security-and-roadmap.md) | Fluxgate 零缓冲 SSE 与 `hybrid_proxy` 网关配置、`accounts.svc.plus` JWKS 鉴权、Vault KV v2 路径、OTel 观测与 Step 0–Phase 2 验收门槛 | 规划草案 |
+
 ### 全链路网络性能与双链路可观测性专题（2026-10-23）
 
 | 文档 | 用途 | 状态 |
