@@ -90,6 +90,8 @@ flowchart TB
 | 03 | [03-ui-ux-brand-and-slot-architecture.md](03-ui-ux-brand-and-slot-architecture.md) | XWorkmate 品牌（Worky-Bot SVG + 双主题色板）、DSH 0.2.2-rc.5 插槽映射、替换 `探索未至之境` 与 `DSH 本地构建` 规范、`插件市场` 合并至 `插件` 选项卡及 `dsh-better-sidebar` 职责边界 |
 | 04 | [04-auth-security-and-remote-services.md](04-auth-security-and-remote-services.md) | `accounts.svc.plus` 登录/MFA/Sync 全链路、Fail-Closed 安全红线、`bridge.svc.plus` / `ai-desktop.svc.plus` / `mausbot.svc.plus` 独立部署规范与 `dsh-dbot-mausbot` 集成契约 |
 | 05 | [05-build-verification-and-troubleshooting.md](05-build-verification-and-troubleshooting.md) | 全链路构建与验收门禁命令、实机联调沉淀的 8 类工程避坑与修复记录、独立可选插件安装/卸载与验证流程 |
+| 06 | [agent-teams-scenarios/README.md](agent-teams-scenarios/README.md) | AgentTeams 通用场景目录规划、9 大场景与新增 `growth` 分类矩阵、7 维配置模型及开源免费优先依赖治理红线 |
+| 07 | [agent-teams-scenarios/growth/web-growth-seo-ads-loop.md](agent-teams-scenarios/growth/web-growth-seo-ads-loop.md) | 第 9 场景白皮书（`growth`）：官网增长、多域 SEO/AEO/GEO、投放合规归因与 GitOps Canary 交付闭环技术方案 |
 
 ---
 
