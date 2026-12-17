@@ -35,23 +35,23 @@ XWorkmate 的 Bot 团队目录由 `CURATED_AGENT_TEAM_SCENARIOS` 与 `AGENT_TEAM
 | `content` | 技术创作 | `Content` | 选题、大纲、配图与多平台技术内容创作工厂 |
 | `data` | 数据对账 | `Data` | 多格式异构文件清洗、账单/日志自动对账与核验 |
 | `research` | 生态调研 | `Research` | 竞品架构、开源协议与生态情报深度对比调研 |
-| **`growth`**（新增规划） | **官网增长** | **`Growth & Web`** | **多域 SEO/AEO/GEO 与 AI Bot 策略、官网产品设计、付费广告合规归因与灰度上线闭环** |
+| **`growth`**（已合入） | **官网增长** | **`Growth & Web`** | **多域 SEO/AEO/GEO 与 AI Bot 策略、官网产品设计、付费广告合规归因与灰度上线闭环** |
 
 ---
 
 ## 二、9 大通用场景目录总表
 
-| # | Scenario ID | 分类 (`category`) | 徽章 (`badge`) | 中文标题 / 英文标题 | 状态 / 白皮书 |
+| # | Scenario ID | 分类 (`category`) | 徽章 (`badge`) | 中文标题 / 英文标题 | 状态 / 交付物（白皮书 · XHS · 封面 · PDF） |
 | :-: | :--- | :--- | :--- | :--- | :--- |
-| 1 | `sre-closed-loop` | `sre` | `4-Bot 闭环` / `4-Bot Loop` | 观测驱动 SRE 自动闭环 / Observability-Driven SRE Closed-Loop | 已实现 |
-| 2 | `daily-briefing-cron` | `automation` | `定时巡检` / `Daily Cron` | 每日值守巡检 & 晨报生成 / Daily Ops Inspection & Briefing | 已实现 |
-| 3 | `multi-repo-pr-review` | `engineering` | `多仓评审` / `Multi-Repo PR` | 多仓 PR 联合评审 & 安全门禁 / Multi-Repo PR Review & Security Gate | 已实现 |
-| 4 | `indie-content-factory` | `content` | `内容工厂` / `Content Factory` | 技术内容多端创作工厂 / Multi-Channel Tech Content Factory | 已实现 |
-| 5 | `data-reconciliation-clean` | `data` | `数据对账` / `Data Clean` | 多格式文件清洗 & 账单/日志对账 / Multi-Format File Cleaning & Reconciliation | 已实现 |
-| 6 | `ecosystem-competitor-research` | `research` | `生态调研` / `Research` | 竞品与开源生态深度调研 / Competitor & Ecosystem Deep Research | 已实现 |
-| 7 | `multi-platform-release-loop` | `engineering` | `五端发版` / `5-Platform Release` | 五端协同构建 & 合规发版闭环 / 5-Platform Build, Test & Release Loop | 已实现 |
-| 8 | `finops-cost-governance` | `finops` | `FinOps 闭环` / `FinOps Loop` | FinOps 多云成本归因与协作闭环 / FinOps Multi-Cloud Cost Attribution & Agent Loop | 已实现 |
-| 9 | `web-growth-seo-ads-loop` | `growth` | `增长闭环` / `Growth Loop` | **官网增长、SEO/GEO 与投放交付闭环 / Web Growth, SEO/GEO & Ad-Ready Delivery Loop** | **规划待实施** · [web-growth-seo-ads-loop.md](growth/web-growth-seo-ads-loop.md) |
+| 1 | `sre-closed-loop` | `sre` | `4-Bot 闭环` / `4-Bot Loop` | 观测驱动 SRE 自动闭环 / Observability-Driven SRE Closed-Loop | 已归档 · [白皮书](sre/sre-closed-loop.md) · [XHS](sre/sre-closed-loop-xhs.md) · [封面](https://github.com/ai-workspace-services/knowledge/releases/download/xworkmate-scenarios-v1.2.5/sre-closed-loop-xhs-cover.png) · [PDF](https://github.com/ai-workspace-services/knowledge/releases/download/xworkmate-scenarios-v1.2.5/sre-closed-loop-solution.pdf) |
+| 2 | `daily-briefing-cron` | `automation` | `定时巡检` / `Daily Cron` | 每日值守巡检 & 晨报生成 / Daily Ops Inspection & Briefing | 已归档 · [白皮书](automation/daily-briefing-cron.md) · [XHS](automation/daily-briefing-cron-xhs.md) · [封面](https://github.com/ai-workspace-services/knowledge/releases/download/xworkmate-scenarios-v1.2.5/daily-briefing-cron-xhs-cover.png) · [PDF](https://github.com/ai-workspace-services/knowledge/releases/download/xworkmate-scenarios-v1.2.5/daily-briefing-cron-solution.pdf) |
+| 3 | `multi-repo-pr-review` | `engineering` | `多仓评审` / `Multi-Repo PR` | 多仓 PR 联合评审 & 安全门禁 / Multi-Repo PR Review & Security Gate | 已归档 · [白皮书](engineering/multi-repo-pr-review.md) · [XHS](engineering/multi-repo-pr-review-xhs.md) · [封面](https://github.com/ai-workspace-services/knowledge/releases/download/xworkmate-scenarios-v1.2.5/multi-repo-pr-review-xhs-cover.png) · [PDF](https://github.com/ai-workspace-services/knowledge/releases/download/xworkmate-scenarios-v1.2.5/multi-repo-pr-review-solution.pdf) |
+| 4 | `indie-content-factory` | `content` | `内容工厂` / `Content Factory` | 技术内容多端创作工厂 / Multi-Channel Tech Content Factory | 已归档 · [白皮书](content/indie-content-factory.md) · [XHS](content/indie-content-factory-xhs.md) · [封面](https://github.com/ai-workspace-services/knowledge/releases/download/xworkmate-scenarios-v1.2.5/indie-content-factory-xhs-cover.png) · [PDF](https://github.com/ai-workspace-services/knowledge/releases/download/xworkmate-scenarios-v1.2.5/indie-content-factory-solution.pdf) |
+| 5 | `data-reconciliation-clean` | `data` | `数据对账` / `Data Clean` | 多格式文件清洗 & 账单/日志对账 / Multi-Format File Cleaning & Reconciliation | 已归档 · [白皮书](data/data-reconciliation-clean.md) · [XHS](data/data-reconciliation-clean-xhs.md) · [封面](https://github.com/ai-workspace-services/knowledge/releases/download/xworkmate-scenarios-v1.2.5/data-reconciliation-clean-xhs-cover.png) · [PDF](https://github.com/ai-workspace-services/knowledge/releases/download/xworkmate-scenarios-v1.2.5/data-reconciliation-clean-solution.pdf) |
+| 6 | `ecosystem-competitor-research` | `research` | `生态调研` / `Research` | 竞品与开源生态深度调研 / Competitor & Ecosystem Deep Research | 已归档 · [白皮书](research/ecosystem-competitor-research.md) · [XHS](research/ecosystem-competitor-research-xhs.md) · [封面](https://github.com/ai-workspace-services/knowledge/releases/download/xworkmate-scenarios-v1.2.5/ecosystem-competitor-research-xhs-cover.png) · [PDF](https://github.com/ai-workspace-services/knowledge/releases/download/xworkmate-scenarios-v1.2.5/ecosystem-competitor-research-solution.pdf) |
+| 7 | `multi-platform-release-loop` | `engineering` | `五端发版` / `5-Platform Release` | 五端协同构建 & 合规发版闭环 / 5-Platform Build, Test & Release Loop | 已归档 · [白皮书](engineering/multi-platform-release-loop.md) · [XHS](engineering/multi-platform-release-loop-xhs.md) · [封面](https://github.com/ai-workspace-services/knowledge/releases/download/xworkmate-scenarios-v1.2.5/multi-platform-release-loop-xhs-cover.png) · [PDF](https://github.com/ai-workspace-services/knowledge/releases/download/xworkmate-scenarios-v1.2.5/multi-platform-release-loop-solution.pdf) |
+| 8 | `finops-cost-governance` | `finops` | `FinOps 闭环` / `FinOps Loop` | FinOps 多云成本归因与协作闭环 / FinOps Multi-Cloud Cost Attribution & Agent Loop | 已归档 · [白皮书](finops/finops-cost-governance.md) · [XHS](finops/finops-cost-governance-xhs.md) · [封面](https://github.com/ai-workspace-services/knowledge/releases/download/xworkmate-scenarios-v1.2.5/finops-cost-governance-xhs-cover.png) · [PDF](https://github.com/ai-workspace-services/knowledge/releases/download/xworkmate-scenarios-v1.2.5/finops-cost-governance-solution.pdf) |
+| 9 | `web-growth-seo-ads-loop` | `growth` | `增长闭环` / `Growth Loop` | **官网增长、SEO/GEO 与投放交付闭环 / Web Growth, SEO/GEO & Ad-Ready Delivery Loop** | 已归档 · [白皮书](growth/web-growth-seo-ads-loop.md) · [XHS](growth/web-growth-seo-ads-loop-xhs.md) · [封面](https://github.com/ai-workspace-services/knowledge/releases/download/xworkmate-scenarios-v1.2.5/web-growth-seo-ads-loop-xhs-cover.png) · [PDF](https://github.com/ai-workspace-services/knowledge/releases/download/xworkmate-scenarios-v1.2.5/web-growth-seo-ads-loop-solution.pdf) |
 
 ---
 
@@ -86,9 +86,35 @@ XWorkmate 的 Bot 团队目录由 `CURATED_AGENT_TEAM_SCENARIOS` 与 `AGENT_TEAM
 
 本目录按 `AgentTeamScenarioCategory` 划分场景白皮书子目录（`agent-teams-scenarios/<category>/<scenario-id>.md`），便于与代码库 `CURATED_AGENT_TEAM_SCENARIOS` 保持单源结构映射：
 
+Git 仓库仅存放纯 Markdown 文档（白皮书 `.md` 与小红书文案 `-xhs.md`）；配套 9 张 3:4 封面图（`-xhs-cover.png`）与 9 份 A4 解决方案 PDF（`-solution.pdf`）统一发布于 GitHub Release [`xworkmate-scenarios-v1.2.5`](https://github.com/ai-workspace-services/knowledge/releases/tag/xworkmate-scenarios-v1.2.5)：
+
 ```text
 agent-teams-scenarios/
 ├── README.md                                  # 本文件：分类矩阵、9 大场景总表、7 维模型与开源依赖治理
+├── sre/
+│   ├── sre-closed-loop.md                     # #1 白皮书：观测驱动 SRE 自动闭环
+│   └── sre-closed-loop-xhs.md                 # #1 小红书图文文案（封面/PDF 见 GitHub Release）
+├── automation/
+│   ├── daily-briefing-cron.md                 # #2 白皮书：每日值守巡检 & 晨报生成
+│   └── daily-briefing-cron-xhs.md
+├── engineering/
+│   ├── multi-repo-pr-review.md                # #3 白皮书：多仓 PR 联合评审 & 安全门禁
+│   ├── multi-repo-pr-review-xhs.md
+│   ├── multi-platform-release-loop.md         # #7 白皮书：五端协同构建 & 合规发版闭环
+│   └── multi-platform-release-loop-xhs.md
+├── content/
+│   ├── indie-content-factory.md               # #4 白皮书：技术内容多端创作工厂
+│   └── indie-content-factory-xhs.md
+├── data/
+│   ├── data-reconciliation-clean.md           # #5 白皮书：多格式文件清洗 & 账单/日志对账
+│   └── data-reconciliation-clean-xhs.md
+├── research/
+│   ├── ecosystem-competitor-research.md       # #6 白皮书：竞品与开源生态深度调研
+│   └── ecosystem-competitor-research-xhs.md
+├── finops/
+│   ├── finops-cost-governance.md              # #8 白皮书：FinOps 多云成本归因与协作闭环
+│   └── finops-cost-governance-xhs.md
 └── growth/
-    └── web-growth-seo-ads-loop.md             # 第 9 场景白皮书：官网增长、SEO/GEO 与投放交付闭环
+    ├── web-growth-seo-ads-loop.md             # #9 白皮书：官网增长、SEO/GEO 与投放交付闭环
+    └── web-growth-seo-ads-loop-xhs.md
 ```
