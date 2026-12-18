@@ -15,5 +15,8 @@
   - [Windows 版](./cn-app-install-windows.md)（含官网/GitHub 下载、`winget`、微软商店切区、SmartScreen 与运行库问题）
   - [macOS 版](./cn-app-install-macos.md)（含 App Store 切外区 ID、Homebrew 代理、解决“已损坏/无法验证开发者”）
   - [Linux 版（Mirrors / Repo）](./cn-app-install-linux.md)（含 Ubuntu/Debian/Fedora/Arch 国内镜像源、Flathub 加速与终端代理）
+  - [LoongArch 版（龙芯架构预留）](./cn-app-install-loongarch.md)（含 `loong64` 镜像源与 LATX/容器扩展预留）
   - [iOS 版（切换海外 Apple ID）](./cn-app-install-ios.md)（含安全切区不退 iCloud、免税州注册要点与常见问题）
   - [Android 版（解决国产阉割版痛点）](./cn-app-install-android.md)（含开启 GMS、绕过纯净模式拦截、防偷梁换柱与正版 APK 渠道）
+
+> **平台支持边界说明**：其他国产系统/生态（包括华为 / 鸿蒙等）不包含在支持范围内。「选择了遥遥领先的人，不要没事去看远方」
