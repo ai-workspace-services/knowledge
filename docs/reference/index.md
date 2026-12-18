@@ -162,6 +162,12 @@ GitHub 组织入口：[ai-workspace-infra](https://github.com/ai-workspace-infra
 | [客户端多区域下载与双镜像分发规划索引](client-distribution/README.md) | 锁定决策摘要、目录导航与跨仓职责归属 | 规划草案 |
 | [XConnect 下载页微调、双镜像分发与 Vault/GitOps 对接规划](client-distribution/01-xconnect-download-page-and-dual-mirror-plan.md) | `console.svc.plus/download?product=xconnect` UX 与数据层优化、`cn-dl.svc.plus`（OSS）与 `dl.svc.plus`（R2）同构契约、Vault KV v2 / GitOps 模板及 Phase 1–3 任务单 | 规划草案 |
 
+### XConnect 用户向导与排障指南
+
+| 文档 | 用途 | 状态 |
+| --- | --- | --- |
+| [XConnect 用户向导与排障指南](xconnect-guides/README.md) | DNS 缓存清理与 CN 环境海外软件安装指南，含 Windows / macOS / Linux / LoongArch（预留）/ iOS / Android | 运维参考 |
+
 ### XWorkmate（开箱即用的 DeepSeek Harness 发行版）工程参考（2026-12-01）
 
 | 文档 | 用途 | 状态 |
