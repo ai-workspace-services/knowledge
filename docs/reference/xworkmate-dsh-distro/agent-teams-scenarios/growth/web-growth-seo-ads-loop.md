@@ -321,3 +321,12 @@ flowchart LR
 3. **双通道验收与 Cloudflare 诊断闭环**：
    * **本地/源站通道**：使用 `curl -sS -D - -H "Accept: text/markdown"` 与全套 `/.well-known/*` 探针分别比对 **Pod/源站直连** 与 **公网域名入口** 的 HTTP 状态码、`Content-Type`、`Vary: Accept`、`x-markdown-tokens` 与 `Link` 头。
    * **外部扫描通道**：调用 `POST https://isitagentready.com/api/scan` 核验公开端点与 Level 1–3 扫描状态，并结合 **Cloudflare Diagnostics**（缓存命中状态、AI Crawl Control 日志、WAF 拦截事件与 Edge Worker 响应头）交叉定位边缘剥离或限流问题，确认双通道一致达标后方可放行。
+
+---
+
+## 十、关联文档索引（`xworkmate-dsh-distro` 全量 Markdown 清单）
+
+* **本目录全量汇总（`growth/README.md`）**：[场景白皮书（growth）目录与 `xworkmate-dsh-distro` 全量 Markdown 文档汇总（26 篇）](./README.md)
+* **同场景小红书配套图文**：[web-growth-seo-ads-loop-xhs.md](./web-growth-seo-ads-loop-xhs.md)
+* **AgentTeams 9 大场景总览**：[agent-teams-scenarios/README.md](../README.md)
+* **XWorkmate DSH 发行版架构总览（`01`–`05`）**：[xworkmate-dsh-distro/README.md](../../README.md)
