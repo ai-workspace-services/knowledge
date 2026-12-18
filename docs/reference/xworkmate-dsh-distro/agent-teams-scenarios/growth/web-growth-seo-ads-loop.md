@@ -308,7 +308,41 @@ flowchart LR
 - [ ] **4.4 UCP (`Optional`)**：评估跨渠道统一商务发现（按需引入）。
 - [ ] **4.5 x402 Protocol (`Optional`)**：评估基于 HTTP `402` 的按量 API 计费（开放按次计费 API 时与 `ACP` 优先落地）。
 
-### 9.5 线上基线实测与边缘排查要点（2026-12-18 实测记录）
+### 9.5 三入口生产边缘拓扑对照（Multi-Surface Edge Topology）
+
+在多域名矩阵生产环境中，不同业务域名往往承接在不同的边缘接入层与静态卸载架构之上。如果将单一源站路由逻辑套用到全部入口，极易出现“源站 Pod 已返回 200，但公网边缘仍 404 或丢失协商头”的隐蔽故障。必须按以下三入口拓扑执行差异化排查与修改约束：
+
+| 生产入口域名 | 实际边缘与源站链路 | 核心路由 / 卸载特征 | 高频故障模式 | 修改与发布约束 |
+| :--- | :--- | :--- | :--- | :--- |
+| **`www.svc.plus`** | Cloudflare 橙云 → `frontend-router` → OpenNext `frontend-ssr-public-prod`（Cloudflare Worker） | 响应头常含 `x-opennext: 1`、`x-frontend-route: ssr-public`；由 Cloudflare Worker 直接执行 SSR 与边缘分发 | 仅更新 K3s HelmRelease 而未重编/重部署 OpenNext Worker，导致源站最新路由与 `/auth.md`、`/.well-known/*` 在 `www.svc.plus` 仍返回旧版或 404 | 任何面向 `www.svc.plus` 的路由、中间件或缓存头改动，必须同步触发 OpenNext `frontend-ssr-public-prod` 构建与 Worker 部署，并在发布后核验 Worker 版本与 `frontend-router` 转发一致性 |
+| **`xworktech.com` / `xconnect.svc.plus`** | DNS-Only（灰云，直连源站 IP）→ K3s Pod 内 `nginx` `try_files` 静态前置 → `@frontend_server`（Next.js） | `server: nginx/...`，`dig +short` 解析为源站公网 IP；请求先经 Nginx 静态 `try_files` 命中磁盘文件，未命中再代理回源 `@frontend_server` | 1) Nginx 对 `/` 等路径直接命中静态文件或未将 `Accept` 纳入缓存键，导致跳过 `@frontend_server` 的 `Accept: text/markdown` 协商并剥离动态 `Link` 响应头；2) DNS-Only 不经过 Cloudflare 橙云，无法享受边缘自动注入的 `Content-Signal` | 1) 严禁假设由 Cloudflare 代理自动注入头部，必须由源站主动输出完整协议头与 `/robots.txt` 指令；2) 修改 Nginx 配置时，需确保对 `Accept: text/markdown`、`/` 动态 `Link` 头及 `/.well-known/*` 正确透传至 `@frontend_server` 或显式设置 `Vary: Accept` 与缓存旁路；3) 排障须通过 Pod 内 `127.0.0.1` 直连与公网入口对照定位 |
+| **`console.svc.plus`** | Traefik `prod-console-static-hybrid`（Fluxgate 静态卸载）→ `web-saas-console` | 由 Traefik IngressRoute / Fluxgate 执行静态资源混合卸载，动态请求转发至 `web-saas-console` 服务 | 静态卸载规则或路径匹配优先级截胡公开发现路径，或剥离控制台入口上的发现响应头/协商头；代码改动后若未同步 GitOps 路由规则，混合卸载层仍返回旧静态产物 | 1) 修改 `console.svc.plus` 相关路由或响应头时，须同时检查 `web-saas-console` 应用代码与 GitOps 中 Traefik `prod-console-static-hybrid` Fluxgate 分流/Header 中间件配置；2) 对 `/.well-known/*`、`/auth.md` 与私有后台路径（`/api/**`、`/panel/**`）严格隔离，严禁因开放公开元信息误伤控制台鉴权边界 |
+
+> [!IMPORTANT]
+> **三入口修改红线**：禁止在未确认域名归属链路前直接改动边缘配置；DNS-Only 域名（如 `xworktech.com`、`xconnect.svc.plus`）不会出现在 Cloudflare Dashboard 代理诊断主列表中（强制传 `?hostname=` 会自动回退根域），其验收必须以**源站/公网 `curl` 双通道矩阵 + `POST https://isitagentready.com/api/scan`** 为准。
+
+---
+
+### 9.6 `isitagentready.com` 协议对齐细节与实战避坑规范
+
+在对标 `isitagentready.com` 开放扫描器与 Cloudflare Agent Readiness 基准的实战联调中，以下四项协议与缓存细节为高频踩坑点，须固化为代码与配置的强制检查标准：
+
+1. **A2A Agent Card 双路径与 `supportedInterfaces` 必填字段**：
+   * 必须同时在源站提供兼容端点 `GET /.well-known/agent.json` 与规范端点 `GET /.well-known/agent-card.json`（均返回 `HTTP 200 application/json`）。
+   * 返回 JSON 体中必须包含非空的 **`supportedInterfaces`** 字段（同时保留 `name`、`version`、`description`、`capabilities`、`skills` 等核心元数据），避免扫描器在 A2A v0.3+ 接口发现校验中判定失败。
+2. **`/auth.md` 首行标题必须包含 `# Auth.md`**：
+   * `GET /auth.md` 返回的 Markdown 文档首行一级标题必须显式包含 **`# Auth.md`**（例如 `# Auth.md — Agent Authentication Guide`），否则会直接触发 `isitagentready.com` 的 **`check.authMd.headingMissing`** 失败项。
+   * 同时保持 `Content-Type: text/markdown; charset=utf-8`、清晰说明 OAuth 2.0 / Scoped API Token 与速率限制，并通过零凭据泄露扫描。
+3. **DNS-Only 域名由源站 `/robots.txt` 主动输出 `Content-Signal`**：
+   * 经过 Cloudflare 橙云代理且开启 AI Crawl Control 的域名可由边缘辅助注入策略，但 **DNS-Only 灰云域名**（直连 K3s 源站）完全绕过 Cloudflare 边缘代理。
+   * 因此，源站 `/robots.txt` 路由必须主动、稳定地输出标准 `Content-Signal` 指令：`Content-Signal: search=yes, ai-input=yes, ai-train=no`，并与 Markdown 协商响应头中的 `Content-Signal` 保持一致。
+4. **`next.config.mjs` 对 Markdown 协商请求豁免 `s-maxage=3600`**：
+   * 若 `next.config.mjs` 的 `headers()` 对公开页面统一注入了 `Cache-Control: public, max-age=..., s-maxage=3600`，且边缘 CDN/代理未严格按 `Accept` 分片缓存，会导致 `text/html` 与 `text/markdown` 在共享缓存槽位相互覆盖（**跨格式缓存污染**）。
+   * **修复规范**：在 `next.config.mjs` 中通过 `missing` / `has`（匹配请求头 `Accept` 包含 `text/markdown`）或独立协商路由策略，**对 Markdown 协商请求豁免 `s-maxage=3600`**，并确保 HTML 与 Markdown 响应均稳定携带 `Vary: Accept`。
+
+---
+
+### 9.7 线上基线实测与边缘排查要点（2026-12-18 实测记录）
 
 在 `2026-12-18` 的多端基线探针实测中，暴露出三类极具代表性的边缘层与部署同步偏差，后续交付与巡检须将其纳入强制回归门禁：
 
@@ -321,6 +355,58 @@ flowchart LR
 3. **双通道验收与 Cloudflare 诊断闭环**：
    * **本地/源站通道**：使用 `curl -sS -D - -H "Accept: text/markdown"` 与全套 `/.well-known/*` 探针分别比对 **Pod/源站直连** 与 **公网域名入口** 的 HTTP 状态码、`Content-Type`、`Vary: Accept`、`x-markdown-tokens` 与 `Link` 头。
    * **外部扫描通道**：调用 `POST https://isitagentready.com/api/scan` 核验公开端点与 Level 1–3 扫描状态，并结合 **Cloudflare Diagnostics**（缓存命中状态、AI Crawl Control 日志、WAF 拦截事件与 Edge Worker 响应头）交叉定位边缘剥离或限流问题，确认双通道一致达标后方可放行。
+
+---
+
+### 9.8 本轮 Agent Teams 四角色实战记录与待填入验收矩阵（WIP 占位）
+
+> [!NOTE]
+> **当前状态（WIP）**：四域名（`www.svc.plus`、`xworktech.com`、`xconnect.svc.plus`、`console.svc.plus`）的 Agent Readiness 协议对齐与边缘修复 PR 正在并行推进中。本节先固化四角色实战记录与标准验收矩阵占位，待全部修复 PR 合并、Release Tag 与 GitOps/OpenNext 发布完成后，由 `release-gatekeeper` 回填最终实测数据并定稿合并本白皮书。
+
+#### 9.8.1 四角色实战执行记录
+
+| Agent Teams 角色 | 本轮执行阶段与状态 | 核心产出与关键发现 |
+| :--- | :--- | :--- |
+| **1. `visibility-ads-auditor`** | 已完成基线审计（只读） | 完成四域名首轮探测、`isitagentready.com` 扫描与 Cloudflare Diagnostics 基线盘点；定位出 Pod 直连与公网 `nginx/1.22.1` 缓存剥离差异、`www.svc.plus` OpenNext Worker 同步滞后、`check.authMd.headingMissing`、A2A `supportedInterfaces` 缺失与 DNS-Only `Content-Signal` 缺失等根因。 |
+| **2. `web-product-architect`** | 已完成拓扑与协议规范对齐 | 厘清三入口生产边缘拓扑（`frontend-router` → OpenNext Worker / Nginx `try_files` → `@frontend_server` / Traefik `prod-console-static-hybrid` → `web-saas-console`），输出 `isitagentready.com` 对齐契约与 `next.config.mjs` `s-maxage=3600` 豁免方案。 |
+| **3. `frontend-seo-builder`** | **修复 PR 实施中（隔离 `worktree`）** | 正在独立 `worktree` 落地应用层与边缘修复 PR（含 `/.well-known/agent.json` + `agent-card.json`、`# Auth.md` 首行标题、源站 `/robots.txt` `Content-Signal`、`next.config.mjs` Markdown `s-maxage=3600` 豁免、Nginx `try_files`/缓存旁路与 OpenNext/GitOps 同步）。 |
+| **4. `release-gatekeeper`** | **待执行三重验收与人工审批放行** | 等待修复 PR 合并、Release Tag 构建及 Canary / Worker 发布就绪后，执行 4×12 探针矩阵、`isitagentready.com` 扫描与 Cloudflare Dashboard 重扫比对，回填下表并提交人工审批合入。 |
+
+#### 9.8.2 待填入：修复 PR 与发布版本索引（占位）
+
+| 目标平面 / 仓库 | 涉及域名 | 修复 PR（待回填） | Release Tag / 镜像 Digest / Worker 版本（待回填） | 同步状态 |
+| :--- | :--- | :--- | :--- | :--- |
+| 前端与边缘 Router（Portal / Worker） | `www.svc.plus`、`xworktech.com`、`xconnect.svc.plus` | `[WIP - 待回填 PR 链接]` | `[WIP - 待回填 Tag / Digest / OpenNext 版本]` | `进行中` |
+| 控制台前端（Console） | `console.svc.plus` | `[WIP - 待回填 PR 链接]` | `[WIP - 待回填 Tag / Digest]` | `进行中` |
+| GitOps / Ingress / Nginx 配置 | 四域边缘与 Flagger Canary | `[WIP - 待回填 PR 链接]` | `[WIP - 待回填 Canary 状态]` | `进行中` |
+
+#### 9.8.3 待填入：4×12 线上探针实测矩阵（占位）
+
+> 验收口径：4 个目标域名 × 12 项核心端点/协商探针，须同时验证 **HTTP 状态码**、**关键响应头**（`Content-Type`、`Vary: Accept`、`Link`、`x-markdown-tokens`、`Content-Signal`）与 **Payload 协议字段**。
+
+| # | 探针端点 / 请求方式 | `www.svc.plus` | `xworktech.com` | `xconnect.svc.plus` | `console.svc.plus` | 验收判据 |
+| :---: | :--- | :---: | :---: | :---: | :---: | :--- |
+| 1 | `GET /`（`Accept: text/html`） | `[待实测]` | `[待实测]` | `[待实测]` | `[待实测]` | `200 text/html` + 完整 RFC 8288 `Link` 头 + `Vary: Accept` |
+| 2 | `GET /`（`Accept: text/markdown`） | `[待实测]` | `[待实测]` | `[待实测]` | `[待实测]` | `200 text/markdown` + `x-markdown-tokens` + `Content-Signal` + 无 `s-maxage=3600` 污染 |
+| 3 | `GET /robots.txt` | `[待实测]` | `[待实测]` | `[待实测]` | `[待实测]` | `200 text/plain` + 有效 `Sitemap:` + `Content-Signal: search=yes, ai-input=yes, ai-train=no` |
+| 4 | `GET /sitemap.xml` | `[待实测]` | `[待实测]` | `[待实测]` | `[待实测]` | `200 application/xml` + `<loc>` 与当前 Host Canonical 对齐 |
+| 5 | `GET /auth.md` | `[待实测]` | `[待实测]` | `[待实测]` | `[待实测]` | `200 text/markdown` + 首行含 `# Auth.md` + 零凭据泄露 |
+| 6 | `GET /.well-known/api-catalog` | `[待实测]` | `[待实测]` | `[待实测]` | `[待实测]` | `200 application/linkset+json` + 合法 RFC 9727 结构 |
+| 7 | `GET /.well-known/oauth-authorization-server` | `[待实测]` | `[待实测]` | `[待实测]` | `[待实测]` | `200 application/json` + RFC 8414 元数据 |
+| 8 | `GET /.well-known/openid-configuration` | `[待实测]` | `[待实测]` | `[待实测]` | `[待实测]` | `200 application/json` + OIDC 1.0 元数据 |
+| 9 | `GET /.well-known/oauth-protected-resource` | `[待实测]` | `[待实测]` | `[待实测]` | `[待实测]` | `200 application/json` + RFC 9728 `resource` 自指对齐 |
+| 10 | `GET /.well-known/agent.json` & `agent-card.json` | `[待实测]` | `[待实测]` | `[待实测]` | `[待实测]` | 双路径均 `200 application/json` + 非空 `supportedInterfaces` |
+| 11 | `GET /.well-known/agent-skills/index.json` | `[待实测]` | `[待实测]` | `[待实测]` | `[待实测]` | `200 application/json` + RFC v0.2.0 `$schema` & `sha256` 校验 |
+| 12 | `GET /.well-known/mcp/server-card.json` | `[待实测]` | `[待实测]` | `[待实测]` | `[待实测]` | `200 application/json` + SEP-1649 `serverInfo` & `endpoint` |
+
+#### 9.8.4 待填入：`isitagentready.com` 外部扫描结果与 Cloudflare Dashboard Rescan 对比（占位）
+
+| 目标域名 | 接入模式 | `isitagentready.com` 扫描前 → 扫描后 | Level 1–3 关键修复项状态（待回填） | Cloudflare Dashboard Rescan 得分对比（仅代理域名适用） |
+| :--- | :--- | :---: | :--- | :--- |
+| **`www.svc.plus`** | Cloudflare 代理（OpenNext Worker） | `[待回填]` → `[待回填]` | `[待回填]` | `[待回填：修复前得分 → 修复后得分]` |
+| **`xworktech.com`** | DNS-Only（灰云直连源站） | `[待回填]` → `[待回填]` | `[待回填]` | `N/A（DNS-Only 灰云域名，由 isitagentready.com API + curl 双通道等效验收）` |
+| **`xconnect.svc.plus`** | DNS-Only（灰云直连源站） | `[待回填]` → `[待回填]` | `[待回填]` | `N/A（DNS-Only 灰云域名，由 isitagentready.com API + curl 双通道等效验收）` |
+| **`console.svc.plus`** | Cloudflare 代理 / Traefik Fluxgate 混合卸载 | `[待回填]` → `[待回填]` | `[待回填]` | `[待回填：修复前得分 → 修复后得分]` |
 
 ---
 
