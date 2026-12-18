@@ -54,5 +54,5 @@
 - 安装微软官方合集 **Microsoft Visual C++ Redistributable（x64 / arm64）** 即可解决绝大多数缺失 DLL 报错。
 - 命令行一键安装：
   ```bat
-  winget install Microsoft.VCRedit.2015+.x64
+  winget install Microsoft.VCRedist.2015+.x64
   ```
