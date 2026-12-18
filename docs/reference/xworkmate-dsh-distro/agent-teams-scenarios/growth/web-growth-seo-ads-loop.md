@@ -122,14 +122,15 @@ flowchart LR
 | `store-and-startup-homepage-spec` | 官网 30 秒审核就绪、同域 200 与合规验收 | **MIT** · `ai-workspace-lab` | https://github.com/ai-workspace-lab/xworkspace-core-skills （`skills/engineering-standards/store-and-startup-homepage-spec`）· 已入库 |
 | `gitops-canonical-resource-delivery` | GitOps 单源真相与 Flagger 金丝雀发布 | **MIT** · `ai-workspace-lab` | https://github.com/ai-workspace-lab/xworkspace-core-skills （`skills/engineering-standards/gitops-canonical-resource-delivery`）· 已入库 |
 | `network-dns-tls-edge-management` | 多域 DNS、TLS、边缘代理限流与爬虫放行 | **MIT** · `ai-workspace-lab` | https://github.com/ai-workspace-lab/xworkspace-core-skills （`skills/operations-management/network-dns-tls-edge-management`）· 已入库 |
-| `multi-domain-seo-geo-ai-bot-governance` | 多域 SEO/AEO/GEO、`robots`/`sitemap`/`llms.txt` 与 WAF 策略 | **自研（规划 MIT）** · `ai-workspace-lab` | **规划归档中**：将脱敏泛化后合入 https://github.com/ai-workspace-lab/xworkspace-core-skills |
-| `paid-ads-platform-onboarding` | Google / ChatGPT / X / Reddit Ads 落地页合规、UTM 与归因 | **自研（规划 MIT）** · `ai-workspace-lab` | **规划归档中**：将脱敏泛化后合入 https://github.com/ai-workspace-lab/xworkspace-core-skills |
+| `multi-domain-seo-geo-ai-bot-governance` | 多域 SEO/AEO/GEO、`robots`/`sitemap`/`llms.txt` 与 WAF 策略 | **MIT** · `ai-workspace-lab` | https://github.com/ai-workspace-lab/xworkspace-core-skills （`skills/growth-web-seo-ads/multi-domain-seo-geo-ai-bot-governance`）· 已入库 |
+| `paid-ads-platform-onboarding` | Google / ChatGPT / X / Reddit Ads 落地页合规、UTM 与归因 | **MIT** · `ai-workspace-lab` | https://github.com/ai-workspace-lab/xworkspace-core-skills （`skills/growth-web-seo-ads/paid-ads-platform-onboarding`）· 已入库 |
+| `web-agent-readiness` | 开放 Web Agent Readiness 4 层 21 项源站原生实施与双通道验收 | **MIT** · `ai-workspace-lab` | https://github.com/ai-workspace-lab/xworkspace-core-skills （`skills/growth-web-seo-ads/web-agent-readiness`）· 已入库 |
 
 ### 5.2 推荐可选 Skills（`required: false`）
 
 | Skill Name | 归类 | 许可证 & 版权归属 | 上游地址 / 当前状态 |
 | :--- | :--- | :--- | :--- |
-| `geo-seo-audit` | 10 步深度 GEO/SEO 顾问式审计与反浪费黑名单 | **自研（规划 MIT）** · `ai-workspace-lab` | **规划归档中**：同步归档至 https://github.com/ai-workspace-lab/xworkspace-core-skills |
+| `geo-seo-audit` | 10 步深度 GEO/SEO 顾问式审计与反浪费黑名单 | **MIT** · `ai-workspace-lab` | https://github.com/ai-workspace-lab/xworkspace-core-skills （`skills/growth-web-seo-ads/geo-seo-audit`）· 已入库 |
 | `chrome-devtools` / `a11y-debugging` / `debug-optimize-lcp` | 浏览器实测、无障碍审计与 LCP 优化 | **Apache-2.0** · `Chrome DevTools Team` | https://github.com/ChromeDevTools/chrome-devtools-mcp · 100% 开源免费 |
 | `vault-eso-tls-certificate-governance` | 证书自动化与 Secret 轮换治理 | **MIT** · `ai-workspace-lab` | https://github.com/ai-workspace-lab/xworkspace-core-skills （`skills/operations-management/vault-eso-tls-certificate-governance`）· 已入库 |
 | `check-ai-crawler-access` / `ai-visibility-scan` | Why Won't AI 爬虫可达性与 6 维可见度扫描 | **MIT** · `MVR Capital Holdings LLC` | https://github.com/mitchkj25/why-wont-ai · 可选（配套 Freemium MCP） |
@@ -161,7 +162,7 @@ flowchart LR
 | **3. 任务接入 (`taskIngestions`)** | `gsc-sitemap-index-alert` | Search Console 站点地图抓取异常或收录下跌告警（`triggerType: alert`） |
 | | `ads-policy-tracking-poll` | 广告平台落地页审核拒登或归因掉线巡检（`triggerType: poll`） |
 | | `manual-growth-campaign-brief` | 人工发起的官网产品重构、新域上线或营销活动 Brief（`triggerType: manual`） |
-| **4. Skills (`requiredSkills`)** | — | 见第五节（核心 6 项全开源/规划 MIT 归档 + 可选 6 项） |
+| **4. Skills (`requiredSkills`)** | — | 见第五节（核心 7 项全开源可用/已入库 + 可选 6 项） |
 | **5. MCP 服务 (`mcpServices`)** | `chrome-devtools-mcp` | 本地无密钥 Chrome DevTools MCP（`required: true`, `readOnly: false`） |
 | | `whywontai` | `https://mcp.whywontai.com/`（`required: false`, `readOnly: true`，可选 Freemium） |
 | | `adspirer-analytics` | `https://mcp.adspirer.com/analytics`（`required: false`, `readOnly: true`，可选 Freemium） |
@@ -223,3 +224,100 @@ flowchart LR
 * **爬虫与边缘实测**：`Googlebot`、`AdsBot-Google`、`OAI-AdsBot` 对核心落地页与 `/sitemap.xml`、`/robots.txt`、`/llms.txt` 返回 HTTP `200`，且边缘并发限流策略豁免静态站点地图与机器人清单路由。
 * **官网合规探针**：官网验收脚本全项通过，无跨站跳转、无死链外跳、隐私/条款/联系方式/删除入口齐备。
 * **灰度发布**：GitOps + Flagger Canary 状态晋级为 `Succeeded` 后完成线上复测闭环。
+
+---
+
+## 九、Web Agent Readiness 4 层 21 项策略与落地验收 Checklist
+
+配合核心必选技能 `web-agent-readiness`，官网与多域名 SaaS 矩阵应遵循 **「源站原生优先（零付费套餐锁定）、边缘增强可选、双通道可测」** 原则落地 **4 层 21 项** 开放协议基线。下表与清单覆盖全量 21 项检查点，供 `visibility-ads-auditor` 基线巡检、`frontend-seo-builder` 工程实施与 `release-gatekeeper` 上线放行直接对照验收。
+
+### 9.1 级别 1 · 快速优化（5 项 · 高 ROI 必补满）
+
+| 检查项 | 优先级 | 协议 / 端点 / 信号 | 工程实施要点 | 验收门禁 |
+| :--- | :--- | :--- | :--- | :--- |
+| `Markdown Negotiation` | `必补满` | 请求头 `Accept: text/markdown` | 源站 Next.js / OpenNext / Worker 中间件按 `Accept: text/markdown` 路由至内部渲染器（避开 `/api/**` 与 `/panel/**` 等私有前缀），返回干净 Markdown + `x-markdown-tokens` + `Vary: Accept`，零 Pro+ CDN 套餐门槛 | `curl -H "Accept: text/markdown"` 返回 `200 text/markdown; charset=utf-8`，含 `Vary: Accept`、`x-markdown-tokens` 与 `Content-Signal`；`Accept: text/html` 与 `/api/**` 不受污染 |
+| `robots.txt` | `必补满` | `GET /robots.txt`（RFC 9309） | 由源站稳定输出当前 Host 规则，声明 `Sitemap:` 与公开/私有路径边界 | 返回 `HTTP 200` 与 `text/plain; charset=utf-8`，`isitagentready.com` `robotsTxt` 为 `pass` |
+| `Sitemap` | `必补满` | `GET /sitemap.xml`（Sitemaps XML） | `<loc>` 严格对齐当前公开 Host Canonical Origin，含有效 `<lastmod>` 并配置合理缓存防限流 | 返回 `HTTP 200` 与 `application/xml`，`isitagentready.com` `sitemap` 为 `pass` |
+| `AI Crawler Rules` | `必补满` | `robots.txt` 显式 AI UA 规则 | 显式区分放行或拦截主流 AI 爬虫（`GPTBot`、`OAI-SearchBot`、`Google-Extended`、`ClaudeBot`、`CCBot` 等），并与 Cloudflare AI Crawl Control 策略同步 | `robots.txt` 规则清晰无歧义，广告/搜索关键爬虫未被误拦 |
+| `Content Signals` | `必补满` | `contentsignals.org`（`Content-Signal` 头与 `robots.txt` 指令） | 明确声明内容使用权限边界，如 `Content-Signal: ai-train=no, search=yes, ai-input=yes`（或 `search=yes,ai-train=no,use=reference`） | Markdown 响应头及 `robots.txt` 均可解析出有效 `Content-Signal` 指令 |
+
+- [ ] **1.1 Markdown Negotiation**：源站中间件 + 内部 Markdown 渲染端点返回 `200 text/markdown; charset=utf-8`、`x-markdown-tokens` 与 `Vary: Accept`，确认零 CDN 付费套餐依赖且私有/API 路径不触发协商。
+- [ ] **1.2 robots.txt**：`GET /robots.txt` 符合 RFC 9309，返回 `HTTP 200 text/plain` 且指向当前权威 `Sitemap`。
+- [ ] **1.3 Sitemap**：`GET /sitemap.xml` 返回 `HTTP 200 application/xml`，所有 `<loc>` 与当前 Host Canonical 对齐。
+- [ ] **1.4 AI Crawler Rules**：在 `robots.txt` 显式列出放行/拦截的 AI 爬虫规则，并与 Cloudflare AI Crawl Control 观测口径保持一致。
+- [ ] **1.5 Content Signals**：在 `robots.txt` 与 Markdown 响应头统一声明 `contentsignals.org` 授权信号（`ai-train` / `search` / `ai-input` 或 `use=reference`）。
+
+### 9.2 级别 2 · 技术基础（3 项 · 优先落地）
+
+| 检查项 | 优先级 | 协议 / 端点 / 信号 | 工程实施要点 | 验收门禁 |
+| :--- | :--- | :--- | :--- | :--- |
+| `API Catalog` | `优先落地` | `GET /.well-known/api-catalog`（RFC 9727） | 返回 `Content-Type: application/linkset+json; charset=utf-8`，以当前公开 Origin 为 `anchor` 列明 `service-desc`、`service-doc` 与 `status` 链接 | `HTTP 200` + `application/linkset+json` + 合法 JSON linkset 结构且含有效 CORS 头 |
+| `Link Headers` | `优先落地` | 公开 HTML 响应头 `Link`（RFC 8288） | 在首页与公开 HTML 响应头补全 `rel="api-catalog"`、`rel="service-doc"`、`rel="describedby"`、`rel="agent-card"` 等发现关系；注意防止 Nginx / CDN 静态缓存或 preload 重写剥离响应头 | `curl -sSI https://<host>/` 稳定返回多条 RFC 8288 `Link` 关系且 Origin 自指正确 |
+| `Auth.md` | `优先落地` | `GET /auth.md` | 返回公开 Agent 鉴权说明（`text/markdown`），引导 OAuth 2.0 + PKCE / Scoped API Token、速率限制、公开 Scope 与沙箱端点；严禁暴露私钥、Secret 或内部路由 | `HTTP 200 text/markdown; charset=utf-8`，包含鉴权指引与限流说明且通过零凭据泄露扫描 |
+
+- [ ] **2.1 API Catalog**：`GET /.well-known/api-catalog` 返回 RFC 9727 `application/linkset+json`，完整列出 `service-desc` / `service-doc` / `status`。
+- [ ] **2.2 Link Headers**：首页及公开 HTML 响应头完整保留 RFC 8288 `Link` 头（`api-catalog`、`service-doc`、`describedby`、`agent-card`），未被边缘缓存或 preload 重写剥离。
+- [ ] **2.3 Auth.md**：`GET /auth.md` 上线可用，清晰说明 OAuth / API Token 接入、速率限制与沙箱端点，无任何密钥或内部接口泄露。
+
+### 9.3 级别 3 · 高级集成（8 项 · 按 P1 / P2 分级）
+
+#### 9.3.1 P1（强烈推荐，5 项）
+
+| 检查项 | 优先级 | 协议 / 端点 / 信号 | 工程实施要点 | 验收门禁 |
+| :--- | :--- | :--- | :--- | :--- |
+| `OAuth Discovery` | `P1` | `/.well-known/oauth-authorization-server`（RFC 8414）& `/.well-known/openid-configuration`（OIDC 1.0） | 复用或反向代理统一身份中心元数据，声明 `issuer`、`authorization_endpoint`、`token_endpoint`、`jwks_uri` 与 PKCE `S256` | 两端点均返回 `HTTP 200 application/json`；`isitagentready.com` `oauthDiscovery` 为 `pass` |
+| `OAuth Protected Resource` | `P1` | `/.well-known/oauth-protected-resource`（RFC 9728） | 声明 `resource`（当前公开 Origin）、`authorization_servers`、`scopes_supported` 与 `resource_documentation` | 返回 `HTTP 200 application/json`；`isitagentready.com` `oauthProtectedResource` 为 `pass` |
+| `A2A Agent Card` | `P1` | `/.well-known/agent-card.json`（保留 `/.well-known/agent.json` 兼容别名） | 包含 `name`、`version`、`description`、`supportedInterfaces`、`capabilities` 与 `skills`，适配 A2A Agent Mesh | 返回 `HTTP 200 application/json` 含非空 `supportedInterfaces`；`a2aAgentCard` 为 `pass` |
+| `Skills Index` | `P1` | `/.well-known/agent-skills/index.json`（RFC v0.2.0） | `$schema` 设为 `https://schemas.agentskills.io/discovery/0.2.0/schema.json`，每项声明 `type`（`"skill-md"` 或 `"archive"`）与实时计算的 `digest: "sha256:{hex}"`，映射开源技能目录 | 返回 `HTTP 200 application/json`，URL 可达且 SHA-256 校验一致；`agentSkills` 为 `pass` |
+| `MCP Server Card` | `P1` | `/.well-known/mcp/server-card.json`（SEP-1649） | 声明 `serverInfo`、Streamable HTTP `endpoint` 与 `capabilities`；未开放实时 MCP 传输时不得虚构死链 | 返回 `HTTP 200 application/json` 且与真实 MCP 能力对齐；`mcpServerCard` 为 `pass` |
+
+- [ ] **3.1 OAuth Discovery (`P1`)**：`/.well-known/oauth-authorization-server` 与 `/.well-known/openid-configuration` 返回完整 RFC 8414 / OIDC 1.0 元数据，复用或代理统一身份中心。
+- [ ] **3.2 OAuth Protected Resource (`P1`)**：`/.well-known/oauth-protected-resource` 正确声明 `resource`、`authorization_servers` 与 `scopes_supported`。
+- [ ] **3.3 A2A Agent Card (`P1`)**：规范端点 `/.well-known/agent-card.json`（含 `supportedInterfaces`）与兼容别名 `/.well-known/agent.json` 均返回 `200 JSON`，适配 A2A Agent Mesh。
+- [ ] **3.4 Skills Index (`P1`)**：`/.well-known/agent-skills/index.json` 严格符合 RFC v0.2.0（`$schema`、`type`、`digest: "sha256:{hex}"`），精准映射开源技能目录。
+- [ ] **3.5 MCP Server Card (`P1`)**：`/.well-known/mcp/server-card.json` 符合 SEP-1649，声明 `serverInfo`、Streamable HTTP `endpoint` 与真实 `capabilities`。
+
+#### 9.3.2 P2（按需评估，3 项）
+
+| 检查项 | 优先级 | 协议 / 端点 / 信号 | 工程实施要点 | 验收门禁 |
+| :--- | :--- | :--- | :--- | :--- |
+| `WebMCP` | `P2` | 浏览器 `navigator.modelContext.registerTool()` + `AbortController` | 适合节点诊断、延迟测速或定价计算器等交互工具页；纯静态营销页非刚需 | 目标交互页加载后完成工具注册并绑定 `AbortController` 卸载清理；`webMcp` 为 `pass` |
+| `Web Bot Auth` | `P2` | `/.well-known/http-message-signatures-directory`（RFC 9421） | 发布合规公钥 JWKS；自研/出站采集 Bot 携带 `Signature-Agent` 与 `Signature-Input` 签名头 | 目录端点返回有效 JWKS（≥1 个公钥），出站请求签名可被验证；`webBotAuth` 为 `pass` |
+| `DNS-AID` | `P2` | `_agents` 命名空间 `SVCB` / `HTTPS` 记录 + `keyNNNNN` + **DNSSEC** | 在 `_index._agents.<domain>` / `_a2a._agents.<domain>` 发布 ServiceMode 记录（含 `alpn`、`port`、实验参数 `keyNNNNN`）并确保区域启用 DNSSEC，实现零跳服务发现 | DoH 查询返回 ServiceMode 记录且 AD (DNSSEC) 校验通过；`dnsAid` 为 `pass` |
+
+- [ ] **3.6 WebMCP (`P2`)**：评估在节点诊断/定价计算器等交互工具页接入 `navigator.modelContext.registerTool()` + `AbortController`（静态营销页按需跳过）。
+- [ ] **3.7 Web Bot Auth (`P2`)**：在 `/.well-known/http-message-signatures-directory` 发布 JWKS，并为出站 Agent/Bot 请求补充 RFC 9421 `Signature-Agent` / `Signature-Input`。
+- [ ] **3.8 DNS-AID (`P2`)**：在权威 DNS `_agents` 命名空间发布 `SVCB`/`HTTPS` ServiceMode 记录（含 `keyNNNNN`）并开启 **DNSSEC**。
+
+### 9.4 可选 · 商务（5 项 · 不扣主评分，按商业化节奏评估）
+
+> [!NOTE]
+> 本层级 5 项不计入基础 Agent Readiness 扣分项；在当前 Stripe 订阅制阶段可短期跳过，待后续开放 API 按量计费或支持 Agent 自助采购套餐时，**优先评估 `x402 Protocol` + `ACP`**。
+
+| 检查项 | 优先级 | 协议 / 场景定位 | 商业化切入建议 |
+| :--- | :--- | :--- | :--- |
+| `ACP` | `Optional` | Agentic Commerce Protocol（面向 Agent 的目录与结账会话） | 开放 Agent 自助下单订阅或套餐升级时优先与 `x402` 联合评估 |
+| `AP2 Protocol` | `Optional` | Agent Payments Protocol（基于 Mandate 的委托支付） | 需要企业级 Agent 授权代扣与额度审计时引入 |
+| `MPP` | `Optional` | Machine Payments Protocol（机器微支付协商） | 存在高频小额机器调用结算需求时按需接入 |
+| `UCP` | `Optional` | Universal Commerce Protocol（跨渠道商品与履约发现） | 扩展多渠道分销/聚合目录时评估 |
+| `x402 Protocol` | `Optional` | HTTP `402 Payment Required` + `PAYMENT-REQUIRED` / `x402` 结算头 | 开放按次调用 API（如代理检测/GEO 扫描接口）按量计费时**优先评估落地** |
+
+- [ ] **4.1 ACP (`Optional`)**：评估 Agentic 结账会话（Stripe 订阅期跳过，开放 Agent 自助购套餐时与 `x402` 优先评估）。
+- [ ] **4.2 AP2 Protocol (`Optional`)**：评估委托支付 Mandate 机制（商业化二期按需引入）。
+- [ ] **4.3 MPP (`Optional`)**：评估机器微支付协商（按需引入）。
+- [ ] **4.4 UCP (`Optional`)**：评估跨渠道统一商务发现（按需引入）。
+- [ ] **4.5 x402 Protocol (`Optional`)**：评估基于 HTTP `402` 的按量 API 计费（开放按次计费 API 时与 `ACP` 优先落地）。
+
+### 9.5 线上基线实测与边缘排查要点（2026-12-18 实测记录）
+
+在 `2026-12-18` 的多端基线探针实测中，暴露出三类极具代表性的边缘层与部署同步偏差，后续交付与巡检须将其纳入强制回归门禁：
+
+1. **源站 Pod 直连 vs 公网 `nginx/1.22.1` 根路径缓存剥离问题**：
+   * **实测现象**：直连 `prod-k3s-v6` 应用 Pod 时，源站中间件对 `Accept: text/markdown` 响应与 RFC 8288 `Link` 发现头均表现正常；但经由公网入口 `nginx/1.22.1` 访问 `/` 时，根路径静态/代理缓存命中后**剥离了 `Accept: text/markdown` 内容协商分支与 `Link` 响应头**，导致外部扫描器与 Agent 收到的仍是缓存后的纯 HTML 且缺失发现头。
+   * **排查与修复要点**：必须在边缘 Nginx / CDN 显式将 `Accept` 纳入 Cache Key（或对 `Accept: text/markdown` 与带动态 `Link` 头的 HTML 路由配置 `proxy_cache_bypass` / `Vary: Accept` 透传），并禁止任何 rewrite / preload 优化逻辑覆盖或截断 `Link` 头。
+2. **`www.svc.plus` OpenNext Worker 部署同步缺口（`frontend-ssr-public-prod`）**：
+   * **实测现象**：部分路由与头部策略已在应用代码层更新，但 `www.svc.plus` 对应的 OpenNext Worker（`frontend-ssr-public-prod`）尚未同步最新构建产物，造成源站 K3s 与 Cloudflare Worker 边缘对外表现不一致。
+   * **排查与修复要点**：多入口架构发布后，必须同时核验 K3s 源站与 `frontend-ssr-public-prod` Worker 的部署版本/SHA，确保 `/.well-known/*`、`/auth.md` 与 `Accept: text/markdown` 在所有边缘节点一致生效。
+3. **双通道验收与 Cloudflare 诊断闭环**：
+   * **本地/源站通道**：使用 `curl -sS -D - -H "Accept: text/markdown"` 与全套 `/.well-known/*` 探针分别比对 **Pod/源站直连** 与 **公网域名入口** 的 HTTP 状态码、`Content-Type`、`Vary: Accept`、`x-markdown-tokens` 与 `Link` 头。
+   * **外部扫描通道**：调用 `POST https://isitagentready.com/api/scan` 核验公开端点与 Level 1–3 扫描状态，并结合 **Cloudflare Diagnostics**（缓存命中状态、AI Crawl Control 日志、WAF 拦截事件与 Edge Worker 响应头）交叉定位边缘剥离或限流问题，确认双通道一致达标后方可放行。
