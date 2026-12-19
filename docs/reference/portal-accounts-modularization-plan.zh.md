@@ -1,5 +1,5 @@
 ---
-title: Portal 与 Accounts 渐进模块化架构白皮书
+title: 云中立 SaaS 平台架构与演进白皮书
 description: 借鉴 AWS SaaS Lens，用共享控制面、可组合的产品模块和分级租户隔离支撑 XConnect、XConnect-Zero 与 XWorkMate，说明开通、计量、迁移和扩展的决策依据。
 slug: portal-accounts-modularization-plan
 lang: zh
@@ -10,7 +10,7 @@ category: reference
 tags: [portal, accounts, billing, content-service, distribution, xconnect, xconnect-zero, xworkmate, ai-workspace, fluxgate, opentelemetry]
 ---
 
-# Portal 与 Accounts 渐进模块化架构白皮书
+# 云中立 SaaS 平台架构与演进白皮书
 
 **2026-12-19 · 目标架构与演进计划。**
 
