@@ -476,6 +476,8 @@ SIT 先用一条只读请求串起 Traefik、Portal 和 Accounts，再覆盖 Pag
 
 ### 每次扩展前的架构决策
 
+个人开发者可直接使用[云中立架构评审指南](cloud-neutral-well-architected-review.zh.md)的单页模板。先选一条用户路径，记录现金与维护工时上限，再用代码、数据和部署迁移演练核对选择权。
+
 把 [AWS Well-Architected 六大支柱](https://docs.aws.amazon.com/wellarchitected/latest/framework/definitions.html)转成小团队能持续核对的问题。以同一业务量和时间窗口比较变更前后的结果，记录基线、预期收益、负责人和回退条件。
 
 | 维度 | 需要做出的判断 | 可复查的证据 |
