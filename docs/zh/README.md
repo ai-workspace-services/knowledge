@@ -40,7 +40,7 @@ description: docs.svc.plus 的中文入口，按入门、基础、集成、参�
 
 - [marketing-email-service 混合调度架构白皮书](marketing-email-hybrid-dispatch-whitepaper.md) · Cloudflare Workers 主执行 + VPS/K3s Go 独立兜底（基于 Fluxgate `hybrid_proxy`）
 - [Portal 与 Accounts 渐进模块化架构白皮书](../reference/portal-accounts-modularization-plan.zh.md) · Rust / Next.js / Go / PostgreSQL、产品 Profile 与 SaaS 混合部署
-- [云中立架构评审指南 · 个人开发者版](../reference/cloud-neutral-well-architected-review.zh.md) · 七个维度、四类场景、风险矩阵与单页模板
+- [云中立架构评审指南 · 个人开发者版](../reference/cloud-neutral-well-architected-review.zh.md) · prod-k3s-v6 单机原型、七维评审与单页模板 · [2026 实践案例集](../reference/cloud-neutral-well-architected-review-cases-2026.zh.md)
 - [Console Frontend Router 与 Edge Gateway 目标架构及实施计划](frontend-edge-routing-target-architecture.md)
 - [UAT Serverless 运行时拓扑、路由契约与全链路验证指南](serverless-uat-runtime-topology-and-verification.md)
 
