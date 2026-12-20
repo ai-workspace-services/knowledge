@@ -25,6 +25,8 @@ tags:
 
 ---
 
+> **入口迁移提示**：第 9.5～9.8 节保留原拓扑与历史实测。Phase 1 已授权，尚待发布与验收证据。当前按第 9.9 节区分站点职责。
+
 ## 一、背景与场景泛化定位
 
 在多域名矩阵 SaaS 与开源产品体系的官网演进实战中，团队往往需要同时跨越四个通常割裂的工程域：
@@ -222,7 +224,7 @@ flowchart LR
 ### Phase C：多域上线与合规回归门禁
 
 * **爬虫与边缘实测**：`Googlebot`、`AdsBot-Google`、`OAI-AdsBot` 对核心落地页与 `/sitemap.xml`、`/robots.txt`、`/llms.txt` 返回 HTTP `200`，且边缘并发限流策略豁免静态站点地图与机器人清单路由。
-* **官网合规探针**：官网验收脚本全项通过，无跨站跳转、无死链外跳、隐私/条款/联系方式/删除入口齐备。
+* **官网合规探针**：官网验收脚本全项通过，仅允许经核准的跨站跳转、无死链外跳、隐私/条款/联系方式/删除入口齐备。
 * **灰度发布**：GitOps + Flagger Canary 状态晋级为 `Succeeded` 后完成线上复测闭环。
 
 ---
@@ -366,10 +368,10 @@ flowchart LR
 
 ---
 
-### 9.8 本轮 Agent Teams 四角色实战记录与四重验收矩阵（2026-12-18 实测定稿）
+### 9.8 历史案例 ·  Agent Teams 四角色实战记录与四重验收矩阵（2026-12-18 实测定稿）
 
 > [!NOTE]
-> **最终交付状态**：四域名（`www.svc.plus`、`xworktech.com`、`xconnect.svc.plus`、`console.svc.plus`）已于 `2026-12-18` 完成全部应用修复（Portal PR `#631`–`#634`）、Release `prod-release-agent-readiness-2026.12.18-r4` 不可变构建、OpenNext Worker（`frontend-ssr-public-prod`）重编部署与 GitOps（`#1201`、`#1202`）Flagger Canary 晋级。门禁 1（4×13 实时 HTTP 矩阵）、门禁 2（`isitagentready.com` 4 域全量 `12/12 Agent-Native`）与门禁 4（VPS `prod-k3s-v6` 全流量兜底直连）**100% 通过**；门禁 3（Cloudflare Dashboard GUI 重扫）已获取 `-r3` 实测基线（L1 `5/5`、L2 `2/3`、L3 `6/8`），`-r4` 修复 `authMd` 后已通过 `isitagentready.com` 同源引擎复测全部 `pass`，仅最后一次 GUI 面板复点因宿主机 macOS 锁屏（`screen_locked`）未完成桌面点击。
+> **历史交付状态（仅适用于原版本）**：四域名（`www.svc.plus`、`xworktech.com`、`xconnect.svc.plus`、`console.svc.plus`）已于 `2026-12-18` 完成全部应用修复（Portal PR `#631`–`#634`）、Release `prod-release-agent-readiness-2026.12.18-r4` 不可变构建、OpenNext Worker（`frontend-ssr-public-prod`）重编部署与 GitOps（`#1201`、`#1202`）Flagger Canary 晋级。门禁 1（4×13 实时 HTTP 矩阵）、门禁 2（`isitagentready.com` 4 域全量 `12/12 Agent-Native`）与门禁 4（VPS `prod-k3s-v6` 全流量兜底直连）**100% 通过**；门禁 3（Cloudflare Dashboard GUI 重扫）已获取 `-r3` 实测基线（L1 `5/5`、L2 `2/3`、L3 `6/8`），`-r4` 修复 `authMd` 后已通过 `isitagentready.com` 同源引擎复测全部 `pass`，仅最后一次 GUI 面板复点因宿主机 macOS 锁屏（`screen_locked`）未完成桌面点击。
 
 #### 9.8.1 四角色实战执行记录
 
@@ -427,6 +429,21 @@ flowchart LR
 | **`xworktech.com`** | `traefik-routes.yaml` + `brand-console-tls`（`server: nginx/1.22.1`） | ✅ `200` + `Link` | ✅ `200 text/markdown` + `Vary: Accept` | ✅ `200`（`has_reg=True`） | ✅ `7/7` 全 `200` |
 | **`xconnect.svc.plus`** | `xconnect-product-route.yaml` + `console-tls`（`server: nginx/1.22.1`） | ✅ `200` + `Link` | ✅ `200 text/markdown` + `Vary: Accept` | ✅ `200`（`has_reg=True`） | ✅ `7/7` 全 `200` |
 | **`console.svc.plus`** | `prod-platform-routes` + `console-tls`（HTML `/` 经 FluxGate CF Pages + `Link` 头；Markdown 与发现端点直达 Pod） | ✅ `200` + `Link` | ✅ `200 text/markdown` + `Vary: Accept` | ✅ `200`（`has_reg=True`） | ✅ `7/7` 全 `200` |
+
+---
+
+### 9.9 增长场景实践 · 旧链接到产品订阅
+
+以一条带来源标记的旧官网推广链接为例。用户访问 www 首页后，应经 307 到品牌站，选择 XConnect 后进入独立产品站，点击订阅时再进入 Console。若点击的是旧博客深链，Phase 1 应继续打开文章。把两种点击都送到首页会掩盖内容丢失，还会让首页访问量虚增。
+
+| 角色 | 本阶段应交付的证据 |
+| --- | --- |
+| `visibility-ads-auditor` | 按来源、语言和设备对照迁移前后的落地成功率、产品点击率、登录回跳成功率与订阅转化率。以去重访问为分母计算落地成功率，307 不计为新增访问或转化 |
+| `web-product-architect` | 按[四域入口架构](../../../../01-console/architecture/public-entrypoints.md)区分品牌与产品搜索意图。两站保留独立 canonical，以 12/12 Agent-Native 为回归目标。Console 关注登录保护与公开发现，www 关注旧链接兼容 |
+| `frontend-seo-builder` | 核对广告最终网址、导航和页脚。新投放直达对应内容，旧链接仅透传允许的营销字段。验证 Console 首页 307 到 `/panel` 及登录后安全回跳，避免把登录页计作转化 |
+| `release-gatekeeper` | 按[迁移清单](../../../../01-console/plans/public-entrypoint-migration.md)逐域比对公网与 prod-k3s-v6，分别留存首跳、最终响应、发现端点和 Flagger 结果。缺项保持待验收 |
+
+若旧链接点击稳定而登录回跳成功率下降，先按入口核对跳转链、来源字段和会话恢复，再判断投放效果。只使用脱敏汇总数据。永久迁移、DNS 下线与新增投放均不在本次授权内。
 
 ---
 
