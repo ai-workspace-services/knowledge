@@ -4,7 +4,7 @@ description: 借鉴 AWS SaaS Lens，用共享控制面、可组合的产品模�
 slug: portal-accounts-modularization-plan
 lang: zh
 date: 2026-12-04
-updated: 2026-12-19
+updated: 2026-12-20
 status: review-draft
 category: reference
 tags: [portal, accounts, billing, content-service, distribution, xconnect, xconnect-zero, xworkmate, ai-workspace, fluxgate, opentelemetry]
@@ -12,9 +12,11 @@ tags: [portal, accounts, billing, content-service, distribution, xconnect, xconn
 
 # 云中立 SaaS 平台架构与演进白皮书
 
-**2026-12-19 · 目标架构与演进计划。**
+**2026-12-20 · 目标架构与演进计划。**
 
 目标是让个人或小团队用一套控制服务运营多个产品站和多端 App。架构围绕 **共享 SaaS 内核 + 产品模块 + 基础设施适配器 + 产品 Profile** 演进。先用 XConnect 验证订阅和交付，再用 XConnect-Zero 验证网络授权，最后用 XWorkMate / AI Workspace 验证不同产品如何协作完成任务。
+
+[Shipyard 社区版](#shipyard-社区版) 将这套架构整理为可复用的多租户建站模板。
 
 **核心决策**是让多个产品复用一套租户与权益规则，各自掌握业务数据和执行过程。新增产品先接入[四类共享契约](#内核只固定四类契约)，按需选择[隔离模式](#共享优先按能力选择隔离强度)。首期沿用现有进程和仓库，由产品接入的实际成本决定下一次拆分。
 
@@ -170,6 +172,51 @@ flowchart TB
 
 ## 目标架构
 
+### Shipyard 组件与技术栈对照
+
+左侧为社区组件树，右侧为同一层级的技术能力。Blueprint 选择产品，Deck 组合页面，Keel 提供共享业务能力，Rigging 连接外部服务，Voyage 选择部署方式。
+
+```text
+Shipyard                   Cloud-Neutral SaaS Starter Kit
+├── Blueprint              Product Profiles
+│   ├── XConnect           XConnect
+│   ├── XConnect Zero      XConnect Zero
+│   ├── XWorkmate          XWorkmate / AI Workspace
+│   └── Your Product       自定义产品
+│
+├── Deck                   Portal · Next.js / TypeScript
+│   ├── 产品站             官网、落地页、SEO
+│   ├── 用户中心           注册、登录、账户与订阅
+│   ├── 协作空间           团队与工作空间
+│   └── 站点管理           管理后台、主题与导航
+│
+├── Keel                   Shared SaaS Core · Go
+│   ├── Crew               Accounts · 身份、租户、权限
+│   ├── Ledger             Billing · 订单、支付、订阅
+│   ├── Passbook           Entitlements · 权益与用量
+│   ├── Logbook            Content · 内容与文档
+│   ├── Cargo              Distribution · 下载与版本分发
+│   └── Beacon             Growth · 推广、归因、转化
+│
+├── Rigging                Infrastructure Adapters
+│   ├── Fluxgate           Fluxgate · Rust 混合网关
+│   ├── Breakwater         DNS / TLS / CDN / WAF
+│   ├── Hold               PostgreSQL / Cache / Queue
+│   ├── Signal             OAuth / OIDC
+│   ├── Remit              Payment · 支付渠道
+│   └── Lookout            OpenTelemetry / Grafana
+│
+└── Voyage                 Deployment Profiles
+    ├── Workshop           Local Development
+    ├── Dock               Single VPS / Docker Compose
+    ├── Fleet              K3s / Kubernetes
+    └── Horizon            Hybrid Cloud / Edge
+```
+
+以订阅为例，Deck 展示套餐，Ledger 创建订单，Remit 对接支付渠道。Ledger 确认收款后，Passbook 更新权益，Beacon 记录付费转化。各组件的职责与部署验收见 [Shipyard 社区版](#shipyard-社区版)。
+
+### 产品入口与服务调用关系
+
 从用户视角看，AI Workspace 把分散的能力组织成一次可完成的任务。从部署视角看，各产品通过共享契约协作。Open Platform 的方案说明如何组合图中的组件，实际请求直接到达选定的服务。XConnect 的登录、订阅与连接无需经过工作区或模型网关。
 
 ```mermaid
@@ -226,6 +273,100 @@ PostgreSQL、受限范围内的 SQLite、缓存、队列、OAuth/OIDC 和 OpenTe
 | **VPS + 云边缘混合** | 公开无状态流量可按路径经 VPS Fluxgate 导向 Pages 或按需 SSR Worker。账户、订阅、支付和业务 API 继续走自托管，公开请求由全功能 Portal 提供本地回退。 | 页面与资源同版、两级回退和写入路径分别验收，云端部分可独立停用。 |
 
 这三种部署形态共用产品 Profile 和应用契约。环境配置选择入口、服务地址、凭据引用和运行组件。日常交付先证明镜像和 API 兼容，再看 Flux、Flagger 和核心流量指标，最后验证登录、订阅或下载等用户路径。数据迁移另有兼容窗口、备份恢复和单写者验证。[Web SaaS K3s 验收参考](kubernetes-uat-gitops-web-saas-k3s-v5-acceptance.zh.md) · [XConnect 版本分发](client-distribution/README.md)
+
+## Shipyard 社区版
+
+项目与开源组织统一使用 **Shipyard**。社区版 **Shipyard Community Edition**（简称 **Shipyard CE**，中文名 **船坞社区版**）是面向独立开发者的云中立、多租户 SaaS 建站模板。开发者用同一套账户、团队和计费服务，为每款产品配置独立站点、客户端入口与交付流程。
+
+### 社区组件代号
+
+代号用于社区文档、架构图与讨论。首次提及时采用“代号（能力名）”。代码、API、审计日志、部署和告警引用稳定的技术标识。下表描述逻辑边界，多个模块可由同一进程提供。
+
+| 社区代号 | 能力名 | 职责 |
+| --- | --- | --- |
+| **Blueprint** | Product Profiles | 声明每款产品的页面、主题、客户端与能力依赖。 |
+| **Deck** | Portal · Next.js / TypeScript | 组合产品站、注册入口、用户中心、团队后台与同源 BFF。 |
+| **Keel** | Shared SaaS Core · Go | 约定下列六个模块共享的主体、资源、权益和事件契约。 |
+| **Crew** | Accounts | 管理账户、身份绑定、租户、团队成员与权限。 |
+| **Ledger** | Billing | 管理套餐价格、订单、订阅、收款、退款与对账。 |
+| **Passbook** | Entitlements | 按主体和产品记录可用权益、额度、用量和生效版本。 |
+| **Logbook** | Content | 从 Knowledge 读取、索引和呈现产品文档与教程。 |
+| **Cargo** | Distribution | 管理客户端版本、渠道、安装包与校验信息。 |
+| **Beacon** | Growth | 关联推广来源、注册、首次激活、付费转化和推荐。 |
+| **Rigging** | Infrastructure Adapters | 将应用所需的接口绑定到特定环境的提供方。 |
+| **Voyage** | Deployment Profiles | 指定组件的运行位置、依赖和恢复方式。 |
+
+以一次团队购买为例，Deck 让用户选定团队，Crew 验证购买权限，Ledger 确认收款，Passbook 更新该团队的产品额度。产品服务据此开通资源。Beacon 异步统计转化。用户随后通过 Logbook 查阅指南，通过 Cargo 获取客户端。
+
+### Rigging 适配器与 Voyage 部署预设
+
+| Rigging 代号 | 适配范围 |
+| --- | --- |
+| **Fluxgate** | Rust 网关，在 VPS 选择公开上游并处理失败回退。 |
+| **Breakwater** | DNS、TLS、CDN 与 WAF 的声明、交付和对账。 |
+| **Hold** | PostgreSQL、缓存和队列的适配器集合，各自保留事务、失效与投递语义。 |
+| **Signal** | OAuth 与 OIDC 外部身份提供方接入，由 Crew 决定内部账户绑定。 |
+| **Remit** | 支付渠道接入，向 Ledger 提交核验后的渠道事件。 |
+| **Lookout** | OpenTelemetry 遥测、指标、追踪与 Grafana 仪表盘。 |
+
+| Voyage 代号 | 部署预设 | 首要验收 |
+| --- | --- | --- |
+| **Workshop** | 本地开发 | 测试身份与模拟支付跑通注册到开通。 |
+| **Dock** | 单 VPS / Docker Compose | 在一台空白主机上部署并还原业务数据。 |
+| **Fleet** | K3s / Kubernetes | 通过 GitOps 完成渐进发布与回退。 |
+| **Horizon** | 混合云 / Edge | 在 Dock 或 Fleet 上加公开分流，分别验证上游与网关故障。 |
+
+例如，XConnect 在本地采用 Workshop，迁到 K3s 时选择 Fleet，启用边缘分流时叠加 Horizon。三种环境共用同一份 XConnect Blueprint。[XConnect 配置示例](#xconnect-profile-示例)仍用 `ProductProfile`、`ProductDeployment` 和 `accounts` 等技术标识。
+
+## 可复用的多租户 SaaS 建站模板
+
+模板的第一位使用者是准备上线第二款产品的独立开发者。以 XConnect 为样板，把一个产品从推广、注册、激活、订阅、收款到续费所需的配置、页面和验收用例一起交付。下面是设计提案。域名迁移状态以[四域入口计划](../01-console/plans/public-entrypoint-migration.md)为准。
+
+### 四种设计分别解决什么问题
+
+| 参考 | 机制及取舍 | 在本平台如何采用 |
+| --- | --- | --- |
+| [Nextacular](https://github.com/nextacular/nextacular) | 将登录、工作区、团队、计费和自定义域名放进同一套起步工程。复制工程能快速启动，长期维护多个副本会放大升级成本。 | 复用完整用户旅程。新产品提交 Profile、业务实现及测试样例，引用同一版本的共享模块。将模板升级变成一次兼容性检查。 |
+| [Payload 插件](https://payloadcms.com/docs/plugins/overview) | 插件接收配置并返回扩展后的配置。组合成本低，但多个插件修改同一字段时结果受顺序影响。 | Portal 在构建阶段合并页面、导航、BFF 和资源。按依赖排序，发现循环依赖、同域路径冲突或缺少接口即阻止构建，输出可比较的清单。 |
+| [Medusa 模块](https://docs.medusajs.com/learn/fundamentals/modules)与[工作流](https://docs.medusajs.com/learn/fundamentals/workflows) | 模块拥有业务数据，工作流协调跨模块步骤和补偿。外部扣款完成后，数据库回滚无法撤回交易。 | 将收款确认、生成权益、产品开通分别持久化。补偿以失败步骤为单位，支付退款走独立且可审计的业务流程。 |
+| [WordPress Hooks](https://developer.wordpress.org/plugins/hooks/) | Filter 返回加工后的值，Action 响应事件。开放扩展点越多，兼容和排查调用顺序的成本越高。 | 允许纯函数调整导航和展示字段。邮件、推广统计订阅提交后的版本化事件。授权、定价、入账只通过所属服务的显式接口变更。 |
+
+首期只开放仓库内注册。每个扩展声明稳定 ID、接口版本、依赖、读写范围、负责人和禁用方式。构建时锁定版本，升级时用旧 Profile 重跑合同测试。只有第三方代码需要隔离或确有独立升级需求时才增加进程边界。
+
+### 新产品交付包
+
+| 输入 | 维护方 | 交付与检查 |
+| --- | --- | --- |
+| 产品 Profile | Portal 与产品团队 | 声明页面、导航、语言、客户端、激活动作、能力 ID 和套餐目录引用。生成访客、个人、团队三套可达页面及 API 清单。 |
+| 租户与角色样例 | Accounts | 同一用户属于个人空间和两个组织。分别验证邀请、切换、账单管理员、普通成员、撤销及最后一名所有者转移。 |
+| 商业目录 | 当前计费写入方，目标 Billing | 一个试用方案、一款付费套餐和测试渠道。绑定价格版本、币种、周期、权益单位、续费及退款规则。订单保存成交快照。 |
+| 域名与部署绑定 | GitOps 与入口运维 | 指定公开站、控制台、证书引用、回跳白名单、上游和回退。隔离环境使用测试商户和独立域名。 |
+| 推广与验收素材 | 运营与产品团队 | 每个渠道一条带活动标识的链接、一份落地页文案、一次测试订单、一次退款和预期事件序列。 |
+
+产品域名选择体验，租户决定资源归属。客户自定义域名须验证控制权并保证唯一绑定，证书就绪后才启用。解除绑定时先撤路由、清缓存和回跳许可，再允许重新验证。未知 Host 拒绝服务。登录后 Accounts 重新核验成员关系。旧的网络团队 ID 需先核对归属再映射到租户。
+
+### 从推广到收款的示范旅程
+
+1. **发现**。公众号、小红书和 X 使用不同活动标识指向同一产品页。按[增长场景](xworkmate-dsh-distro/agent-teams-scenarios/growth/web-growth-seo-ads-loop.md)记录来源和素材。Fluxgate 只处理允许分流的匿名读取，公开缓存只放通用页面，个性化归因动作走私有接口。
+2. **注册**。按四域目标，产品站把注册交给 Console。通过短期、一次性的随机引用恢复产品、活动与允许的返回路径。服务端兑换并绑定注册结果。过期或缺失时继续注册，来源记为未知。邀请加入团队与广告归因分别保存。
+3. **选择范围**。Accounts 返回可用个人与团队空间。Portal 显示付款主体和受益空间。切换空间时重新取价和授权，旧订单继续属于创建时的主体。个人购买可直接进入结算。
+4. **激活与订阅**。试用用户可先使用再升级，付费前置产品在开通后记录激活。XConnect 取首次成功连接，Zero 取首台设备按策略接入，XWorkmate 取首次任务成功完成。下载点击只计下载意图。
+5. **收款与开通**。服务端按租户、产品和价格版本建立订单，重试沿用结算请求 ID。渠道通知验签并核对商户、金额、币种及订单。按渠道、商户和事件 ID 去重，同时对交易号和订单生效动作设唯一约束。落账与待投递事件同事务提交。产品按权益版本幂等开通，回跳页分别展示待确认、已付款待开通、已生效。
+6. **续费与再推广**。渠道结算报表逐笔核对收款、手续费、退款和净到账。续费单独统计。用户自愿分享时生成新推荐标识，保留原获客来源。推广服务故障时允许完成购买，恢复后按事件 ID 补算。
+
+建议首版采用注册前七天内最后一次可识别的非直接访问作为个人获客来源，注册后冻结。团队购买按组织获客来源单列，成员邀请带来的个人点击不覆盖组织来源。按相同注册批次观察 30 天首次付费率，分母为新增注册主体，分子为完成首笔有效收款的去重主体。渠道获客成本以对应花费除以新增付费主体数，零转化标为暂无结果。另列退款、未知来源比例和付款至开通耗时。窗口为试点参数。
+
+### 与现有路线图对应的放行条件
+
+| 阶段 | 最小实验 | 失败后的处理 |
+| --- | --- | --- |
+| 0–1 | 固定 XConnect 构建清单，逐渠道验证公开站到 Console 的状态交接，模拟云端超时与网关失效。 | 回退入口配置，保留直接注册及 VPS 服务路径。 |
+| 2 | 用同一账号同时操作个人订单和团队试用，重放邀请并撤销成员。 | 出现跨租户读取或旧权限残留时暂停团队试点，恢复原主体映射。 |
+| 3 | 测试商户完成首付、续费和退款，模拟通知先于回跳、重复、乱序与开通超时。 | 根据渠道交易查询和本地台账核对差异。已收款只重试开通，旧版本权益拒绝覆盖新状态。切换写入方前排空在途事件并对账。 |
+| 4 | 断开推广统计，验证购买可完成、事件可补投。按订单关联追踪并检查公开缓存隔离。 | 关闭异常订阅者，保留待处理记录。 |
+| 5–6 | Zero 验证团队与设备策略，XWorkmate 验证工作区和按量计费。记录每次接入所需共享代码改动、耗时和升级成本。 | 将只服务一个产品的规则留在产品模块，两个产品共同验证后再提为稳定接口。 |
+
+模板完成的判据是从空白环境使用一份新 Profile、测试商户及域名绑定，完成首个组织注册、邀请、购买、开通、撤销和渠道对账，并能升级共享模块后重跑同一套用例。
 
 ## 组合模型
 
