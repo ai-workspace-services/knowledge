@@ -69,6 +69,7 @@
 
 ## 2. 多云平台工程：白皮书与参考规范
 
+- [XConnect iOS 应用内购买与跨渠道订阅权益白皮书](docs/reference/xconnect-zero-control-data-plane/14-xconnect-ios-iap-whitepaper.zh.md)（商品映射、事务、Sandbox 和发布验收）
 - [K3s 基础与核心业务监控白皮书](docs/reference/k3s-core-observability-whitepaper.zh.md)（实施复盘与目标方案；区分 PROD/SIT 实测和待验收项）
 
 - [参考资料总索引与 PDF 合订编排](docs/reference/index.md)（42 项来源索引）
