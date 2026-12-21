@@ -68,7 +68,7 @@ sequenceDiagram
 
 ## 4. 服务端不变量与冲突处理
 
-1. 验证 Apple 根证书链、签名用途、交易签名、Bundle ID、环境、商品与 appAccountToken。生产通知核对 App Apple ID。生产与 Sandbox 各使用独立配置和数据。禁止将生产实例整体切换至 Sandbox。
+1. 验证 Apple 根证书链（`AppleRootCA-G3` SHA-256 指纹固定）、签名用途、交易签名、Bundle ID、环境、商品与 appAccountToken。`accounts.svc.plus` 生产实例通过 fail-closed 的 `APPLE_IAP_ENVIRONMENT="Production,Sandbox"` 白名单验签（未配置时默认仅 `Production`），配合 `validAppleAppID`（`Production` 强制校验 `6794950499`，`Sandbox` 允许 `0` 或 `6794950499`）以及 `apple:<Environment>:<OriginalTransactionID>` 主键隔离，确保 TestFlight / Apple 审核 Sandbox 交易不会与生产主键冲突，也不会误返回 HTTP 400。
 2. 按环境与 originalTransactionId 识别订阅链，transactionId 识别交易。按购买时间区分周期，结合 signedDate 和撤销状态处理重复与乱序。旧周期退款不能覆盖后续有效续订。
 3. 使用 Apple 的 purchaseDate 和 expiresDate。月底、闰年和 Sandbox 加速周期均以真实毫秒时间为准。取消自动续订后保留已付有效期，退款和撤销按已验证状态重新计算。
 4. **双渠道选档。** 两边有效时按套餐等级择高，同档优先 Stripe。重叠周期分别保留 VPS 和高速桶已用量。高档过期或退款后恢复另一渠道仍有效的档位。网站的财务入账继续沿用原流程，权益阶段在事务锁内重读订阅。
@@ -137,11 +137,18 @@ go vet ./...
 
 | 项目 | 已取得证据 | 尚需验证 |
 |---|---|---|
-| 客户端 | Flutter analyze 通过，全量 427 通过、1 跳过，IAP 6 项通过，iOS 无签名 Release 61.2 MB | 正式签名和真实购买 |
-| Accounts | go test ./... 与存储层 vet 通过，已拒绝无效通知 | 全仓 vet 遇到既有 overlay_admin.go 第 628 行不可达代码 |
+| 客户端 | [PR #392](https://github.com/shipyard-products/xconnect-app/pull/392) 已合并至 `main`（`6241691b0d68199f8b312139153c7bee8f963584`，`2026-12-21T11:49:15Z`）；版本升级 `1.2.0+30`，清理 iOS 额度耗尽提示中的外部网页 URL（§3.1.1），补充注销账号弹窗的 Apple 订阅取消提醒（§5.1.1(v)）；Flutter analyze 零问题、全量 430 通过 / 1 跳过，全平台构建（含重跑后的 `build (ios, arm64)`）与 `verify-release-provenance` 全绿，合并后 `main` 发布工作流 `50794064372` 已触发 | 正式签名包与真机购买 |
+| Accounts | [PR #394](https://github.com/shipyard-kit/accounts/pull/394) 已合并至 `main`（`b2abfe81159f00832f9ea1c1e6b6cc2e662ff948`），补齐 fail-closed `APPLE_IAP_ENVIRONMENT="Production,Sandbox"` 白名单验签与主键隔离；`go test ./...`、竞态测试及存储层 vet 通过（既有 `overlay_admin.go:628` 不可达代码未改动） | 修复 `.github/scripts/write-main-image-build.py` 中旧组织名硬编码 |
 | 数据库 | PostgreSQL 17.11 临时库，管理、业务和只读审计身份隔离，双业务连接、回滚和重放连续 3 次通过 | 多 Pod 及真实回调并发 |
-| 双渠道 | 内存复现网站 Plus 测试额度 100、Apple Pro 测试额度 500，购买后仍为 100 | 修复后已通过 20 个跨渠道集成用例，真实交易待验 |
-| 发布 | 已核对上线前稳定镜像与 GitOps 声明一致 | 合并、候选镜像、生产分流与最终权益验收分别留证 |
+| 双渠道 | 内存复现网站 Plus 测试额度 100、Apple Pro 测试额度 500，购买后仍为 100；修复后通过 20 个跨渠道集成用例 | 真实交易对账 |
+| 容量回收（PR #A） | [gitops#1240](https://github.com/cloud-neutral-infra/gitops/pull/1240)（`cb257c40094764bae0763341c4d79deb2dcca576`）：停用 DataKit、关闭 `DD_TRACE_ENABLED`（保留 `OTEL_SDK_DISABLED: "false"` 指向 `otel-collector:4318`）、`otel-collector` 降为 60s 分钟级采集与 `fsync: false`；`MemAvailable` 由 `542 MiB` 升至 `1,078 MiB` | 后续评估 `zram` 与 OCB 裁剪 `otelcol` |
+| 生产发布（PR #B） | [gitops#1241](https://github.com/cloud-neutral-infra/gitops/pull/1241)（`ff52ad767b07a05cc3f921adea3f8aee2ebb4047`，`2026-12-21T11:33:49Z`）晋级不可变镜像 `ghcr.io/shipyard-kit/accounts:sha-b2abfe81159f00832f9ea1c1e6b6cc2e662ff948@sha256:5f8f6e259b6882e27d71626a20e7f0e311762293a0a2010d7e1858b7f94e703f`（回退引用 `sha-aa35757cd768918bf50fad882325375c576b14e1@sha256:ec76a6840267e673c2a82590560c12f96879d94403bc83418ae11d5aa155db71`），Flagger 渐进切流完成 | 真实 Sandbox / Production 首购与通知联调 |
+
+### `prod-k3s-v6` 生产核验记录（2026-12-21 UTC）
+
+- **源站闭环（`127.0.0.1:443` / `accounts-selfhost-prod-v6.svc.plus`，`11:58:27Z`）**：连续 5 次 `GET /api/ping` 均返回 HTTP `200`（`35–49ms`），commit 全部为 `b2abfe81159f00832f9ea1c1e6b6cc2e662ff948`，image 摘要全部匹配 `sha256:5f8f6e259b6882e27d71626a20e7f0e311762293a0a2010d7e1858b7f94e703f`；匿名 `GET /api/account/apple/catalog` 返回 `401`，匿名 `POST /api/account/apple/sync` 返回 `401`，空载荷 `POST /api/billing/apple/notifications` 返回 `400`，`GET /api/billing/plans` 返回 `200`。
+- **公网端点（`accounts.svc.plus` 与 `accounts-selfhost-prod-v6.svc.plus`）**：`/api/ping` 返回 HTTP `200` 且 commit 与镜像摘要一致（`188–491ms`；期间本地网络出现偶发 SSL 握手超时），`catalog` `401`、`sync` `401`、`notifications` `400`、`billing/plans` `200`。
+- **主机只读观测（`auditor@152.32.131.48`）**：`11:47:14Z` `MemAvailable=737 MiB`、PSI `memory full avg10=0.00%`、`io full avg10=0.39%`、`oom_kill=338`、`k3s active`、`datakit` 0 进程、`otelcol-contrib` 1 进程（`89 MiB` RSS / `0.4%` CPU）；`11:58:52Z` `MemAvailable=867 MiB`、`memory full avg10=0.79%`、`io full avg10=1.16%`、`oom_kill=338`（未新增 OOM）。
 
 以上 100 和 500 为测试夹具的单位值。测试身份使用临时用户，真实商品额度以第二节为准。上线前另核查生产容量、PostgreSQL 健康与候选探测。
 
@@ -149,6 +156,8 @@ go vet ./...
 
 - [XConnect 客户端 PR #392](https://github.com/shipyard-products/xconnect-app/pull/392)
 - [Accounts 事务及双渠道权益 PR #394](https://github.com/shipyard-kit/accounts/pull/394)
+- [prod-k3s-v6 P0 容量回收 gitops#1240](https://github.com/cloud-neutral-infra/gitops/pull/1240)
+- [prod-k3s-v6 Accounts Apple IAP 晋级 gitops#1241](https://github.com/cloud-neutral-infra/gitops/pull/1241)
 - [Apple Sandbox 测试](https://developer.apple.com/documentation/storekit/testing-in-app-purchases-with-sandbox)
 - [Apple 首次提交内购与订阅](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-in-app-purchase)
 - [Apple VPN 应用要求](https://developer.apple.com/app-store/review/guidelines/#vpn-apps)
