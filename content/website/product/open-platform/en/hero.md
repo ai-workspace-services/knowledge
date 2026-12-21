@@ -48,27 +48,27 @@ solutions:
       - label: Cloud OIDC bootstrap and state contract
         href: /blogs/02-iac-devops/cloud-infrastructure-devsecops-baseline/11-cloud-oidc-bootstrap-contract.zh
       - label: platform-ops-toolkit
-        href: https://github.com/ai-workspace-infra/platform-ops-toolkit
+        href: https://github.com/cloud-neutral-infra/platform-ops-toolkit
       - label: gitops
-        href: https://github.com/ai-workspace-infra/gitops
+        href: https://github.com/cloud-neutral-infra/gitops
       - label: iac_modules
-        href: https://github.com/ai-workspace-infra/iac_modules
+        href: https://github.com/cloud-neutral-infra/iac_modules
       - label: playbooks
-        href: https://github.com/ai-workspace-infra/playbooks
+        href: https://github.com/cloud-neutral-infra/playbooks
   - title: Data migration and resilience
     description: Use release snapshots, acceptance evidence, and the hybrid deployment guide to distinguish plans, rehearsals, and verified releases.
     links:
       - label: Platform operations and Daily Snapshot
         href: /docs/design/platform-operations-daily-snapshot
       - label: Hybrid deployment source README
-        href: https://github.com/ai-workspace-services/knowledge/blob/main/docs/zh/hybrid-serverless-architecture-vault-pipeline-plan/README.md
+        href: https://github.com/shipyard-kit/knowledge/blob/main/docs/zh/hybrid-serverless-architecture-vault-pipeline-plan/README.md
       - label: Serverless and low-cost architecture guide
         href: /blogs/04-infra-platform/serverless-edge-cloud/how-to-leverage-free-saas-for-online-services.en
   - title: Security and engineering standards
     description: Start with keyless CI, the content contract, and the coverage matrix to keep public documentation aligned with implementation boundaries.
     links:
-      - label: 'GitHub organization: ai-workspace-infra'
-        href: https://github.com/ai-workspace-infra
+      - label: 'GitHub organization: cloud-neutral-infra'
+        href: https://github.com/cloud-neutral-infra
       - label: Cloud OIDC keyless bootstrap TLDR
         href: /blogs/04-infra-platform/public-cloud-iaas/cloud-oidc-bootstrap-tldr.zh
       - label: Reference overview
