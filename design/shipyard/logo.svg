@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" role="img" aria-labelledby="title">
+<title id="title">Shipyard</title>
+<rect width="640" height="640" rx="72" fill="#f8f6f1"/>
+<path d="M156 239 L320 175 L484 239 L456 347 L320 426 L184 347 Z" fill="#20264f"/>
+<path d="M320 184 V420 M170 237 L320 182 L470 237" fill="none" stroke="#f8f6f1" stroke-width="12"/>
+<path d="M200 214 V168 L320 134 L440 168 V214" fill="none" stroke="#20264f" stroke-width="18"/>
+<path d="M125 440 H515 M148 408 V474 M492 408 V474" stroke="#f16b5f" stroke-width="24" stroke-linecap="round"/>
+<text x="320" y="552" text-anchor="middle" fill="#20264f" font-family="Arial,sans-serif" font-weight="700" font-size="80">Shipyard</text>
+</svg>

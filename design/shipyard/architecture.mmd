@@ -1,0 +1,18 @@
+flowchart TB
+    Products["产品入口 · XConnect / XConnect Zero / XWorkmate / 自定义"]
+    Blueprint["Blueprint · 产品 Profile 与组合"]
+    Deck["Deck · Portal / 页面 / 导航 / BFF"]
+    Keel["Keel · 共享 SaaS Core<br/>身份与租户 · 能力目录 · 开通与权益 · 用量与审计"]
+    App["业务插件<br/>Crew · Ledger · Passbook · Logbook · Cargo · Beacon"]
+    Product["产品服务<br/>XConnect / Zero / AI Workspace"]
+    Rigging["Rigging · 基础设施适配器<br/>Fluxgate · Breakwater · Hold · Signal · Remit · Lookout"]
+    Voyage["Voyage · 部署配置<br/>Workshop · Dock · Fleet · Horizon"]
+    Products --> Deck
+    Blueprint -.选择.-> Deck
+    Blueprint -.选择.-> App
+    Deck --> Keel
+    App -->|遵循契约| Keel
+    Product -->|遵循契约| Keel
+    App --> Rigging
+    Product --> Rigging
+    Voyage -.绑定环境.-> Rigging
