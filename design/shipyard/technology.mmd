@@ -1,0 +1,20 @@
+flowchart TB
+    Experience["产品体验 · Next.js / TypeScript / Node.js<br/>产品页 · 用户中心 · 同源 BFF"]
+    Core["共享契约与业务 · Go API<br/>身份与租户 · 权益 · 审计 · 计费"]
+    Product["产品插件 · XConnect / Zero / XWorkmate<br/>业务 API · AI 工具与任务"]
+    Entry["入口与边缘 · Traefik / Caddy / HAProxy<br/>VPS Fluxgate · Rust / Pingora"]
+    Edge["可选公开能力 · Cloudflare Pages / Worker<br/>公开匿名请求"]
+    Data["数据与交付 · PostgreSQL / 缓存 / 队列<br/>Vault / ESO · 备份与恢复"]
+    Deploy["运行与发布 · Docker Compose / K3s / Kubernetes<br/>GitOps / FluxCD / Flagger"]
+    Observe["可观测性 · OpenTelemetry / OTLP<br/>Grafana / VictoriaMetrics"]
+    Entry --> Experience
+    Entry -.公开分流.-> Edge
+    Edge -.故障回源.-> Experience
+    Experience --> Core
+    Experience --> Product
+    Product --> Core
+    Core --> Data
+    Product --> Data
+    Deploy -.交付.-> Experience
+    Deploy -.交付.-> Core
+    Observe -.观测.-> Core

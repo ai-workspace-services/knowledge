@@ -79,8 +79,8 @@ tags: [portal, accounts, billing, content-service, distribution, xconnect, xconn
 
 | 核对结果 | 涉及仓库与待办 |
 | --- | --- |
-| 9 个仓库根目录包含 Apache-2.0 文本 | [portal](https://github.com/ai-workspace-services/portal/blob/fe60f1bb1f437b110300fe60b8f550a432a353e5/LICENSE)、[accounts](https://github.com/ai-workspace-services/accounts/blob/5368080794728c8ab14a9d26685c76cdbe04bd54/LICENSE)、knowledge、content-service、postgresql、.github、edge-gateway、frontend-router、xconnect-controller。需核对 [Accounts 旧说明](../02-accounts/governance/license.md)与根文件的差异，以及 PostgreSQL 的 [README](https://github.com/ai-workspace-services/postgresql/blob/1ee4395274b2a1ba1983e8d08d293400d4af1cff/README.md#L128-L129) 所写 MIT 与 [LICENSE](https://github.com/ai-workspace-services/postgresql/blob/1ee4395274b2a1ba1983e8d08d293400d4af1cff/LICENSE) 的差异。 |
-| 1 个仓库分别说明内容和代码 | ebooks 分列[内容 CC BY-SA 4.0](https://github.com/ai-workspace-services/ebooks/blob/d26a7b137d74e71c5f9a3d4b4c03dbd8a3efc85d/LICENSE)与[代码 MIT](https://github.com/ai-workspace-services/ebooks/blob/d26a7b137d74e71c5f9a3d4b4c03dbd8a3efc85d/LICENSE-code)。方案引用时分别标注。 |
+| 9 个仓库根目录包含 Apache-2.0 文本 | [portal](https://github.com/shipyard-kit/portal/blob/fe60f1bb1f437b110300fe60b8f550a432a353e5/LICENSE)、[accounts](https://github.com/shipyard-kit/accounts/blob/5368080794728c8ab14a9d26685c76cdbe04bd54/LICENSE)、knowledge、content-service、postgresql、.github、edge-gateway、frontend-router、xconnect-controller。需核对 [Accounts 旧说明](../02-accounts/governance/license.md)与根文件的差异，以及 PostgreSQL 的 [README](https://github.com/shipyard-kit/postgresql/blob/1ee4395274b2a1ba1983e8d08d293400d4af1cff/README.md#L128-L129) 所写 MIT 与 [LICENSE](https://github.com/shipyard-kit/postgresql/blob/1ee4395274b2a1ba1983e8d08d293400d4af1cff/LICENSE) 的差异。 |
+| 1 个仓库分别说明内容和代码 | ebooks 分列[内容 CC BY-SA 4.0](https://github.com/shipyard-kit/ebooks/blob/d26a7b137d74e71c5f9a3d4b4c03dbd8a3efc85d/LICENSE)与[代码 MIT](https://github.com/shipyard-kit/ebooks/blob/d26a7b137d74e71c5f9a3d4b4c03dbd8a3efc85d/LICENSE-code)。方案引用时分别标注。 |
 | 7 个仓库未见根目录许可证文件 | billing-service、distribution、ai-aggregator-gateway、marketing-email-service、task-session-orchestrator、xworkmate-profile-bridge、portal-public-config。由各维护者确认授权范围，确认前在方案中列为外部依赖，暂不随模板再分发。 |
 
 优先提供可独立运行的示例、接口说明、兼容矩阵和贡献指南。外部贡献者可以从复现方案、修正文档或提交适配器开始。维护者负责评审、漏洞报告渠道、版本发布和弃用通知。以外部团队能否独立部署、升级和迁出衡量开放程度。托管服务可围绕代运维、备份恢复和技术支持收费，具体商业条款另行确定。
@@ -164,7 +164,7 @@ Keel 只依赖上述契约。所有可替换实现都通过插件接入。Deck �
 | 甲团队 | 按网络角色发布 Zero 策略。 | 即使知道乙团队的任务 ID，也不能读取其资料或调用其工具。 |
 | 乙团队 | 用乙团队授权的模型和资料生成周报。 | 退出团队后，排队任务在执行前重新核验委托。已发生的费用仍归原计费主体。 |
 
-[Accounts 租户模型](https://github.com/ai-workspace-services/accounts/blob/a051fdd353229a8d3cb0f86218704dc67b1bfa19/internal/model/xworkmate_tenant.go)已有租户、域名和成员关系。[现有权益同步逻辑](https://github.com/ai-workspace-services/accounts/blob/a051fdd353229a8d3cb0f86218704dc67b1bfa19/api/entitlements.go)仍有按用户 ID 写入计费配置的路径。建议给既有个人订阅建立明确的个人租户映射，保留原账户和订单 ID。租户代表资源边界，计费账户代表付款责任。两者通过订阅项关联，不能根据用户最近一次登录的团队推断历史订单归属。
+[Accounts 租户模型](https://github.com/shipyard-kit/accounts/blob/a051fdd353229a8d3cb0f86218704dc67b1bfa19/internal/model/xworkmate_tenant.go)已有租户、域名和成员关系。[现有权益同步逻辑](https://github.com/shipyard-kit/accounts/blob/a051fdd353229a8d3cb0f86218704dc67b1bfa19/api/entitlements.go)仍有按用户 ID 写入计费配置的路径。建议给既有个人订阅建立明确的个人租户映射，保留原账户和订单 ID。租户代表资源边界，计费账户代表付款责任。两者通过订阅项关联，不能根据用户最近一次登录的团队推断历史订单归属。
 
 先用相同输入并行计算新旧权益，只记录差异，继续由原路径写入。归属不明确的订单单列复核。待续费、退款、欠费和团队退出均对账一致后，按租户与产品切换唯一写入方。回退前检查旧端能否识别新增权益和已撤销记录。[租户与订阅设计](../02-accounts/architecture/tenant-subscription-billing.md)
 
@@ -193,12 +193,62 @@ Keel 只依赖上述契约。所有可替换实现都通过插件接入。Deck �
 
 ## 目标架构
 
+### Shipyard 架构逻辑图
+
+```mermaid
+flowchart TB
+    Products["产品入口 · XConnect / XConnect Zero / XWorkmate / 自定义"]
+    Blueprint["Blueprint · 产品 Profile 与组合"]
+    Deck["Deck · Portal / 页面 / 导航 / BFF"]
+    Keel["Keel · 共享 SaaS Core<br/>身份与租户 · 能力目录 · 开通与权益 · 用量与审计"]
+    App["业务插件<br/>Crew · Ledger · Passbook · Logbook · Cargo · Beacon"]
+    Product["产品服务<br/>XConnect / Zero / AI Workspace"]
+    Rigging["Rigging · 基础设施适配器<br/>Fluxgate · Breakwater · Hold · Signal · Remit · Lookout"]
+    Voyage["Voyage · 部署配置<br/>Workshop · Dock · Fleet · Horizon"]
+    Products --> Deck
+    Blueprint -.选择.-> Deck
+    Blueprint -.选择.-> App
+    Deck --> Keel
+    App -->|遵循契约| Keel
+    Product -->|遵循契约| Keel
+    App --> Rigging
+    Product --> Rigging
+    Voyage -.绑定环境.-> Rigging
+```
+
+### Shipyard 技术选型层次图
+
+```mermaid
+flowchart TB
+    Experience["产品体验 · Next.js / TypeScript / Node.js<br/>产品页 · 用户中心 · 同源 BFF"]
+    Core["共享契约与业务 · Go API<br/>身份与租户 · 权益 · 审计 · 计费"]
+    Product["产品插件 · XConnect / Zero / XWorkmate<br/>业务 API · AI 工具与任务"]
+    Entry["入口与边缘 · Traefik / Caddy / HAProxy<br/>VPS Fluxgate · Rust / Pingora"]
+    Edge["可选公开能力 · Cloudflare Pages / Worker<br/>公开匿名请求"]
+    Data["数据与交付 · PostgreSQL / 缓存 / 队列<br/>Vault / ESO · 备份与恢复"]
+    Deploy["运行与发布 · Docker Compose / K3s / Kubernetes<br/>GitOps / FluxCD / Flagger"]
+    Observe["可观测性 · OpenTelemetry / OTLP<br/>Grafana / VictoriaMetrics"]
+    Entry --> Experience
+    Entry -.公开分流.-> Edge
+    Edge -.故障回源.-> Experience
+    Experience --> Core
+    Experience --> Product
+    Product --> Core
+    Core --> Data
+    Product --> Data
+    Deploy -.交付.-> Experience
+    Deploy -.交付.-> Core
+    Observe -.观测.-> Core
+```
+
+[设计源文件与 Logo](../../design/shipyard/README.md)
+
 ### Shipyard 组件与技术栈对照
 
 左侧为社区组件树，右侧为同一层级的技术能力。Blueprint 选择产品，Deck 组合页面，Keel 提供共享业务能力，Rigging 连接外部服务，Voyage 选择部署方式。
 
 ```text
-Shipyard                   Cloud-Neutral SaaS Starter Kit
+Shipyard                   云中立 SaaS 目标技术架构
 ├── Blueprint              Product Profiles
 │   ├── XConnect           XConnect
 │   ├── XConnect Zero      XConnect Zero
@@ -418,23 +468,23 @@ PostgreSQL、受限范围内的 SQLite、缓存、队列、OAuth/OIDC 和 OpenTe
 
 | Shipyard | 仓库 | 当前职责 |
 | --- | --- | --- |
-| Deck | [`portal`](https://github.com/ai-workspace-services/portal/tree/9655f8a4f76390f788791353828d36d8c8436e53) | 产品站、控制台、同源代理 |
-| Deck | [`portal-public-config`](https://github.com/ai-workspace-services/portal-public-config/tree/0a555cbc60390fa54fab9e7e8cdb8b6947ceb6da) | 公开配置与概览回退 |
-| Crew | [`accounts`](https://github.com/ai-workspace-services/accounts/tree/a051fdd353229a8d3cb0f86218704dc67b1bfa19) | 登入、租户相关接口、Stripe 结算与权益写入 |
-| Ledger | [`billing-service`](https://github.com/ai-workspace-services/billing-service/tree/dbab57d7dfcb65322a7717a310293f76195f4c9b) | 用量快照、分钟增量与幂等记账 |
-| Beacon | [`marketing-email-service`](https://github.com/ai-workspace-services/marketing-email-service/tree/77c36065e2055f53f8c5f1286979442c0ef37869) | 营销邮件、引导与偏好管理 |
-| Logbook | [`knowledge`](https://github.com/ai-workspace-services/knowledge/tree/d03878f5fb11d99ebf2cb87245240f14231ed731) | 内容源、架构白皮书与实践指南 |
-| Logbook | [`content-service`](https://github.com/ai-workspace-services/content-service/tree/17ea6ba82339fd7621cb4d3cd5d13b915127d0f2) | 文档读取与交付 API |
-| Logbook | [`ebooks`](https://github.com/ai-workspace-services/ebooks/tree/d26a7b137d74e71c5f9a3d4b4c03dbd8a3efc85d) | 电子书源文件与构建 |
-| Cargo | [`distribution`](https://github.com/ai-workspace-services/distribution/tree/b7197381aac24c1428f1786902d04a9c0eed0083) | 多平台软件包目录与分发 |
-| XConnect | [`xconnect-controller`](https://github.com/ai-workspace-services/xconnect-controller/tree/512bd4e4d65ec733552026616360e3cd865a743a) | 网络与节点控制面 |
-| XWorkmate | [`task-session-orchestrator`](https://github.com/ai-workspace-services/task-session-orchestrator/tree/b574bfdc6aadb542a020440acf1163124ee87eb7) | 任务会话编排 |
-| XWorkmate | [`xworkmate-profile-bridge`](https://github.com/ai-workspace-services/xworkmate-profile-bridge/tree/d017edeb93413600c0008fc403fcd29dd16900c0) | 个人配置与 Bridge 凭据 |
-| AI | [`ai-aggregator-gateway`](https://github.com/ai-workspace-services/ai-aggregator-gateway/tree/5759f48a250059a8af23bffe5ba57cbfc1b42b60) | 模型聚合、适配器与部署方案 |
-| Rigging | [`frontend-router`](https://github.com/ai-workspace-services/frontend-router/tree/db7e57d976a30714d4d193646c01e47d5b28d1bc) | 前端路径分发 Worker |
-| Rigging | [`edge-gateway`](https://github.com/ai-workspace-services/edge-gateway/tree/f59980891aac64238e238404fef8f915d9349966) | 边缘 API 网关 |
-| Hold | [`postgresql`](https://github.com/ai-workspace-services/postgresql/tree/1ee4395274b2a1ba1983e8d08d293400d4af1cff) | PostgreSQL 运行环境与扩展（fork） |
-| Community | [`.github`](https://github.com/ai-workspace-services/.github/tree/357e145c0c0b291d7ac14542522e3596f12ca99b) | 组织首页、设计资产与共享工作流 |
+| Deck | [`portal`](https://github.com/shipyard-kit/portal/tree/9655f8a4f76390f788791353828d36d8c8436e53) | 产品站、控制台、同源代理 |
+| Deck | [`portal-public-config`](https://github.com/shipyard-kit/portal-public-config/tree/0a555cbc60390fa54fab9e7e8cdb8b6947ceb6da) | 公开配置与概览回退 |
+| Crew | [`accounts`](https://github.com/shipyard-kit/accounts/tree/a051fdd353229a8d3cb0f86218704dc67b1bfa19) | 登入、租户相关接口、Stripe 结算与权益写入 |
+| Ledger | [`billing-service`](https://github.com/shipyard-kit/billing-service/tree/dbab57d7dfcb65322a7717a310293f76195f4c9b) | 用量快照、分钟增量与幂等记账 |
+| Beacon | [`marketing-email-service`](https://github.com/shipyard-kit/marketing-email-service/tree/77c36065e2055f53f8c5f1286979442c0ef37869) | 营销邮件、引导与偏好管理 |
+| Logbook | [`knowledge`](https://github.com/shipyard-kit/knowledge/tree/d03878f5fb11d99ebf2cb87245240f14231ed731) | 内容源、架构白皮书与实践指南 |
+| Logbook | [`content-service`](https://github.com/shipyard-kit/content-service/tree/17ea6ba82339fd7621cb4d3cd5d13b915127d0f2) | 文档读取与交付 API |
+| Logbook | [`ebooks`](https://github.com/shipyard-kit/ebooks/tree/d26a7b137d74e71c5f9a3d4b4c03dbd8a3efc85d) | 电子书源文件与构建 |
+| Cargo | [`distribution`](https://github.com/shipyard-kit/distribution/tree/b7197381aac24c1428f1786902d04a9c0eed0083) | 多平台软件包目录与分发 |
+| XConnect | [`xconnect-controller`](https://github.com/shipyard-kit/xconnect-controller/tree/512bd4e4d65ec733552026616360e3cd865a743a) | 网络与节点控制面 |
+| XWorkmate | [`task-session-orchestrator`](https://github.com/shipyard-kit/task-session-orchestrator/tree/b574bfdc6aadb542a020440acf1163124ee87eb7) | 任务会话编排 |
+| XWorkmate | [`xworkmate-profile-bridge`](https://github.com/shipyard-kit/xworkmate-profile-bridge/tree/d017edeb93413600c0008fc403fcd29dd16900c0) | 个人配置与 Bridge 凭据 |
+| AI | [`ai-aggregator-gateway`](https://github.com/shipyard-kit/ai-aggregator-gateway/tree/5759f48a250059a8af23bffe5ba57cbfc1b42b60) | 模型聚合、适配器与部署方案 |
+| Rigging | [`frontend-router`](https://github.com/shipyard-kit/frontend-router/tree/db7e57d976a30714d4d193646c01e47d5b28d1bc) | 前端路径分发 Worker |
+| Rigging | [`edge-gateway`](https://github.com/shipyard-kit/edge-gateway/tree/f59980891aac64238e238404fef8f915d9349966) | 边缘 API 网关 |
+| Hold | [`postgresql`](https://github.com/shipyard-kit/postgresql/tree/1ee4395274b2a1ba1983e8d08d293400d4af1cff) | PostgreSQL 运行环境与扩展（fork） |
+| Community | [`.github`](https://github.com/shipyard-kit/.github/tree/357e145c0c0b291d7ac14542522e3596f12ca99b) | 组织首页、设计资产与共享工作流 |
 
 **Keel 的提取顺序**。先用 [XConnect 首购验收](xconnect-first-subscription.zh.md) 固定 Accounts 的支付与开通行为，以及 billing-service 的用量写入。Ledger 的付款确认和 Passbook 的权益写入仍在 Accounts。等 Zero 验证第二种权益单位后再提取共同契约。Beacon 先以本地模拟事件验证，营销邮件服务只承担消息触达。
 
@@ -499,20 +549,20 @@ DeepSeek Harness 基于 Cordis 用具名 Profile 组合有序的 bundles。配�
 
 独立站 `xconnect.svc.plus` 优先优化手机端，桌面端沿用现有布局。首页引导下载，用户中心展示套餐、剩余流量和到期日，订阅页承接选购、续费和待支付订单。
 
-以产品首页、用户中心和订阅页为主路径，用一次完整的下载、登录、购买和连接流程验证共享服务。[当前构建清单](https://github.com/ai-workspace-services/portal/blob/fe60f1bb1f437b110300fe60b8f550a432a353e5/config/feature_flags.yaml)列出了 `api/xconnect-zero/[...segments]`，但页面列表没有 Zero 管理页，也没有单独列出下载页。先追踪开始使用模块是否依赖这条代理，并核实下载由哪个入口承接。只有确认消费者和替代路径后，才调整构建清单。页面可见性、构建是否包含代码、服务端是否授权分别验收。
+以产品首页、用户中心和订阅页为主路径，用一次完整的下载、登录、购买和连接流程验证共享服务。[当前构建清单](https://github.com/shipyard-kit/portal/blob/fe60f1bb1f437b110300fe60b8f550a432a353e5/config/feature_flags.yaml)列出了 `api/xconnect-zero/[...segments]`，但页面列表没有 Zero 管理页，也没有单独列出下载页。先追踪开始使用模块是否依赖这条代理，并核实下载由哪个入口承接。只有确认消费者和替代路径后，才调整构建清单。页面可见性、构建是否包含代码、服务端是否授权分别验收。
 
 ### XConnect-Zero 的网络边界
 
-[Portal 扩展](https://github.com/ai-workspace-services/portal/blob/fe60f1bb1f437b110300fe60b8f550a432a353e5/src/modules/extensions/builtin/xconnect-zero/index.ts)已注册 `/panel/xconnect-zero`，声明 `xconnect.zero.read`。[同源代理](https://github.com/ai-workspace-services/portal/blob/fe60f1bb1f437b110300fe60b8f550a432a353e5/src/app/api/xconnect-zero/%5B...segments%5D/route.ts)按配置转向 `/api/overlay/v1`。[Accounts](https://github.com/ai-workspace-services/accounts/blob/5368080794728c8ab14a9d26685c76cdbe04bd54/api/overlay_v1.go) 和 [控制器](https://github.com/ai-workspace-services/xconnect-controller/blob/512bd4e4d65ec733552026616360e3cd865a743a/internal/httpapi/router.go) 均有该前缀的实现。迁移单位应细到每个方法、资源和后台任务，逐项记录生效上游、数据库写入方和旧客户端版本。
+[Portal 扩展](https://github.com/shipyard-kit/portal/blob/fe60f1bb1f437b110300fe60b8f550a432a353e5/src/modules/extensions/builtin/xconnect-zero/index.ts)已注册 `/panel/xconnect-zero`，声明 `xconnect.zero.read`。[同源代理](https://github.com/shipyard-kit/portal/blob/fe60f1bb1f437b110300fe60b8f550a432a353e5/src/app/api/xconnect-zero/%5B...segments%5D/route.ts)按配置转向 `/api/overlay/v1`。[Accounts](https://github.com/shipyard-kit/accounts/blob/5368080794728c8ab14a9d26685c76cdbe04bd54/api/overlay_v1.go) 和 [控制器](https://github.com/shipyard-kit/xconnect-controller/blob/512bd4e4d65ec733552026616360e3cd865a743a/internal/httpapi/router.go) 均有该前缀的实现。迁移单位应细到每个方法、资源和后台任务，逐项记录生效上游、数据库写入方和旧客户端版本。
 
 先让控制器对已有策略做只读比对，核对网络归属、版本、签名与设备确认记录。再选一个试点网络，停用旧写入和后台对账后切换策略发布。切换后若需回滚，先核对最新版本及撤销记录，旧端无法识别新版本时暂停写入并恢复数据。验证同一用户拥有普通连接套餐时仍无法管理未加入的网络，移除成员后旧授权在约定时限内失效。[控制器拆分与持久化规划](xconnect-zero-control-data-plane/11-xconnect-controller-accounts-split-and-persistence-plan.md)
 
 ### XWorkMate 与 AI Workspace 的工作区边界
 
-首期按同一产品的多个入口规划，保留 [`/xworkmate`](https://github.com/ai-workspace-services/portal/blob/fe60f1bb1f437b110300fe60b8f550a432a353e5/src/app/xworkmate/page.tsx)、[`/ai-workspace`](https://github.com/ai-workspace-services/portal/blob/fe60f1bb1f437b110300fe60b8f550a432a353e5/src/app/ai-workspace/page.tsx) 与原生 App。只有当购买主体、数据隔离或发布周期出现实质差异时，再评估拆成两个 Profile。工作区个人设置属于用户数据，与构建用的产品 Profile 分开。
+首期按同一产品的多个入口规划，保留 [`/xworkmate`](https://github.com/shipyard-kit/portal/blob/fe60f1bb1f437b110300fe60b8f550a432a353e5/src/app/xworkmate/page.tsx)、[`/ai-workspace`](https://github.com/shipyard-kit/portal/blob/fe60f1bb1f437b110300fe60b8f550a432a353e5/src/app/ai-workspace/page.tsx) 与原生 App。只有当购买主体、数据隔离或发布周期出现实质差异时，再评估拆成两个 Profile。工作区个人设置属于用户数据，与构建用的产品 Profile 分开。
 
-- **身份与凭据**。[个人配置代理](https://github.com/ai-workspace-services/portal/blob/fe60f1bb1f437b110300fe60b8f550a432a353e5/src/app/api/xworkmate/profile/route.ts)目前调用 Accounts API。接入独立配置服务前，先核对租户归属、凭据引用、轮换和撤销。产品清单只声明能力，客户端和模型请求不携带管理凭据。
-- **会话与执行**。[会话代理](https://github.com/ai-workspace-services/portal/blob/fe60f1bb1f437b110300fe60b8f550a432a353e5/src/app/api/ai-workspace/sessions/%5B...segments%5D/route.ts)先解析已登录用户的 Bridge，再访问其命名空间或会话接口。[Accounts 任务实现](https://github.com/ai-workspace-services/accounts/blob/5368080794728c8ab14a9d26685c76cdbe04bd54/api/task_sessions_v1.go)和独立编排仓库均有相关代码。先追踪一次创建、领取、取消和结果回放，确定每一步由谁持久化，保证同一次运行只有一个有效执行者。
+- **身份与凭据**。[个人配置代理](https://github.com/shipyard-kit/portal/blob/fe60f1bb1f437b110300fe60b8f550a432a353e5/src/app/api/xworkmate/profile/route.ts)目前调用 Accounts API。接入独立配置服务前，先核对租户归属、凭据引用、轮换和撤销。产品清单只声明能力，客户端和模型请求不携带管理凭据。
+- **会话与执行**。[会话代理](https://github.com/shipyard-kit/portal/blob/fe60f1bb1f437b110300fe60b8f550a432a353e5/src/app/api/ai-workspace/sessions/%5B...segments%5D/route.ts)先解析已登录用户的 Bridge，再访问其命名空间或会话接口。[Accounts 任务实现](https://github.com/shipyard-kit/accounts/blob/5368080794728c8ab14a9d26685c76cdbe04bd54/api/task_sessions_v1.go)和独立编排仓库均有相关代码。先追踪一次创建、领取、取消和结果回放，确定每一步由谁持久化，保证同一次运行只有一个有效执行者。
 - **模型与成本**。工作区校验成员和工具权限，模型适配器选择上游。按租户、工作区、运行和调用 ID 关联额度预留、实际消耗与结算。分别验证跨租户拒绝、断线重连、重复回调和取消后迟到的结果。[AI Workspace 多执行器与记忆规划](ai-workspace-agent-memory-variants.zh.md)
 
 ### 统一权益语义，保留不同的计量方式
@@ -573,20 +623,20 @@ spec:
 ```
 
 - 产品体验以 `/`、`/panel`、`/panel/subscription` 为核心。`/panel` 包含订阅摘要和按进度展开的开始使用模块。登录、验证、退出、下载、支付回跳以及必要的 BFF 路由和资源属于同一个交互依赖清单。能力可由当前产物提供，也可显式指向负责的入口。
-- 保留通用 Portal build 和已存在的 XConnect 专用 build 选项。现有 `feature_flags.yaml` 内的 allowlist 裁剪路由入口与公开资源，运行时路径开关由 `feature-toggles.json` 负责。共享组件的传递依赖仍可能进入产物。分别验收菜单、直接访问、服务端授权和实际构建产物。[Portal 功能和构建清单](https://github.com/ai-workspace-services/portal/blob/fe60f1bb1f437b110300fe60b8f550a432a353e5/config/feature_flags.yaml) · [专用构建说明](https://github.com/ai-workspace-services/portal/blob/fe60f1bb1f437b110300fe60b8f550a432a353e5/docs/usage/xconnect-console-build-profile.md)
+- 保留通用 Portal build 和已存在的 XConnect 专用 build 选项。现有 `feature_flags.yaml` 内的 allowlist 裁剪路由入口与公开资源，运行时路径开关由 `feature-toggles.json` 负责。共享组件的传递依赖仍可能进入产物。分别验收菜单、直接访问、服务端授权和实际构建产物。[Portal 功能和构建清单](https://github.com/shipyard-kit/portal/blob/fe60f1bb1f437b110300fe60b8f550a432a353e5/config/feature_flags.yaml) · [专用构建说明](https://github.com/shipyard-kit/portal/blob/fe60f1bb1f437b110300fe60b8f550a432a353e5/docs/usage/xconnect-console-build-profile.md)
 - 为每条交互记录入口、目标、所属模块与部署形态。用通用和专用镜像分别点通下载、GitHub/Google 登录和支付回跳。未启用的页面按路由策略处理，资源/API 权限由服务端判定。
 
 ## 账户、登录方式与产品权益
 
 内部 `account_id` 随账号保持稳定。OIDC 身份使用发行者 `issuer` 与 `sub`，GitHub 使用来源与稳定的用户 ID。邮箱用于联系和验证，已有账户关联走已认证的绑定或显式迁移。Accounts 维护会话和身份生命周期，产品服务根据用户、租户、产品与权限范围执行授权。
 
-先用现有 `OAuthProvider` 作为适配入口。登录事务约束短时且一次性消费的 state、发起会话绑定、PKCE 和回跳地址。OIDC 回调校验 ID Token 签名、issuer、audience、时效，以及发送的 nonce。按目标平台验证浏览器和 App 登录、重复回调、旧账户绑定、MFA、禁用和已有权益。若需要 Accounts 对外提供标准 OIDC，另行验证发现、授权、令牌、客户端注册策略与密钥轮换。[Accounts OAuth 实现](https://github.com/ai-workspace-services/accounts/blob/120d9c53203b3f45f256758ee3dd9a4f9ddc32c1/internal/auth/oauth.go) · [OAuth 安全实践 RFC 9700](https://www.rfc-editor.org/rfc/rfc9700) · [OpenID Connect Core](https://openid.net/specs/openid-connect-core-1_0.html)
+先用现有 `OAuthProvider` 作为适配入口。登录事务约束短时且一次性消费的 state、发起会话绑定、PKCE 和回跳地址。OIDC 回调校验 ID Token 签名、issuer、audience、时效，以及发送的 nonce。按目标平台验证浏览器和 App 登录、重复回调、旧账户绑定、MFA、禁用和已有权益。若需要 Accounts 对外提供标准 OIDC，另行验证发现、授权、令牌、客户端注册策略与密钥轮换。[Accounts OAuth 实现](https://github.com/shipyard-kit/accounts/blob/120d9c53203b3f45f256758ee3dd9a4f9ddc32c1/internal/auth/oauth.go) · [OAuth 安全实践 RFC 9700](https://www.rfc-editor.org/rfc/rfc9700) · [OpenID Connect Core](https://openid.net/specs/openid-connect-core-1_0.html)
 
 ## 计费和支付
 
 将支付渠道与业务状态分开。支付渠道适配器处理发起支付、签名事件与查询。Billing 以订单和经确认的支付事件更新订阅及权益，Portal 提供支付入口、回跳和状态查看，产品服务消费可追溯的权益结果。回跳用于恢复页面流程并查询状态，业务确认来自服务端。
 
-Accounts 源码已有套餐、订阅和 Billing 相关路由与存储。先列出现有套餐、价格、订单、续费、退款、订阅、权益和用量的 API、数据存储、写入服务与下游消费者，再逐项确认迁移顺序。每种业务事实在每个阶段只有一个权威写者。切换前核对续费、退款、乱序与重复 webhook、权益补偿和对账，旧账户的套餐、额度、到期日都要可比对。[Accounts 计费 API](https://github.com/ai-workspace-services/accounts/blob/120d9c53203b3f45f256758ee3dd9a4f9ddc32c1/api/billing_plans.go) · [Billing 服务](https://github.com/ai-workspace-services/billing-service)
+Accounts 源码已有套餐、订阅和 Billing 相关路由与存储。先列出现有套餐、价格、订单、续费、退款、订阅、权益和用量的 API、数据存储、写入服务与下游消费者，再逐项确认迁移顺序。每种业务事实在每个阶段只有一个权威写者。切换前核对续费、退款、乱序与重复 webhook、权益补偿和对账，旧账户的套餐、额度、到期日都要可比对。[Accounts 计费 API](https://github.com/shipyard-kit/accounts/blob/120d9c53203b3f45f256758ee3dd9a4f9ddc32c1/api/billing_plans.go) · [Billing 服务](https://github.com/shipyard-kit/billing-service)
 
 ## DNS、TLS、代理入口与 Fluxgate
 
@@ -603,13 +653,13 @@ Fluxgate 向轻量 Service Mesh Gateway 演进时，从一条内部服务调用�
 | 能力 | 契约与首期验收 |
 | --- | --- |
 | **PostgreSQL** | 保持现有生产账户与账务写入路径。业务按用例依赖仓储和事务，区分系统管理、应用读写和只读审计身份。涉及 schema 或写者切换时，先验证兼容窗口、迁移、一致性、备份恢复和回退。 |
-| **SQLite** | 按模块白名单接入本地或单机持久化。验证并发写入、文件权限、迁移、备份恢复和重启。现有 Accounts 主存储以 PostgreSQL 和内存实现为起点。对生产身份或账务的替代需单独验证。[Accounts 存储实现](https://github.com/ai-workspace-services/accounts/blob/120d9c53203b3f45f256758ee3dd9a4f9ddc32c1/internal/store/postgres.go) · [SQLite WAL](https://www.sqlite.org/wal.html) |
+| **SQLite** | 按模块白名单接入本地或单机持久化。验证并发写入、文件权限、迁移、备份恢复和重启。现有 Accounts 主存储以 PostgreSQL 和内存实现为起点。对生产身份或账务的替代需单独验证。[Accounts 存储实现](https://github.com/shipyard-kit/accounts/blob/120d9c53203b3f45f256758ee3dd9a4f9ddc32c1/internal/store/postgres.go) · [SQLite WAL](https://www.sqlite.org/wal.html) |
 | **缓存** | 公开内容按产品、语言与版本隔离，缓存采用明确 TTL、失效与降级策略。应用内先试一个可重建的读缓存，命中失败返回权威源。共享缓存按跨副本需求引入。会话等身份状态遵循自己的持久化和撤销策略，账户、订阅与账单响应设置私有缓存策略。 |
-| **队列** | 先抽取邮件任务接口并复用数据库租约，验证领取、租约到期重领、幂等、退避、失败可见性和积压。任务会话保持 PostgreSQL 领取路径。Billing 的 PGMQ 等实现独立核对事务与投递，消费者按可重复交付设计，并通过对账恢复遗漏。[任务会话存储](https://github.com/ai-workspace-services/accounts/blob/120d9c53203b3f45f256758ee3dd9a4f9ddc32c1/internal/tasksession/postgres_store.go) · [Billing 事件存储](https://github.com/ai-workspace-services/accounts/blob/120d9c53203b3f45f256758ee3dd9a4f9ddc32c1/internal/store/billing_postgres.go) |
+| **队列** | 先抽取邮件任务接口并复用数据库租约，验证领取、租约到期重领、幂等、退避、失败可见性和积压。任务会话保持 PostgreSQL 领取路径。Billing 的 PGMQ 等实现独立核对事务与投递，消费者按可重复交付设计，并通过对账恢复遗漏。[任务会话存储](https://github.com/shipyard-kit/accounts/blob/120d9c53203b3f45f256758ee3dd9a4f9ddc32c1/internal/tasksession/postgres_store.go) · [Billing 事件存储](https://github.com/shipyard-kit/accounts/blob/120d9c53203b3f45f256758ee3dd9a4f9ddc32c1/internal/store/billing_postgres.go) |
 
 ## APM、发布与可观测性
 
-入口、网关、Portal 和服务统一传播 W3C Trace Context，以 OpenTelemetry SDK 和 OTLP 为首选。构建产物声明编入的 SDK，可通过编译参数选择其他适配器或关闭 SDK。运行配置独立控制开关、端点和采样。Accounts 已有 OTLP 与 `no_apm` 构建边界，可作为起点。[Accounts OTel 实现](https://github.com/ai-workspace-services/accounts/blob/120d9c53203b3f45f256758ee3dd9a4f9ddc32c1/internal/observability/otel.go) · [W3C Trace Context](https://www.w3.org/TR/trace-context/) · [OTLP](https://opentelemetry.io/docs/specs/otlp/)
+入口、网关、Portal 和服务统一传播 W3C Trace Context，以 OpenTelemetry SDK 和 OTLP 为首选。构建产物声明编入的 SDK，可通过编译参数选择其他适配器或关闭 SDK。运行配置独立控制开关、端点和采样。Accounts 已有 OTLP 与 `no_apm` 构建边界，可作为起点。[Accounts OTel 实现](https://github.com/shipyard-kit/accounts/blob/120d9c53203b3f45f256758ee3dd9a4f9ddc32c1/internal/observability/otel.go) · [W3C Trace Context](https://www.w3.org/TR/trace-context/) · [OTLP](https://opentelemetry.io/docs/specs/otlp/)
 
 SIT 先用一条只读请求串起 Traefik、Portal 和 Accounts，再覆盖 Pages 命中、云上游失败和回退。记录稳定的路由模板、上游、回退原因、服务版本和耗时。遥测使用有界队列与导出超时，剔除 Cookie、凭据和支付载荷，验证采集器中断时服务仍可处理请求。CI 发布可追溯的不可变制品，GitOps 引用其版本，Flux 同步后由 Flagger 渐进放量。分别记录部署状态、健康与核心 API 指标，以及真实业务验收。路由和镜像可用上一版声明恢复，数据变更按各自的恢复方案验收。
 
@@ -617,8 +667,8 @@ SIT 先用一条只读请求串起 Traefik、Portal 和 Accounts，再覆盖 Pag
 
 | 能力 | 发布和验收 |
 | --- | --- |
-| **内容** | Knowledge 的提交提供源文档与语言版本。Content Service 以快照和内容摘要提供索引、渲染和读取，Portal 按接口呈现并跟随缓存版本。[Knowledge](https://github.com/ai-workspace-services/knowledge) · [Content Service](https://github.com/ai-workspace-services/content-service) |
-| **下载** | XConnect CI 生成签名制品、`release-matrix.json` 与校验值，同步全球 R2 和中国大陆 OSS。Distribution 校验双镜像的版本、平台、包路径与可用性后更新区域目录。Portal 按已发布目录选择矩阵，展示最新构建、已发布的最新 stable 和商店入口。历史版本引导至 GitHub Releases。缺少 stable 条目时页面明确显示不可用。商店状态和渠道链接由 GitOps 下发。[分发工作流](https://github.com/ai-workspace-services/distribution/blob/b7197381aac24c1428f1786902d04a9c0eed0083/.github/workflows/xconnect-catalog-refresh.yml) · [下载页](https://xconnect.svc.plus/download?product=xconnect) · [客户端双镜像与分发方案](client-distribution/README.md) |
+| **内容** | Knowledge 的提交提供源文档与语言版本。Content Service 以快照和内容摘要提供索引、渲染和读取，Portal 按接口呈现并跟随缓存版本。[Knowledge](https://github.com/shipyard-kit/knowledge) · [Content Service](https://github.com/shipyard-kit/content-service) |
+| **下载** | XConnect CI 生成签名制品、`release-matrix.json` 与校验值，同步全球 R2 和中国大陆 OSS。Distribution 校验双镜像的版本、平台、包路径与可用性后更新区域目录。Portal 按已发布目录选择矩阵，展示最新构建、已发布的最新 stable 和商店入口。历史版本引导至 GitHub Releases。缺少 stable 条目时页面明确显示不可用。商店状态和渠道链接由 GitOps 下发。[分发工作流](https://github.com/shipyard-kit/distribution/blob/b7197381aac24c1428f1786902d04a9c0eed0083/.github/workflows/xconnect-catalog-refresh.yml) · [下载页](https://xconnect.svc.plus/download?product=xconnect) · [客户端双镜像与分发方案](client-distribution/README.md) |
 | **多端 App** | Web、桌面和移动端复用账户、产品与权益 API，运行各自的界面，并按平台提供发布渠道和登录回调。Profile 声明客户端入口及支持的平台。服务端校验调用方、产品与账户权限，旧客户端在版本兼容期内保持可用。 |
 | **AI 能力** | AI Workspace、模型和工具入口按 Profile 选装，经产品 API 或相应服务接入。模块声明所需权限、模型或工具能力、限额和审计事件。其服务故障独立降级，账户、支付和下载仍由各自服务承接。 |
 
@@ -692,7 +742,7 @@ SIT 先用一条只读请求串起 Traefik、Portal 和 Accounts，再覆盖 Pag
 
 | 证据 | 范围 |
 | --- | --- |
-| **Portal `9381b831`** | 已有扩展注册表、运行时功能开关与 XConnect 专用构建。三页的完整依赖和跨产品的组合能力仍需验收。[扩展契约](https://github.com/ai-workspace-services/portal/blob/9381b8312c7bc49a66d3370fe6d01289fe894dee/src/modules/extensions/types.ts) · [构建 Profile](https://github.com/ai-workspace-services/portal/blob/9381b8312c7bc49a66d3370fe6d01289fe894dee/docs/usage/xconnect-console-build-profile.md) |
-| **Accounts `120d9c53`** | 已有 GitHub/Google 适配、Google ID Token 校验、PostgreSQL 实现和 OTLP 追踪。身份回调与绑定契约按实际用户链路继续验收。[源码基线](https://github.com/ai-workspace-services/accounts/tree/120d9c53203b3f45f256758ee3dd9a4f9ddc32c1) |
+| **Portal `9381b831`** | 已有扩展注册表、运行时功能开关与 XConnect 专用构建。三页的完整依赖和跨产品的组合能力仍需验收。[扩展契约](https://github.com/shipyard-kit/portal/blob/9381b8312c7bc49a66d3370fe6d01289fe894dee/src/modules/extensions/types.ts) · [构建 Profile](https://github.com/shipyard-kit/portal/blob/9381b8312c7bc49a66d3370fe6d01289fe894dee/docs/usage/xconnect-console-build-profile.md) |
+| **Accounts `120d9c53`** | 已有 GitHub/Google 适配、Google ID Token 校验、PostgreSQL 实现和 OTLP 追踪。身份回调与绑定契约按实际用户链路继续验收。[源码基线](https://github.com/shipyard-kit/accounts/tree/120d9c53203b3f45f256758ee3dd9a4f9ddc32c1) |
 | **2026-12-04 · 边缘路由核查** | 当时 XConnect 经 Traefik 直达共享 Portal，主站首页命中 Pages。Fluxgate 直测 XConnect 的 `/` 返回 `404`，`/products/xconnect` 命中 Pages。Traefik 指标已启用，应用追踪未启用。该记录说明首页改写与回退需要各自的运行证据。[当期核查](xconnect-vps-cloudflare-hybrid-whitepaper.zh.md#2026-12-04-线上复核) |
 | **2026-12-05 · 分发与 Portal 发布** | 当期 XConnect 1.1.3 构建完成并同步双镜像，Distribution 更新区域目录后，经 GitOps 和 Flagger 发布 Portal，公网下载页显示该构建。这是一次链路验收记录。当前版本应以在线目录为准。[客户端流水线](https://github.com/ai-workspace-xstream/xconnect-app/actions/runs/47499204959) · [目录刷新](https://github.com/ai-workspace-lab/distribution/actions/runs/47502209642) · [GitOps #1089](https://github.com/ai-workspace-infra/gitops/pull/1089) |
