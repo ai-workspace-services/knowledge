@@ -3,9 +3,9 @@ navigation:
   label: "XConnect 导航"
   links:
     - { label: "产品", href: "#xconnect-title" }
-    - { label: "使用攻略", href: "https://github.com/ai-workspace-services/knowledge/blob/main/docs/get-started/overseas-ai-service-access-guide.zh.md" }
+    - { label: "使用攻略", href: "https://github.com/shipyard-kit/knowledge/blob/main/docs/get-started/overseas-ai-service-access-guide.zh.md" }
     - { label: "好友推荐活动", href: "/referral" }
-    - { label: "GitHub", href: "https://github.com/ai-workspace-xstream/xconnect-app" }
+    - { label: "GitHub", href: "https://github.com/shipyard-products/xconnect-app" }
   cta: { label: "注册", href: "/register" }
   copyright: "© 2026 XWork Technologies LLC. All rights reserved."
 hero:
@@ -62,7 +62,7 @@ guide:
   description: "注册、登录、订阅与账号恢复的参考攻略。"
   cta:
     label: "阅读使用攻略"
-    href: "https://github.com/ai-workspace-services/knowledge/blob/main/docs/get-started/overseas-ai-service-access-guide.zh.md"
+    href: "https://github.com/shipyard-kit/knowledge/blob/main/docs/get-started/overseas-ai-service-access-guide.zh.md"
   note: "网络连接与第三方账号注册是独立环节。"
   image: "/marketing/xconnect/ai-service-guide.png"
   imageAlt: "XConnect AI 加速使用攻略"
@@ -72,10 +72,10 @@ source:
   description: "XConnect 是开源项目，欢迎参与、反馈与共建。"
   cta:
     label: "查看源码"
-    href: "https://github.com/ai-workspace-xstream/xconnect-app"
+    href: "https://github.com/shipyard-products/xconnect-app"
   downloadCta:
     label: "版本与下载"
-    href: "https://github.com/ai-workspace-xstream/xconnect-app/releases/latest"
+    href: "https://github.com/shipyard-products/xconnect-app/releases/latest"
   pricingCta:
     label: "查看价格"
     href: "/prices"

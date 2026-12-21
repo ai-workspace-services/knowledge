@@ -48,27 +48,27 @@ solutions:
       - label: 多云身份 Bootstrap 与状态契约
         href: /blogs/02-iac-devops/cloud-infrastructure-devsecops-baseline/11-cloud-oidc-bootstrap-contract.zh
       - label: platform-ops-toolkit
-        href: https://github.com/ai-workspace-infra/platform-ops-toolkit
+        href: https://github.com/cloud-neutral-infra/platform-ops-toolkit
       - label: gitops
-        href: https://github.com/ai-workspace-infra/gitops
+        href: https://github.com/cloud-neutral-infra/gitops
       - label: iac_modules
-        href: https://github.com/ai-workspace-infra/iac_modules
+        href: https://github.com/cloud-neutral-infra/iac_modules
       - label: playbooks
-        href: https://github.com/ai-workspace-infra/playbooks
+        href: https://github.com/cloud-neutral-infra/playbooks
   - title: 数据迁移与容灾
     description: 以发布快照、验收证据和混合部署指南为入口，区分规划、预演与真实验收。
     links:
       - label: 平台操作中心与 Daily Snapshot
         href: /docs/design/platform-operations-daily-snapshot
       - label: 混合部署架构源码 README
-        href: https://github.com/ai-workspace-services/knowledge/blob/main/docs/zh/hybrid-serverless-architecture-vault-pipeline-plan/README.md
+        href: https://github.com/shipyard-kit/knowledge/blob/main/docs/zh/hybrid-serverless-architecture-vault-pipeline-plan/README.md
       - label: Serverless 与低成本架构指南
         href: /blogs/04-infra-platform/serverless-edge-cloud/how-to-leverage-free-saas-for-online-services.zh
   - title: 安全与工程规范
     description: 从无密钥 CI、内容契约和覆盖矩阵开始，保持公开文档与实现边界一致。
     links:
-      - label: GitHub 组织：ai-workspace-infra
-        href: https://github.com/ai-workspace-infra
+      - label: GitHub 组织：cloud-neutral-infra
+        href: https://github.com/cloud-neutral-infra
       - label: Cloud OIDC 无密钥接入 TLDR
         href: /blogs/04-infra-platform/public-cloud-iaas/cloud-oidc-bootstrap-tldr.zh
       - label: 参考资料总览
