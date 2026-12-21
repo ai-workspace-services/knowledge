@@ -71,7 +71,7 @@ sequenceDiagram
 1. 验证 Apple 根证书链、签名用途、交易签名、Bundle ID、环境、商品与 appAccountToken。生产通知核对 App Apple ID。生产与 Sandbox 各使用独立配置和数据。禁止将生产实例整体切换至 Sandbox。
 2. 按环境与 originalTransactionId 识别订阅链，transactionId 识别交易。按购买时间区分周期，结合 signedDate 和撤销状态处理重复与乱序。旧周期退款不能覆盖后续有效续订。
 3. 使用 Apple 的 purchaseDate 和 expiresDate。月底、闰年和 Sandbox 加速周期均以真实毫秒时间为准。取消自动续订后保留已付有效期，退款和撤销按已验证状态重新计算。
-4. **双渠道待决策。** 已检查的实现优先保留有效 Stripe 权益。网站 Plus Go 用户购买 Apple Pro 时，较高档可能无法即时生效。建议按有效套餐等级择高，同周期已用流量延续，禁止重复补满。上线前验证正反两种购买顺序、单渠道退款、双到期和欠费宽限期。未解决前应避免向已有订阅者重复售卖。
+4. **双渠道选档。** 两边有效时按套餐等级择高，同档优先 Stripe。重叠周期分别保留 VPS 和高速桶已用量。高档过期或退款后恢复另一渠道仍有效的档位。网站的财务入账继续沿用原流程，权益阶段在事务锁内重读订阅。
 5. 订阅状态与财务收入分开核对。记录 Apple 交易标识、币种、价格单位和退款对账差异。仅凭权益生效不能确认 Apple 结算到账。
 
 ## 5. PostgreSQL 跨表事务与多实例验证
@@ -91,6 +91,7 @@ sequenceDiagram
 ~~~sh
 go test ./...
 go test -tags integration ./api -run '^TestAppleIAPPostgres$' -count=3
+go test -tags integration ./api -run 'TestPaidChannel|TestApple' -count=1
 go test -race ./api ./internal/store -run Apple
 go vet ./...
 ~~~
@@ -139,15 +140,15 @@ go vet ./...
 | 客户端 | Flutter analyze 通过，全量 427 通过、1 跳过，IAP 6 项通过，iOS 无签名 Release 61.2 MB | 正式签名和真实购买 |
 | Accounts | go test ./... 与存储层 vet 通过，已拒绝无效通知 | 全仓 vet 遇到既有 overlay_admin.go 第 628 行不可达代码 |
 | 数据库 | PostgreSQL 17.11 临时库，管理、业务和只读审计身份隔离，双业务连接、回滚和重放连续 3 次通过 | 多 Pod 及真实回调并发 |
-| 双渠道 | 内存复现网站 Plus 测试额度 100、Apple Pro 测试额度 500，购买后仍为 100 | 修复后应生效 500，已用额度不重复补发，退款回落仍有效的 Plus |
+| 双渠道 | 内存复现网站 Plus 测试额度 100、Apple Pro 测试额度 500，购买后仍为 100 | 修复后已通过 20 个跨渠道集成用例，真实交易待验 |
 | 发布 | 已核对上线前稳定镜像与 GitOps 声明一致 | 合并、候选镜像、生产分流与最终权益验收分别留证 |
 
-以上 100 和 500 为测试夹具的单位值。测试身份使用临时用户，真实商品额度以第二节为准。双渠道回归成功前暂停生产放量。
+以上 100 和 500 为测试夹具的单位值。测试身份使用临时用户，真实商品额度以第二节为准。上线前另核查生产容量、PostgreSQL 健康与候选探测。
 
 ## 10. 核验来源
 
 - [XConnect 客户端 PR #392](https://github.com/shipyard-products/xconnect-app/pull/392)
-- [Accounts 代码仓库](https://github.com/shipyard-kit/accounts)
+- [Accounts 事务及双渠道权益 PR #394](https://github.com/shipyard-kit/accounts/pull/394)
 - [Apple Sandbox 测试](https://developer.apple.com/documentation/storekit/testing-in-app-purchases-with-sandbox)
 - [Apple 首次提交内购与订阅](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-in-app-purchase)
 - [Apple VPN 应用要求](https://developer.apple.com/app-store/review/guidelines/#vpn-apps)
