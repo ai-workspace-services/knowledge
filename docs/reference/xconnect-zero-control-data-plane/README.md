@@ -108,3 +108,5 @@ tags:
 | `portal` | `console.svc.plus/panel/xconnect-zero` | Zero Trust 控制台 BFF 与前端页面（保持现有 UI 布局点亮功能） |
 
 发布证书和 Vault 路径见 [XConnect 发布证书与 Vault 管理白皮书](13-xconnect-release-signing-vault-whitepaper.zh.md)。
+
+订阅实施与验收见 [XConnect iOS 应用内购买与跨渠道订阅权益白皮书](14-xconnect-ios-iap-whitepaper.zh.md)。

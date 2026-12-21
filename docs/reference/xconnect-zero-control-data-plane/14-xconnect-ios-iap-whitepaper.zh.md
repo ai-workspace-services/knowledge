@@ -1,0 +1,153 @@
+---
+title: XConnect iOS 应用内购买与跨渠道订阅权益白皮书
+description: 从网站套餐映射到 StoreKit 2、Accounts 事务、双实例并发、Sandbox 和渐进发布。
+slug: xconnect-ios-iap-whitepaper
+lang: zh
+tags: [xconnect, ios, storekit, accounts, postgresql, gitops]
+---
+
+# XConnect iOS 应用内购买与跨渠道订阅权益白皮书
+
+**实施与验收计划 · 第 14 篇**　适用于 iOS 主应用 `plus.svc.xconnect`。本文以 1.1.5（27）的审核反馈为起点，记录下一版的代码、配置和验收边界。文中的商品 ID 为拟配置值，实际生效情况以 App Store Connect 和交易回执为准。
+
+## 1. 用户买到了什么
+
+用户可以直接导入自建节点，免注册、免订阅使用。选择托管服务的用户登录 XConnect 后，通过网站 Stripe 或 iOS StoreKit 购买套餐。两条路径都以同一 XConnect 账号的有效权益决定节点和剩余额度。Apple 管理 Apple 续费与退款，网站管理 Stripe 订单。恢复购买只找回既有交易，不能重复发放流量。
+
+Apple 对 1.1.5（27）明确提出 §3.1.1 问题。网站购买的订阅可在 App 内使用，iOS 需要提供对应购买选项。核查范围包括登录后同步的节点、额度、套餐升级以及历史订阅。美国 storefront 外链规则需按发行地区单独处理。[审核指南 §3.1.1 与 §3.1.3(b)](https://developer.apple.com/app-store/review/guidelines/#business)
+
+## 2. 商品与配额基线
+
+[网站商品接口](https://xconnect.svc.plus/api/billing/plans)返回的有效月付目录如下。网站金额以分存储。下表按产品页面标示 GB，服务端以字节计量。客户端价格、币种和周期取 StoreKit 的本地化商品信息。
+
+| 商品 | 网站 planId | 网站月价 | VPS 字节 | 高速字节 | Apple Product ID |
+|---|---|---:|---:|---:|---|
+| Plus Go | PLUS | ¥20 | 32212254720 | 0 | `plus.svc.xconnect.plusgo.monthly` |
+| Plus | PLUS-MONTHLY-2026 | ¥39 | 64424509440 | 0 | `plus.svc.xconnect.plus.monthly` |
+| Pro | PRO-MONTHLY-V2 | ¥59 | 64424509440 | 32212254720 | `plus.svc.xconnect.pro.monthly` |
+
+**映射以 planId 为准。** PLUS 对应 Plus Go。Pro 的 60 GB VPS 和 30 GB 高速分别扣减。验收要核查两类流量和可用节点，单看总数无法确认高速权益正确。
+
+- 商务负责人核对 Plus 年付折扣的实际结账周期、历史年付订单和 iOS 可用权益。若存在独立年付权益，补齐映射后再提交。
+- CUSTOM-AI-CONSULT-2026 是目录中的单次定制项目。拆分人工咨询与数字节点交付，逐项确认在 iOS 消费的权益及购买方式。
+- 同一组建议设 Pro 为最高等级，其次 Plus、Plus Go。升级、降级生效日期以 Apple 交易为准。商品 ID、周期、价格和可售地区由 App Store Connect 负责人复核。
+
+## 3. 购买、恢复与网站同步
+
+~~~mermaid
+sequenceDiagram
+    participant U as iOS 用户
+    participant F as Flutter / StoreKit 2
+    participant S as App Store
+    participant A as Accounts
+    participant P as PostgreSQL
+    U->>F: 登录并查看套餐
+    F->>A: GET /api/account/apple/catalog
+    A-->>F: appAccountToken 与商品映射
+    F->>S: 请求本地化商品并购买
+    S-->>F: 已验证交易 JWS
+    F->>A: POST /api/account/apple/sync
+    A->>P: 锁定账号并写入订阅、账务、配额、分组
+    P-->>A: 提交成功
+    A-->>F: HTTP 200
+    F->>S: finish
+    F->>A: 刷新用量、访问状态和节点
+    S->>A: Notifications V2 续费或退款通知
+~~~
+
+| 接口 | 调用方与契约 | 验收重点 |
+|---|---|---|
+| GET /api/billing/plans | Portal 读取动态目录 | 有效商品与内部主键一致 |
+| POST /api/auth/stripe/checkout、GET /api/auth/subscriptions | 网站发起订单、读取订阅 | 已购用户登录即可同步，避免再次付费 |
+| GET /api/account/apple/catalog | 登录态返回 appAccountToken 和 products 列表 | 账号切换后刷新，缺少商品时可重试 |
+| POST /api/account/apple/sync | 登录态提交 signedTransactionInfo | 核对用户归属、签名、环境、商品及周期，成功提交后返回 200 |
+| POST /api/billing/apple/notifications | Apple 发送 signedPayload | 验证外层和交易签名，校验应用与环境，重复投递幂等 |
+| GET /api/auth/network-access、/api/account/usage/summary、/api/agent-server/v1/nodes | 客户端刷新 | 对照套餐、节点、实际用量及网络访问结果 |
+
+购买取消时保留原权益。待批准时显示等待状态。支付后断网、应用退出或服务端返回失败，保留未完成交易供重试。换机后使用原 Apple 账号与 XConnect 账号执行恢复，读取当前权益及未完成交易。跨账号认领应被拒绝。用户切换账号时检查旧回调不会刷新新账号的权益。
+
+## 4. 服务端不变量与冲突处理
+
+1. 验证 Apple 根证书链、签名用途、交易签名、Bundle ID、环境、商品与 appAccountToken。生产通知核对 App Apple ID。生产与 Sandbox 各使用独立配置和数据。禁止将生产实例整体切换至 Sandbox。
+2. 按环境与 originalTransactionId 识别订阅链，transactionId 识别交易。按购买时间区分周期，结合 signedDate 和撤销状态处理重复与乱序。旧周期退款不能覆盖后续有效续订。
+3. 使用 Apple 的 purchaseDate 和 expiresDate。月底、闰年和 Sandbox 加速周期均以真实毫秒时间为准。取消自动续订后保留已付有效期，退款和撤销按已验证状态重新计算。
+4. **双渠道待决策。** 已检查的实现优先保留有效 Stripe 权益。网站 Plus Go 用户购买 Apple Pro 时，较高档可能无法即时生效。建议按有效套餐等级择高，同周期已用流量延续，禁止重复补满。上线前验证正反两种购买顺序、单渠道退款、双到期和欠费宽限期。未解决前应避免向已有订阅者重复售卖。
+5. 订阅状态与财务收入分开核对。记录 Apple 交易标识、币种、价格单位和退款对账差异。仅凭权益生效不能确认 Apple 结算到账。
+
+## 5. PostgreSQL 跨表事务与多实例验证
+
+目标是在一次数据库事务中获取用户级事务锁、读取最新订阅、计算有效套餐、更新 subscriptions、account_billing_profiles、account_quota_states 和 users，再提交。所有下游读写必须使用同一个事务连接。任何必要步骤失败都向上传递错误并回滚。提交成功后再通知客户端刷新。不同实例共享 PostgreSQL 锁，锁冲突可重试。
+
+| 用例 | 操作 | 通过标准 |
+|---|---|---|
+| 原子回滚 | 在订阅与账务写入后，让测试库配额触发器抛错 | 四张表前后快照相同，移除故障后可重试 |
+| 两实例争用 | A 持锁暂停，B 通过独立连接处理同账号 | B 看不到部分写入，冲突返回可重试错误，A 提交后 B 重放成功 |
+| 幂等 | 首购后消耗部分流量，再恢复和重放通知 | 订阅唯一，剩余额度维持消费后数值 |
+| 账号隔离 | A 阻塞期间处理另一用户 | 另一用户可独立提交，无跨账号归属 |
+| 渠道交错 | 网站续费、Apple 通知、定时过期清理并发 | 以最终有效订阅为准，检查账务、额度和分组一致 |
+
+在 Accounts 仓库使用隔离的临时 PostgreSQL 实例执行。集成测试需要本机 PostgreSQL 工具链。记录测试次数、版本、失败点和重试结果。多连接测试与真实多 Pod 联调分别留证。
+
+~~~sh
+go test ./...
+go test -tags integration ./api -run '^TestAppleIAPPostgres$' -count=3
+go test -race ./api ./internal/store -run Apple
+go vet ./...
+~~~
+
+## 6. 分工、依赖和交付顺序
+
+| 编号 | 负责人 | 依赖 | 交付与完成条件 |
+|---|---|---|---|
+| A1 | 产品、账务 | 网站目录 | 冻结三档商品映射，核查年付、定制和双渠道冲突 |
+| A2 | App Store Connect 负责人 | A1 | 检查付费协议，创建订阅组及三个自动续订商品，补齐价格、地区、名称、描述、审核截图 |
+| B1 | Accounts | A1 | 商品目录、交易验证、通知、恢复、过期回收及数据库事务通过测试 |
+| B2 | 账务、QA | B1 | 完成并发、回滚、重放和 Stripe 冲突矩阵，核对实际权益 |
+| C1 | Flutter、iOS | A1 | 商品加载、购买、恢复、管理订阅、待批准、失败重试和中英文文案 |
+| C2 | 客户端 QA | C1 | 自建免登录、服务地址校验、切换账号和无签名构建通过 |
+| D1 | 发布负责人 | B2、C2 | 记录两个 PR、CI、main SHA、镜像摘要与旧版回退引用 |
+| D2 | 运维 | D1 | 候选实例健康、鉴权和通知拒绝测试通过，逐步切流并复查生产版本 |
+| E1 | iOS QA、Accounts | A2、B2、C2 | 隔离 Sandbox 真机首购、恢复、退款、续订与节点连接验收 |
+| E2 | 提审负责人 | D2、E1 | 核对隐私披露、审核账号、商品关联与版本，提交首批订阅及新构建 |
+
+## 7. Sandbox 与审核验收
+
+使用普通测试用户和 Sandbox Apple Account。先核对客户端实际访问的后端及其验证环境。默认账号服务限制与 Sandbox 路由必须同时满足。测试人员记录构建号、环境、商品、交易标识末位、用量前后值、节点类别及断开结果。凭据、交易原文和私钥留在受控系统。
+
+- [ ] 空白安装免登录导入自建配置，连接、访问、断开、重连。
+- [ ] 三档分别首购，验证本地化价格、周期、收据归属、节点及流量分桶。
+- [ ] 取消、待批准、付款后强退、断网重试、同账号换机恢复及跨账号拒绝。
+- [ ] 加速续订、降级、退款、到期和通知乱序。测试漏通知后的恢复及对账。
+- [ ] 网站已购用户登录后直接同步。核对跨渠道冲突，避免重复收费。
+- [ ] 实测系统 VPN 授权、Safari 访问、DNS、断开后网络恢复。审核专用账号的独立授权无法代替普通付费用户测试。
+- [ ] 购买或首次使用前展示 VPN 数据披露。核实日志字段、三天保留策略、托管方处理范围及隐私政策。审核备注说明自建、网站已购和 Apple 购买路径。
+
+## 8. 渐进发布与回退
+
+生产现有链路为 GitOps → Flux → Flagger → Traefik。蓝侧为当前稳定实例，绿侧为候选实例。现有配置采用加权金丝雀，分析间隔 15 秒，每次增加 10%，最高 50%，失败阈值 5。独立蓝绿一次切换需要另一套配置。发布前重新读取集群实际策略。
+
+1. 核对 GitOps 中的 image、IMAGE 和 /api/ping 返回值。保留完整旧镜像引用。候选镜像从 main 构建证据提取，核对提交和不可变摘要。
+2. 在候选侧验证 /api/ping、匿名访问目录和同步返回 401、无效通知返回 400。确认现有网站登录和同步正常，再逐步放量。
+3. 观察 Flagger 事件、错误率、锁等待、同步失败、重复授予以及 Stripe 用户权益。发现越权、重复发放或错误降级，立即停止晋级并回退。
+4. 回退通过 GitOps 恢复旧镜像两处引用，核对 Flux、稳定实例和公网版本。保留已入账交易，按交易链逐项对账，避免回退时清空用户流量。若旧版缺少通知接收能力，恢复后补拉遗漏事件。
+5. 生产验收记录应含 GitOps PR、实际镜像、时间、候选与稳定版本、接口返回码及普通用户验证。真实交易验收独立于 HTTP 健康探测。
+
+## 9. 实施与验证记录
+
+| 项目 | 已取得证据 | 尚需验证 |
+|---|---|---|
+| 客户端 | Flutter analyze 通过，全量 427 通过、1 跳过，IAP 6 项通过，iOS 无签名 Release 61.2 MB | 正式签名和真实购买 |
+| Accounts | go test ./... 与存储层 vet 通过，已拒绝无效通知 | 全仓 vet 遇到既有 overlay_admin.go 第 628 行不可达代码 |
+| 数据库 | PostgreSQL 17.11 临时库，管理、业务和只读审计身份隔离，双业务连接、回滚和重放连续 3 次通过 | 多 Pod 及真实回调并发 |
+| 双渠道 | 内存复现网站 Plus 测试额度 100、Apple Pro 测试额度 500，购买后仍为 100 | 修复后应生效 500，已用额度不重复补发，退款回落仍有效的 Plus |
+| 发布 | 已核对上线前稳定镜像与 GitOps 声明一致 | 合并、候选镜像、生产分流与最终权益验收分别留证 |
+
+以上 100 和 500 为测试夹具的单位值。测试身份使用临时用户，真实商品额度以第二节为准。双渠道回归成功前暂停生产放量。
+
+## 10. 核验来源
+
+- [XConnect 客户端 PR #392](https://github.com/shipyard-products/xconnect-app/pull/392)
+- [Accounts 代码仓库](https://github.com/shipyard-kit/accounts)
+- [Apple Sandbox 测试](https://developer.apple.com/documentation/storekit/testing-in-app-purchases-with-sandbox)
+- [Apple 首次提交内购与订阅](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-in-app-purchase)
+- [Apple VPN 应用要求](https://developer.apple.com/app-store/review/guidelines/#vpn-apps)
