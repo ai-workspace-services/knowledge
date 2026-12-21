@@ -6,6 +6,30 @@
 
 GitHub 仓库地址属于组织。各组织通过 Topics、README 导航和 Teams 归类。每个仓库逐一迁移并核对 Actions、OIDC、密钥、镜像、Release 和外部调用。fork 是否转移、归档或保留需单独评审。
 
+## 推荐组织与产品目录
+
+| 目标组织 | 逻辑目录 | 覆盖范围 |
+| --- | --- | --- |
+| Shipyard · shipyard-kit | Core、Portal、应用插件、内容与社区 | 身份与计费、产品门户、内容及版本分发。Core 先稳定契约，服务保留现有写入边界。 |
+| Products · shipyard-products | XConnect、XWorkmate、Agentic Desktop、产品生态 | 三个首批客户端、产品控制面、Agent 应用及其插件。fork 单独标注来源。 |
+| Infra · ai-workspace-infra | GitOps、IaC、Playbooks、Observability、网关 | 现有基础设施组织继续承接，Fluxgate 候选迁入此处。 |
+
+逻辑目录通过组织首页、仓库 Topics 和按需设置的 Teams 呈现。仓库仍为独立仓库，单独维护分支、Issue、Release、Actions 和权限。
+
+## 逐批迁移与验收
+
+| 批次 | 代表仓库 | 门槛 |
+| --- | --- | --- |
+| 0 · 基线 | 全部仓库 | 记录仓库 ID、源和目标组织、默认分支、fork 上游、可见性、Release、密钥名称、Actions 与外部消费者。 |
+| 1 · XConnect One | shipyard-products/xconnect-one | 已转移。新 OIDC 登录、R2 与 OSS 路径已验证。Distribution 通知密钥路径缺失，实际通知待验证。 |
+| 2 · XConnect App | ai-workspace-xstream/xconnect-app | 一次只迁移一个。先核对 Vault OIDC、Apple / Android / Windows 签名、商店、分发、工作流调用和密钥作用范围。 |
+| 3 · XWorkmate App | ai-workspace-lab/xworkmate-app | 按同样方式验证平台矩阵、版本分发及组织级 Actions 依赖。 |
+| 4 · 其他产品服务 | 控制面、Bridge、任务编排、桌面项目与插件 | 按调用链与数据所有权分批，迁移前在目标组织核对同名仓库。 |
+| 5 · Infra 与 fork | Fluxgate、观测组件和上游 fork | 核对镜像、依赖锁定、上游同步及部署引用，逐仓库选择迁移、保留或归档。 |
+| 6 · 导航整合 | 组织主页、docs 与发布目录 | 在仓库迁移验收后调整主页、Logo、文档与索引，逐项解决重名。 |
+
+初始 GitHub API 清单只证明调用方能看到的公开仓库。私有仓库、组织级密钥、应用安装、保护规则和外部系统引用需使用相应权限进一步核验。当前 CLI 对原组织级 Actions 密钥清单返回 403，因此不能据此判断依赖为空。
+
 ## 全量仓库
 
 ### Shipyard
