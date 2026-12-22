@@ -341,3 +341,10 @@ skills/  scripts/  assets/
 - 本索引的链接均为仓库内相对路径，可用 `python3` 脚本校验无死链；新增文档后请同步在对应分类登记。
 - 标注 draft / review-draft / proposed-not-applied / implementation-plan 的条目不代表已实施或已验收。
 - 尚未撰写的 Radar 资讯稿、Argo CD 与 DevSecOps 基线章节不预建空文件，写好正文后再新增并登记。
+
+## License
+
+`Apache-2.0 AND LicenseRef-MITNC-1.0`
+
+- Primary license: [LICENSE](LICENSE) (Apache License 2.0)
+- Supplemental addendum: [LICENSE-MITNC-1.0](LICENSE-MITNC-1.0) (NO CLAUDE License / `MITNC-1.0`, referencing https://github.com/the-shop/mitnc; applies only to Shipyard original works and modifications while preserving upstream/third-party notices)
