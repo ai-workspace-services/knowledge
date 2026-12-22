@@ -45,8 +45,8 @@ tags:
 | `badgeZh` / `badgeEn` | `静态治理` / `Static Arch` |
 | `titleZh` | `静态分析、代码质量与架构约束治理闭环` |
 | `titleEn` | `Static Analysis, Code Quality & Architecture Governance Loop` |
-| `summaryZh` | `基于纯开源 CLI 工具栈按「PR 质量门禁 / 架构约束棘轮 / 周度清理巡检」三层职责矩阵执行 4-Bot 静态治理，覆盖死代码清理、依赖边界、高危 SQL/GitOps 校验与 90 天重构热点排序。` |
-| `summaryEn` | `Run a pure open-source CLI 4-bot governance loop across PR quality gates, architecture boundary ratchets, and weekly tech-debt audits covering dead code, dependency boundaries, risky SQL/GitOps checks, and 90-day churn hotspots.` |
+| `summaryZh` | `基于纯开源 CLI 工具栈按「PR 质量门禁 / 架构约束棘轮 / 周度清理巡检」三层职责矩阵执行 4-Bot 静态治理，覆盖死代码清理、依赖边界、高危 SQL/GitOps、Ansible/IaC（ansible-lint / tflint / Checkov / Trivy）与跨仓目录布局契约（ls-lint / Conftest）及 90 天重构热点排序。` |
+| `summaryEn` | `Run a pure open-source CLI 4-bot governance loop across PR quality gates, architecture boundary ratchets, and weekly tech-debt audits covering dead code, dependency boundaries, risky SQL/GitOps, Ansible/IaC (ansible-lint / tflint / Checkov / Trivy), cross-repo directory-layout contracts (ls-lint / Conftest), and 90-day churn hotspots.` |
 | `deliverableZh` | `三层静态治理矩阵 + 统一周报 Issue（可删 Top 10 / 重构热点 Top 10 / 架构债） + 隔离 worktree 修复 PR + 人工放行检查单` |
 | `deliverableEn` | `3-Layer Governance Matrix + Unified Weekly Audit Issue (Deletable Top 10 / Refactor Hotspots / Arch Debt) + Isolated Worktree Fix PR + Human Sign-Off Checklist` |
 | `hasHumanGate` | `true`（强制启用规则阻断升级、大面积删代码 PR 与高危清理前的人工审批闸门） |
@@ -70,9 +70,9 @@ flowchart LR
 
 | 角色 ID | 中文 / 英文标签 | 权限边界 | 泛化核心职责 |
 | :--- | :--- | :--- | :--- |
-| `quality-auditor` | `Quality-Auditor (质量与死代码审计)` / `Quality-Auditor (Quality & Dead Code)` | **严格只读** | 盘点各仓库既有 CI、测试与静态检查基线；运行 `Knip`、`deadcode`、`golangci-lint`（`unused`/`unparam`/`gocognit`/`nestif`）、`jscpd`、`gitleaks` 与 `actionlint`，结合 90 天 `git log` Churn 输出「可立刻删除 Top 10」与「重构热点 Top 10」，并显式区分 `ok` / `skipped` / `failed` 状态（严禁假绿）。 |
-| `arch-guard` | `Arch-Guard (架构边界与配置守卫)` / `Arch-Guard (Arch & Config Guard)` | **严格只读** | 校验跨层与循环依赖（`dependency-cruiser` / `golangci-lint` `depguard`）、`Opengrep` 遗留命名与不安全模式规则、`Squawk` / `SQLFluff` PostgreSQL 迁移高危 DDL 检查、`KubeLinter` / `kubeconform` / `flux-local` K8s 与 GitOps 配置合规性，以及严格只读角色的 DB 僵尸索引巡检口径。 |
-| `cleanup-fixer` | `Cleanup-Fixer (规则落地与安全清理)` / `Cleanup-Fixer (Rule & Cleanup PR)` | **隔离 `worktree` 读写** | 在独立 Git `worktree` 中按三阶段小步快跑提交最小变更：落地 YAML/TOML 工具配置、补齐共享 `reusable-static-audit.yml` 与周报渲染脚本、清理经双路核验的低风险死代码/僵尸依赖/过期 workflow，并跑通类型检查、单测与回归验证（严格遵守 YAML-only 等仓库硬约束）。 |
+| `quality-auditor` | `Quality-Auditor (质量与死代码审计)` / `Quality-Auditor (Quality & Dead Code)` | **严格只读** | 盘点各仓库既有 CI、测试与静态检查基线；运行 `Knip`、`deadcode`、`golangci-lint`（`unused`/`unparam`/`gocognit`/`nestif`）、`jscpd`、`gitleaks`、`actionlint` 以及 `yamllint`、`ansible-lint`、`ansible-playbook --syntax-check`、`ansible-test`、`tofu fmt -check`（`validate`）、`ls-lint`，结合 90 天 `git log` Churn 输出「可立刻删除 Top 10」与「重构热点 Top 10」，并显式区分 `ok` / `skipped` / `failed` 状态（严禁假绿）。 |
+| `arch-guard` | `Arch-Guard (架构边界与配置守卫)` / `Arch-Guard (Arch & Config Guard)` | **严格只读** | 校验跨层与循环依赖（`dependency-cruiser` / `golangci-lint` `depguard`）、`Opengrep` 遗留命名与不安全模式规则、`Squawk` / `SQLFluff` PostgreSQL 迁移高危 DDL 检查、`KubeLinter` / `kubeconform` / `flux-local` K8s 与 GitOps 配置合规性、Ansible/IaC 静态规范与安全检查（`tflint`、`terraform-docs --output-check`、`Checkov`、`Trivy` `trivy config`、`molecule`）、跨仓目录布局契约（`Conftest` OPA/Rego 与仓内 `repository-layout-contract` / `unittest`），以及严格只读角色的 DB 僵尸索引巡检口径。 |
+| `cleanup-fixer` | `Cleanup-Fixer (规则落地与安全清理)` / `Cleanup-Fixer (Rule & Cleanup PR)` | **隔离 `worktree` 读写** | 在独立 Git `worktree` 中按三阶段小步快跑提交最小变更：落地 YAML/TOML 工具配置、目录布局契约（`.ls-lint.yml`、`Conftest`/布局契约测试）、Ansible/IaC lint 配置、补齐共享 `reusable-static-audit.yml` 与周报渲染脚本、清理经双路核验的低风险死代码/僵尸依赖/过期 workflow，并跑通类型检查、单测与回归验证（严格遵守 YAML-only 等仓库硬约束）。 |
 | `governance-gatekeeper` | `Governance-Gatekeeper (治理闸门与审批)` / `Governance-Gatekeeper (Human Gate)` | **人工审批闸门前置** | 汇总三层矩阵执行完整性、误报收敛证据、回滚预案与统一周报 Markdown；在合入清理 PR、将 `Opengrep` / `depcruise` / `Squawk` 从周报预警升级为 PR Blocking 阻断、修改分支保护规则或发布 DB 索引清理建议前，强制停在人工确认闸门等待签字放行。 |
 
 > [!IMPORTANT]
@@ -97,6 +97,9 @@ flowchart LR
 | **Go** | `go vet ./...`、`go test -race ./...`、`gitleaks`、`actionlint` | `golangci-lint`（`depguard` 包边界 + `errorlint`/`bodyclose`，配合 `--new-from-rev=origin/main`）+ `Opengrep` diff 模式 | `deadcode`（并列展示 `deadcode -test ./...` 与生产入口 `deadcode ./...`）、`golangci-lint`（`unused`/`unparam`/`ineffassign`/`gocognit`/`nestif`）、`jscpd`、`Opengrep` 全仓 + 90 天热点 |
 | **PostgreSQL** | 既有 PG 集成 fixture 测试、`gitleaks`、`actionlint` | `Squawk`（仅扫 PR 新增/修改的 `*.up.sql`，拦截锁表/无并发建索引/高危改列）+ `SQLFluff`（`--dialect postgres`） | `SQLFluff` 全仓债务统计、`jscpd`（SQL 重复脚本）、**只读 DB 巡检**（零扫描大索引、低活性僵尸表、脱敏聚合） |
 | **K8s / Flux / GitOps** | 既有 YAML-only / Schema 校验、`gitleaks`、`actionlint`、`kubeconform`（含 Flux CRD） | 既有仓内校验脚本 + `Opengrep` diff 模式（禁旧镜像前缀、`latest` 无 digest）+ `flux-local test`（仅扫活跃或受改动 overlay） | `KubeLinter` 全仓扫描（活跃路径与规划路径分组展示）、`flux-local diff` 渲染健康检查、`Opengrep` 全仓 + 90 天配置热点 |
+| **Ansible / Playbooks** | `yamllint`、`ansible-playbook --syntax-check`、`ansible-test`（Collection Sanity）、`ansible-lint`（`--profile production` / `shared`）、`gitleaks`、`actionlint` | `ansible-lint` 严格规则（FQCN、Role 标准目录结构、幂等与变量命名）+ `Checkov` / `Trivy`（`trivy config`）增量配置安全校验 + `molecule`（关键 Role 双跑幂等收敛） | `molecule` 全量 Role 集成与收敛回归、`Checkov` / `Trivy` 全仓配置债扫描、`Opengrep` 全仓 + 90 天配置热点 |
+| **Terraform / OpenTofu / IaC** | `tofu fmt -check` / `tofu validate`（兼容 `terraform fmt -check` / `validate`）、`gitleaks`、`actionlint` | `tflint`（含云厂商规则插件，拦未使用变量/输出与废弃属性）、`terraform-docs --output-check`（模块 `README.md` 一致性）、`Checkov` / `Trivy`（`trivy config`）高危安全策略阻断 | `tflint` 全量模块债务统计、`Checkov` / `Trivy` 全仓安全债汇总、`Opengrep` 全仓 + 90 天模块热点 |
+| **跨仓目录结构与命名契约** | `ls-lint`（`.ls-lint.yml` 声明式校验目录层级与 `snake_case` / `kebab-case` 命名）+ 仓内目录布局单元测试（如 `repository-layout-contract` / `unittest`） | `Conftest`（OPA / Rego）约束允许顶层目录与组织红线（如禁业务脚本散落根目录、禁 GitOps 出现 `.json`） | 全仓命名与目录漂移清单、与 `execution-ownership-migration` 归属边界对账 |
 
 ---
 
@@ -108,7 +111,7 @@ flowchart LR
 | :--- | :--- | :--- | :--- |
 | **Phase 1：立刻能删代码** | 建立零常驻周报底座、消除安全/门禁明显盲区、快速产出高置信度可删除候选 | `Knip` + `deadcode` + `Opengrep`（首批 5–10 条通用/遗留模式规则）+ 补齐缺失 `gitleaks` / `go vet` / `actionlint` | 显式声明框架约定入口（如 Next.js App Router、脚本目录）避免 `Knip` 误报；Go 侧区分 `deadcode -test ./...` 与 `deadcode ./...`；`Opengrep` 先在周报收敛至 0 误报，再于 PR 开启 diff-only 阻断。 |
 | **Phase 2：指导重构拆解** | 用依赖边界、代码重复度与 90 天 Churn 热点驱动架构治理 | `jscpd` + `dependency-cruiser` + `golangci-lint`（`depguard` / `gocognit` / `nestif`）+ 90 天热点评分 | 将仓库架构约束（如组件层禁直连服务端层、`internal/*` 禁反向依赖 `cmd/*`）编码进 `.dependency-cruiser.cjs` 与 `.golangci.yml`；PR 侧仅检查 `--new-from-rev=origin/main` 防存量爆炸；周报按 `score = log2(1 + commits_90d) * (1 + cognitive_complexity/20 + duplicated_lines/50)` 排序 Top 10。 |
-| **Phase 3：配置与 DB 债** | 覆盖 GitOps / K8s / Flux 声明健康度与 PostgreSQL 高危 DDL / 僵尸索引 | `kubeconform` + `KubeLinter` + `flux-local` + `SQLFluff` + `Squawk` + 只读 PG 统计视图 | 严格遵守 GitOps 仓 YAML-only 约束（`.kube-linter.yaml`，不提交 `.json` 或执行脚本）；`Squawk` 仅拦截新增/变更 `*.up.sql` 避免改写历史迁移破坏 checksum；DB 只读巡检须在独立只读角色与只读副本就绪后开启，先在非生产/UAT 验证。 |
+| **Phase 3：配置、IaC 与 DB 债** | 覆盖 GitOps / K8s / Flux、Ansible / Terraform / OpenTofu、跨仓目录布局契约与 PostgreSQL 高危 DDL / 僵尸索引 | `kubeconform` + `KubeLinter` + `flux-local` + `ansible-lint` + `yamllint` + `ansible-playbook` / `ansible-test` + `molecule` + `OpenTofu` (`tofu`) + `tflint` + `terraform-docs` + `Checkov` + `Trivy` + `ls-lint` + `Conftest` + `SQLFluff` + `Squawk` + 只读 PG 统计视图 | 严格遵守 GitOps 仓 YAML-only 约束（`.kube-linter.yaml`，不提交 `.json` 或执行脚本）；IaC/Playbooks 仓落地 `.ls-lint.yml`、`ansible-lint --profile production`、自定义目录布局契约测试（如 `repository-layout-contract` / `unittest`）、`tflint`、`terraform-docs --output-check` 与 `trivy config` / `Checkov`；`Squawk` 仅拦截新增/变更 `*.up.sql` 避免改写历史迁移破坏 checksum；DB 只读巡检须在独立只读角色与只读副本就绪后开启，先在非生产/UAT 验证。 |
 
 ---
 
@@ -135,6 +138,7 @@ flowchart LR
 | 高复杂度函数 | `gocognit` / `nestif` | 0 | 0 | ok | 阈值：gocognit > 20 / nestif > 5 |
 | 历史遗留债命中 | `Opengrep` | 0 | 0 | ok | 规则包版本 `v1.0.0` |
 | 配置 / SQL 债 | `KubeLinter` / `SQLFluff` | 0 | 0 | ok | 活跃与非活跃路径分组展示 |
+| Ansible / IaC 与布局债 | `ansible-lint` / `tflint` / `Checkov` / `Trivy` / `ls-lint` / `Conftest` | 0 | 0 | ok | 含目录布局契约测试与模块文档一致性 |
 
 ## 2. 本周可立刻删除 Top 10（死代码 / 孤儿文件 / 僵尸依赖）
 ## 3. 重构热点 Top 10（近 90 天 Churn × 复杂度 / 重复度）
@@ -175,6 +179,17 @@ flowchart LR
 | `flux-local` | Flux Kustomization / HelmRelease 离线渲染与 Diff | Layer 2 / 3 | **Apache-2.0** | https://github.com/allenporter/flux-local |
 | `gitleaks` | 密钥与敏感凭据防泄露门禁 | Layer 1 | **MIT** | https://github.com/gitleaks/gitleaks |
 | `actionlint` | GitHub Actions Workflow 静态语法与安全检查 | Layer 1 | **MIT** | https://github.com/rhysd/actionlint |
+| `ansible-lint` | Ansible Role / Playbook 规范与目录结构校验（`--profile production` / `shared`） | Layer 1 / 2 | **MIT** | https://github.com/ansible/ansible-lint |
+| `yamllint` | YAML 基础语法、缩进与重复键校验 | Layer 1 | **GPL-3.0** | https://github.com/adrienverge/yamllint |
+| `ansible-playbook` / `ansible-test` | Playbook 语法引用校验（`--syntax-check`）与 Collection Sanity 结构检查（`ansible-core`） | Layer 1 | **GPL-3.0** | https://github.com/ansible/ansible |
+| `molecule` | Ansible Role 级容器/隔离集成与双跑幂等收敛测试 | Layer 2 / 3 | **MIT** | https://github.com/ansible/molecule |
+| `ls-lint` | 跨仓目录层级与文件命名风格（`snake_case` / `kebab-case`）YAML 声明式门禁 | Layer 1 / 2 | **MIT** | https://github.com/loeffel-io/ls-lint |
+| `OpenTofu`（`tofu`） | IaC HCL 格式与块引用校验（`tofu fmt -check` / `validate`，兼容 `terraform`） | Layer 1 | **MPL-2.0** | https://github.com/opentofu/opentofu |
+| `tflint` | Terraform / OpenTofu HCL 静态分析（未用变量/输出、废弃属性、云厂商规则插件） | Layer 2 / 3 | **MPL-2.0** | https://github.com/terraform-linters/tflint |
+| `terraform-docs` | IaC 子模块 `README.md` 输入/输出/资源文档一致性校验（`--output-check`） | Layer 2 | **MIT** | https://github.com/terraform-docs/terraform-docs |
+| `Checkov` | 多栈 IaC（Terraform/OpenTofu/Ansible/K8s/Helm/Dockerfile）安全与合规策略扫描 | Layer 2 / 3 | **Apache-2.0** | https://github.com/bridgecrewio/checkov |
+| `Trivy`（`trivy config`） | 多栈 IaC / K8s / Dockerfile 配置安全与最佳实践扫描 | Layer 2 / 3 | **Apache-2.0** | https://github.com/aquasecurity/trivy |
+| `Conftest` | 基于 OPA/Rego 的跨仓目录布局契约与组织红线策略校验（可配合仓内 `repository-layout-contract` / `unittest`） | Layer 2 | **Apache-2.0** | https://github.com/open-policy-agent/conftest |
 
 ### 7.3 必备技能（Skills · MIT 开源）
 
@@ -182,10 +197,15 @@ flowchart LR
 | :--- | :---: | :--- | :--- | :--- |
 | `ci-cd-workflow-spec` | `required: true` | 跨仓复用工作流、动作固定 commit SHA、二进制 SHA-256 校验与防假绿标准 | **MIT** · `ai-workspace-lab` | https://github.com/ai-workspace-lab/xworkspace-core-skills （`skills/engineering-standards/ci-cd-workflow-spec`） |
 | `project-development-standard` | `required: true` | 独立 topic worktree 开发、PR 目标分支、跨仓联动与小步提交规范 | **MIT** · `ai-workspace-lab` | https://github.com/ai-workspace-lab/xworkspace-core-skills （`skills/engineering-standards/project-development-standard`） |
-| `programming-paradigms` | `required: true` | 模块边界划分、分层依赖约束与十二要素架构评审准则 | **MIT** · `ai-workspace-lab` | https://github.com/ai-workspace-lab/xworkspace-core-skills （`skills/engineering-standards/programming-paradigms`） |
-| `github-actions` | 推荐 | Reusable Workflow 输入输出契约、权限收敛与执行完整性设计 | **MIT** · `ai-workspace-lab` | https://github.com/ai-workspace-lab/xworkspace-core-skills （`skills/engineering-standards/github-actions`） |
-| `postgresql-development` | 推荐 | PostgreSQL 迁移安全、索引治理与只读统计视图规范 | **MIT** · `ai-workspace-lab` | https://github.com/ai-workspace-lab/xworkspace-core-skills （`skills/engineering-standards/postgresql-development`） |
+| `programming-paradigms` | `required: true` | 模块边界划分、分层依赖约束与十二要素架构评审准则 | **MIT** · `ai-workspace-lab` | https://github.com/ai-workspace-lab/xworkspace-core-skills （`skills/development-standards/programming-paradigms`） |
+| `github-actions` | 推荐 | Reusable Workflow 输入输出契约、权限收敛与执行完整性设计 | **MIT** · `ai-workspace-lab` | https://github.com/ai-workspace-lab/xworkspace-core-skills （`skills/development-standards/github-actions`） |
+| `postgresql-development` | 推荐 | PostgreSQL 迁移安全、索引治理与只读统计视图规范 | **MIT** · `ai-workspace-lab` | https://github.com/ai-workspace-lab/xworkspace-core-skills （`skills/development-standards/postgresql-development`） |
 | `gitops-canonical-resource-delivery` | 推荐 | GitOps 声明式单源约束、YAML-only 边界与渲染验证规范 | **MIT** · `ai-workspace-lab` | https://github.com/ai-workspace-lab/xworkspace-core-skills （`skills/engineering-standards/gitops-canonical-resource-delivery`） |
+| `ansible-playbook` | 推荐 | Playbook 编排目标与顺序、Role 封装稳定能力、模板只做渲染、`defaults`/环境分离与双跑收敛验证 | **MIT** · `ai-workspace-lab` | https://github.com/ai-workspace-lab/xworkspace-core-skills （`skills/development-standards/ansible-playbook`） |
+| `config-as-code-spec` | 推荐 | Playbooks 与运维工具仓的 CMDB-first 交付、Vault/OIDC、目录/脚本职责与 IaC 交接标准 | **MIT** · `ai-workspace-lab` | https://github.com/ai-workspace-lab/xworkspace-core-skills （`skills/engineering-standards/config-as-code-spec`） |
+| `iac-hcl` | 推荐 | 根模块组装 vs 子模块封装边界、类型明确输入输出、稳定资源标识与 state 地址迁移 | **MIT** · `ai-workspace-lab` | https://github.com/ai-workspace-lab/xworkspace-core-skills （`skills/development-standards/iac-hcl`） |
+| `infrastructure-as-code-spec` | 推荐 | IaC 模块 YAML/Jinja 渲染模式、按环境隔离 state、禁止隐式回退默认值与 IaC→Ansible 交接 | **MIT** · `ai-workspace-lab` | https://github.com/ai-workspace-lab/xworkspace-core-skills （`skills/engineering-standards/infrastructure-as-code-spec`） |
+| `execution-ownership-migration` | 推荐 | 划清 Orchestrator、IaC、GitOps、Artifacts 与 Playbooks 的目录与执行归属，防同一资源多头声明 | **MIT** · `ai-workspace-lab` | https://github.com/ai-workspace-lab/xworkspace-core-skills （`skills/engineering-standards/execution-ownership-migration`） |
 
 ---
 
@@ -195,8 +215,9 @@ flowchart LR
 
 | Workspace ID | 中文 / 英文标签 | 路径提示 (`pathHint`) | 隔离模式 (`role`) | 只读 (`readOnly`) |
 | :--- | :--- | :--- | :--- | :---: |
-| `app-repo` | 应用业务主仓（TS / Go） / Application Repo (TS / Go) | `app-repo` | `worktree` | `false` |
+| `app-repo` | 应用业务主仓 (TS / Go) / Application Repo (TS / Go) | `app-repo` | `worktree` | `false` |
 | `gitops-repo` | GitOps 与基础设施声明仓 / GitOps Declarations Repo | `gitops` | `worktree` | `false` |
+| `iac-playbooks` | IaC 与 Ansible Playbooks 仓 / IaC & Ansible Playbooks Repo | `iac-playbooks` | `worktree` | `false` |
 | `shared-workflows` | 共享复用工作流与规则仓 / Shared Workflows & Rules Repo | `.github` | `reference` | `true` |
 
 ### 8.2 7 维场景配置明细（`CURATED_SCENARIO_CONFIG_DIMENSIONS['static-analysis-arch-governance']`）
@@ -204,7 +225,8 @@ flowchart LR
 | 维度 | 配置项 ID | 契约详情 |
 | :--- | :--- | :--- |
 | **1. 知识库 (`knowledgeBases`)** | `static-governance-matrix` | 三层静态分析矩阵与三阶段演进规范（`sourceHint: static-analysis-arch-governance`, `scope: shared`, `readOnly: true`） |
-| | `ci-cd-workflow-standards` | CI/CD 防假绿与动作固定 SHA 规范（`sourceHint: ci-cd-workflow-spec`, `scope: shared`, `readOnly: true`） |
+| | `ci-cd-workflow-standards` | CI/CD 防假绿、SHA 固定与复用工作流规范（`sourceHint: ci-cd-workflow-spec`, `scope: shared`, `readOnly: true`） |
+| | `repo-layout-iac-ansible-specs` | Ansible / IaC 与跨仓目录布局契约规范（`sourceHint: execution-ownership-migration / config-as-code-spec / infrastructure-as-code-spec`, `scope: shared`, `readOnly: true`） |
 | | `deja-tech-debt-baselines` | `/deja` 历史技术债基线、豁免白名单与清理复盘库（`sourceHint: dsh-deja`, `scope: local`, `readOnly: false`） |
 | **2. 自动化 (`automations`)** | `weekly-static-debt-audit` | 每周一 `30 1 * * 1`（`01:30 UTC` / 北京时间 `09:30`）：全仓只读周度清理巡检与 90 天热点汇总（`owner: xworkmate`, `mode: read-only`） |
 | | `pr-quality-arch-gate` | `manual` / PR 触发：Layer 1 质量门禁与 Layer 2 架构增量棘轮（`owner: shared`, `mode: read-only`） |
@@ -212,11 +234,11 @@ flowchart LR
 | **3. 任务接入 (`taskIngestions`)** | `github-pr-static-gate` | GitHub PR 质量与架构约束检查事件（`source: GitHub Actions / dsh-connectors`, `triggerType: webhook`, `targetHint: quality-auditor`） |
 | | `weekly-tech-debt-cron` | 每周一 01:30 UTC 定时静态巡检与周报 Issue 触发（`source: GitHub Actions schedule`, `triggerType: poll`, `targetHint: arch-guard`） |
 | | `manual-arch-audit-brief` | 人工发起跨仓静态盘点、新规则灰度或阶段推进 Brief（`source: XWorkmate Governance Brief`, `triggerType: manual`, `targetHint: quality-auditor`） |
-| **4. Skills (`requiredSkills`)** | — | 见第 7.3 节（必选 3 项 + 推荐 3 项，全 MIT 开源） |
+| **4. Skills (`requiredSkills`)** | — | 见第 7.3 节（必选 3 项 + 推荐 8 项，共 11 项全 MIT 开源） |
 | **5. MCP 服务 (`mcpServices`)** | `github-mcp` | GitHub MCP（`endpoint: https://api.githubcopilot.com/mcp/`, `authRef: GITHUB_TOKEN / OIDC`, `readOnly: true`, `required: true`） |
 | **6. 消息通道 (`messageChannels`)** | `dsh-static-governance-thread` | XWorkmate 静态治理主会话 Thread（`provider: dsh`, `target: #static-governance`, `botIdentity: @Governance-Captain`, `mode: Local Session Thread`） |
 | | `slack-arch-governance-gate` | 可选 `#eng-governance` 周报播报与人工审批通道（`provider: slack`, `target: #eng-governance`, `botIdentity: @XWorkmate Governance`, `mode: 可选 · Socket Mode (dsh-slack)`, `authRef: DSH_SLACK_TOKEN（可选）`） |
-| **7. 协作拓扑 (`collaboration`)** | 编排、审批与降级策略 | 拓扑：`quality-auditor (只读质量/死代码) + arch-guard (只读架构/SQL/GitOps) -> cleanup-fixer (worktree 增量修复) -> governance-gatekeeper (人工闸门)`；`threadIsolation: true`，`mentionOnly: true`，`maxBotRelays: 4`；合入删代码 PR、升级 Blocking 规则、修改分支保护或输出 DB 索引删除动作前必须人工签字放行；当 GitHub MCP 或远端连接离线时，自动降级为纯本地开源 CLI（`knip`/`deadcode`/`golangci-lint`/`jscpd`/`depcruise`/`opengrep`/`sqlfluff`/`squawk`/`kubelinter`/`flux-local`/`gitleaks`/`actionlint`）执行并输出离线 Markdown 周报。 |
+| **7. 协作拓扑 (`collaboration`)** | 编排、审批与降级策略 | 拓扑：`quality-auditor (只读质量/死代码) + arch-guard (只读架构/SQL/GitOps/IaC/Ansible/Layout) -> cleanup-fixer (worktree 增量修复) -> governance-gatekeeper (人工闸门)`；`threadIsolation: true`，`mentionOnly: true`，`maxBotRelays: 4`；合入删代码 PR、升级 Blocking 规则、修改分支保护或输出 DB 索引删除动作前必须人工签字放行；当 GitHub MCP 或远端连接离线时，自动降级为纯本地开源 CLI（`knip` / `deadcode` / `golangci-lint` / `jscpd` / `depcruise` / `opengrep` / `sqlfluff` / `squawk` / `kubelinter` / `kubeconform` / `flux-local` / `gitleaks` / `actionlint` / `ansible-lint` / `yamllint` / `ansible-playbook` / `ansible-test` / `molecule` / `ls-lint` / `tofu` / `tflint` / `terraform-docs` / `checkov` / `trivy` / `conftest`）执行并输出离线 Markdown 周报。 |
 
 ---
 
@@ -224,16 +246,16 @@ flowchart LR
 
 * **中文启动模板（`promptZh`）**：
   > 请作为 AgentTeams Captain 启动「静态分析、代码质量与架构约束治理闭环」4-Bot 协同 DAG（零常驻服务、纯开源 CLI 优先、写操作与规则升级停在人工审批闸门）：
-  > 1. **quality-auditor（只读质量与死代码审计）**：盘点目标仓库现有 CI 与静态检查缺口，运行 `Knip` / `deadcode` / `golangci-lint` / `jscpd` / `gitleaks` / `actionlint`，结合 90 天 `git log` Churn 输出「可立刻删除 Top 10」与「重构热点 Top 10」，并逐项标注 `ok`/`skipped`/`failed`（严禁假绿）；
-  > 2. **arch-guard（只读架构边界与配置/SQL 守卫）**：运行 `dependency-cruiser` / `golangci-lint depguard`、`Opengrep`、`SQLFluff` / `Squawk`、`kubeconform` / `KubeLinter` / `flux-local` 核查跨层依赖、遗留命名、高危 DDL 与 GitOps 配置合规性（严格遵守仓库 YAML-only 等硬约束）；
-  > 3. **cleanup-fixer（隔离 worktree 增量落地）**：在独立 `worktree` 按 Phase 1→3 小步提交工具配置、共享复用工作流或高置信度死代码清理补丁，并跑通 typecheck、单元测试与回归检查；
-  > 4. **governance-gatekeeper（治理闸门与人工审批）**：渲染统一周报 Issue 草案（含趋势、Top 10 与执行完整性），在合入清理 PR、将规则升级为 PR Blocking 阻断、调整分支保护或发布 DB 索引清理建议前停在人工审批闸门等待放行。
+  > 1. **quality-auditor（只读质量与死代码审计）**：盘点目标仓库现有 CI 与静态检查缺口，运行 `Knip` / `deadcode` / `golangci-lint` / `jscpd` / `gitleaks` / `actionlint` 以及 `yamllint` / `ansible-lint` / `ansible-playbook --syntax-check` / `ansible-test` / `tofu fmt -check` (`validate`) / `ls-lint`，并结合 90 天 `git log` Churn 输出「可立刻删除 Top 10」与「重构热点 Top 10」，显式标注 `ok`/`skipped`/`failed` 严禁假绿；
+  > 2. **arch-guard（只读架构边界与配置/SQL 守卫）**：运行 `dependency-cruiser` / `golangci-lint depguard`、`Opengrep`、`SQLFluff` / `Squawk`、`kubeconform` / `KubeLinter` / `flux-local` 以及 `tflint` / `terraform-docs --output-check` / `Checkov` / `Trivy` (`trivy config`) / `Conftest` (OPA/Rego) / `molecule` 与仓内目录布局契约测试，核查跨层依赖、历史遗留模式、高危 DDL、IaC/Ansible 安全规范与跨仓目录结构合规性（尊重 YAML-only 等仓库硬约束）；
+  > 3. **cleanup-fixer（隔离 worktree 增量落地）**：在独立 `worktree` 按 Phase 1->3 小步提交规则配置、目录布局契约（`.ls-lint.yml`、`Conftest`/布局契约测试）、Ansible/IaC lint 配置、共享复用工作流或高置信度死代码清理补丁，跑通 typecheck、单测与回归检查；
+  > 4. **governance-gatekeeper（治理闸门与人工审批）**：渲染统一周报 Issue 草案（含趋势、Top 10 与执行完整性），在合入清理 PR、升级规则为 PR Blocking 阻断、调整分支保护或发布 DB 只读索引清理建议前停在人工确认闸门。
 
 * **英文启动模板（`promptEn`）**：
   > Act as AgentTeams Captain and launch the "Static Analysis, Code Quality & Architecture Governance Loop" 4-bot DAG (zero always-on servers, pure open-source CLI stack, human-gated writes and blocking upgrades):
-  > 1. **quality-auditor (read-only quality & dead-code audit)**: inventory existing CI and static check gaps, run `Knip` / `deadcode` / `golangci-lint` / `jscpd` / `gitleaks` / `actionlint` plus 90-day `git log` churn scoring to emit Deletable Top 10 and Refactor Hotspots Top 10 with explicit `ok`/`skipped`/`failed` status (zero false greens);
-  > 2. **arch-guard (read-only architecture, SQL & GitOps guard)**: run `dependency-cruiser` / `golangci-lint depguard`, `Opengrep`, `SQLFluff` / `Squawk`, and `kubeconform` / `KubeLinter` / `flux-local` to verify layer boundaries, legacy patterns, risky DDL, and GitOps config compliance (respecting repo constraints such as YAML-only);
-  > 3. **cleanup-fixer (isolated worktree)**: apply minimal Phase 1–3 tool configs, reusable workflow wiring, or verified low-risk dead-code cleanup PRs inside an isolated worktree and pass typecheck, unit, and regression checks;
+  > 1. **quality-auditor (read-only quality & dead-code audit)**: inventory existing CI and static check gaps, run `Knip` / `deadcode` / `golangci-lint` / `jscpd` / `gitleaks` / `actionlint` plus `yamllint` / `ansible-lint` / `ansible-playbook --syntax-check` / `ansible-test` / `tofu fmt -check` (`validate`) / `ls-lint` and 90-day `git log` churn scoring to emit Deletable Top 10 and Refactor Hotspots Top 10 with explicit `ok`/`skipped`/`failed` completeness (zero false greens);
+  > 2. **arch-guard (read-only architecture, SQL, IaC & GitOps guard)**: run `dependency-cruiser` / `golangci-lint depguard`, `Opengrep`, `SQLFluff` / `Squawk`, `kubeconform` / `KubeLinter` / `flux-local`, plus `tflint` / `terraform-docs --output-check` / `Checkov` / `Trivy` (`trivy config`) / `Conftest` (OPA/Rego) / `molecule` and repository layout contract tests to verify layer boundaries, legacy patterns, risky DDL, IaC/Ansible posture, and directory-layout compliance (respecting repo constraints such as YAML-only);
+  > 3. **cleanup-fixer (isolated worktree)**: apply minimal Phase 1-3 tool configs, directory-layout contracts (`.ls-lint.yml`, `Conftest`/layout contract tests), Ansible/IaC lint configs, reusable workflow wiring, or verified low-risk dead-code cleanup PRs inside an isolated worktree and pass typecheck, unit, and regression checks;
   > 4. **governance-gatekeeper (human approval gate)**: render the unified weekly audit Issue draft with execution completeness and pause at the human approval gate before merging cleanup PRs, promoting rules to PR blocking, changing branch protection, or recommending DB index drops.
 
 ---
