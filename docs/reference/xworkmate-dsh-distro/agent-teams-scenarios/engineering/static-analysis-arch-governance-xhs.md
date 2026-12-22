@@ -1,6 +1,6 @@
 ---
 title: 小红书配套图文：死代码越堆越多、PR 门禁还动不动假绿？纯开源 4-Bot 静态治理闭环来了
-description: XWorkmate 第 10 个场景 static-analysis-arch-governance 小红书配套文案：用纯开源 CLI（Knip/deadcode/golangci-lint/Opengrep/Squawk/KubeLinter）搭建三层职责矩阵与 4-Bot 静态分析治理闭环，零常驻服务、零商业订阅，规则升级前强制人工把关。
+description: XWorkmate 第 10 个场景 static-analysis-arch-governance 小红书配套文案：用纯开源 CLI（Knip/deadcode/golangci-lint/Opengrep/Squawk/KubeLinter/ansible-lint/tflint/Checkov/Trivy/ls-lint/Conftest）搭建三层职责矩阵与 4-Bot 静态分析治理闭环，零常驻服务、零商业订阅，规则升级前强制人工把关。
 slug: xworkmate-dsh-distro-scenario-engineering-static-analysis-arch-governance-xhs
 lang: zh
 tags:
@@ -35,9 +35,9 @@ tags:
 XWorkmate 第 10 个通用场景「静态分析、代码质量与架构约束治理闭环（`static-analysis-arch-governance`）」把 **零常驻纯开源 CLI** 和 **4-Bot 协同** 揉成了一套可渐进落地的工程闭环：
 
 **1️⃣ 三层职责严格拆开，绝不拿历史债卡新 PR**
-- **Layer 1（PR 快速质量门禁 · 硬红灯）**：`tsc` / `go vet` / `gitleaks` / `actionlint` / `kubeconform`，3–5 分钟兜住底线，**禁用 `continue-on-error: true` 杜绝假绿**。
-- **Layer 2（PR 架构约束棘轮 · 只拦新增）**：`dependency-cruiser`、`golangci-lint depguard`、`Opengrep` diff 模式与 `Squawk` 增量 DDL 检查，让存量债务只降不升。
-- **Layer 3（周度清理巡检 · 永不拦 PR）**：每周一自动跑 `Knip`、`deadcode`、`jscpd`、`SQLFluff`、`KubeLinter`、`flux-local` 与 90 天 Git Churn 热点，统一汇总成一份周报 Issue。
+- **Layer 1（PR 快速质量门禁 · 硬红灯）**：`tsc` / `go vet` / `gitleaks` / `actionlint` / `kubeconform` / `yamllint` / `ansible-lint` / `tofu fmt -check` / `ls-lint`，3–5 分钟兜住底线，**禁用 `continue-on-error: true` 杜绝假绿**。
+- **Layer 2（PR 架构约束棘轮 · 只拦新增）**：`dependency-cruiser`、`golangci-lint depguard`、`Opengrep` diff 模式、`Squawk` 增量 DDL、`tflint`、`terraform-docs --output-check`、`Checkov` / `Trivy`、`Conftest` 与目录布局契约测试，让存量债务只降不升。
+- **Layer 3（周度清理巡检 · 永不拦 PR）**：每周一自动跑 `Knip`、`deadcode`、`jscpd`、`SQLFluff`、`KubeLinter`、`flux-local`、`molecule` 与 90 天 Git Churn 热点，统一汇总成一份周报 Issue。
 
 **2️⃣ 4-Bot 读写分离，先审后改再签字**
 - `quality-auditor`（只读）抓死代码、重复块与 90 天重构热点；
@@ -45,8 +45,8 @@ XWorkmate 第 10 个通用场景「静态分析、代码质量与架构约束治
 - `cleanup-fixer`（隔离 `worktree`）按 Phase 1→3 小步提交规则配置与低风险清理 PR；
 - `governance-gatekeeper`（`hasHumanGate: true`）把关最终周报与放行闸门。
 
-**3️⃣ 100% 开源免费 CLI 栈，零常驻服务零订阅墙**
-全程基于 `Knip`、`deadcode`、`golangci-lint`、`jscpd`、`dependency-cruiser`、`Opengrep`、`SQLFluff`、`Squawk`、`KubeLinter`、`flux-local`、`gitleaks`、`actionlint` 等开源 CLI，不绑任何专有插件；就算远端 GitHub MCP 离线也能在本地直接跑通并输出离线周报。
+**3️⃣ 24 个纯开源免费 CLI + 11 个 MIT Skills，零常驻服务零订阅墙**
+全程基于 `Knip`、`deadcode`、`golangci-lint`、`jscpd`、`dependency-cruiser`、`Opengrep`、`SQLFluff`、`Squawk`、`KubeLinter`、`kubeconform`、`flux-local`、`gitleaks`、`actionlint`、`ansible-lint`、`yamllint`、`ansible-playbook`/`ansible-test`、`molecule`、`ls-lint`、`OpenTofu`、`tflint`、`terraform-docs`、`Checkov`、`Trivy`、`Conftest` 等开源 CLI，不绑任何专有插件；就算远端 GitHub MCP 离线也能在本地直接跑通并输出离线周报。
 
 **4️⃣ 明确防呆红线，删代码和升门禁必须人类拍板**
 任何大面积删除代码、把告警规则升级为 PR 硬阻断、改动分支保护，或根据只读副本统计提出 DB 索引清理建议，都强制停在 `governance-gatekeeper` 人工审批闸门前。
@@ -55,6 +55,6 @@ XWorkmate 第 10 个通用场景「静态分析、代码质量与架构约束治
 
 ## 行动号召（CTA）
 
-想给你的 TS / Go / PostgreSQL / GitOps 仓库做一次无痛减负？打开 **XWorkmate → Bot 团队（AgentTeams）**，在「工程协同 (`engineering`)」分类找到 **「静态分析、代码质量与架构约束治理闭环」**，一键启动 4-Bot 治理闭环！
+想给你的 TS / Go / PostgreSQL / GitOps / Ansible / IaC 仓库做一次无痛减负并锁死目录布局规范？打开 **XWorkmate → Bot 团队（AgentTeams）**，在「工程协同 (`engineering`)」分类找到 **「静态分析、代码质量与架构约束治理闭环」**，一键启动 4-Bot 治理闭环！
 
 #AI工作流 #AgentTeams #XWorkmate #静态分析 #代码质量 #架构治理 #技术债 #DevSecOps #开源工具 #软件工程
