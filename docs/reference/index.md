@@ -233,3 +233,5 @@ GitHub 组织入口：[ai-workspace-infra](https://github.com/ai-workspace-infra
 - [开发环境工具清单](dev-environment-toolchain.zh.md)
 - [Stripe 环境隔离规划](stripe-environments.zh.md)
 - [Stripe 多主体混合架构与平迁指南（HK + US）](stripe-multi-entity-architecture.zh.md)
+- [XConnect 项目文档归并索引（架构 / 规划 / 需求 / 故障复盘 / 运行手册）](xconnect-docs/README.md)
+- [EXPORTER_NODE_ID 唯一性约束与重复标识引发账单乒乓循环处置](platform-delivery/observability/2026-11-23-exporter-node-id-uniqueness-and-billing-pingpong.md)

@@ -44,3 +44,4 @@
 - 控制台与节点 / 订阅管理：[https://xconnect.svc.plus/panel](https://xconnect.svc.plus/panel)
 - 单台 VPS 443 端口一键自建脚本（Fluxgate-443）：[https://github.com/ai-workspace-xstream/Xray-examples/tree/main/Fluxgate-443](https://github.com/ai-workspace-xstream/Xray-examples/tree/main/Fluxgate-443)
 - 技术支持邮箱：`support@xworktech.com`
+- XConnect 项目架构、规划、运行手册与故障复盘归并索引：[docs/reference/xconnect-docs/](../xconnect-docs/README.md)
