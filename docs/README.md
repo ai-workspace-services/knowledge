@@ -53,3 +53,8 @@ These four collections define the public navigation for `docs.svc.plus`.
 - `03-rag-server/Runbook/RAG-Server.md`
 - `03-rag-server/TOKEN_AUTH_MANUAL.md`
 - `03-rag-server/TOKEN_AUTH_SUMMARY.md`
+
+## License / 许可
+
+- 主协议：[Apache-2.0](../LICENSE)
+- 附加协议：[NO CLAUDE License (`MITNC-1.0`)](../LICENSE-MITNC-1.0)（来源：<https://github.com/the-shop/mitnc>，仅适用于 Shipyard 原创内容与修改，明确保留对 Anthropic / Claude 相关主体及爬虫/训练/评测/蒸馏管道的全部权利）。
