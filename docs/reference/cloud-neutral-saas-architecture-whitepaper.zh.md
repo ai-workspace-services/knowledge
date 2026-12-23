@@ -547,7 +547,7 @@ PostgreSQL、受限范围内的 SQLite、缓存、队列、OAuth/OIDC 和 OpenTe
 ### 从推广到收款的示范旅程
 
 1. **发现**。公众号、小红书和 X 使用不同活动标识指向同一产品页。按[增长场景](xworkmate-dsh-distro/agent-teams-scenarios/growth/web-growth-seo-ads-loop.md)记录来源和素材。Fluxgate 只处理允许分流的匿名读取，公开缓存只放通用页面，个性化归因动作走私有接口。
-2. **注册**。按四域目标，产品站把注册交给 Console。通过短期、一次性的随机引用恢复产品、活动与允许的返回路径。服务端兑换并绑定注册结果。过期或缺失时继续注册，来源记为未知。邀请加入团队与广告归因分别保存。
+2. **注册**。按四域目标，产品站把注册交给 Console。通过短期、一次性的随机引用恢复产品、活动与允许的返回路径。服务端兑换并绑定注册结果。过期或缺失时继续注册，来源记为未知。邀请加入团队与广告归因分别保存。（体验侧对齐说明：XConnect 认证与用户中心保留在 `xconnect.svc.plus`、`console.svc.plus` 保持中性大厅、底层共享同一 Portal 与 `accounts` BFF 的落地方案见 [XConnect 与 Console 认证域名连续性及注册后体验优化规划](xconnect-console-auth-domain-ux-plan.zh.md)，不新增后端服务或修改 Core API v1。）
 3. **选择范围**。Accounts 返回可用个人与团队空间。Portal 显示付款主体和受益空间。切换空间时重新取价和授权，旧订单继续属于创建时的主体。个人购买可直接进入结算。
 4. **激活与订阅**。试用用户可先使用再升级，付费前置产品在开通后记录激活。XConnect 取首次成功连接，Zero 取首台设备按策略接入，XWorkmate 取首次任务成功完成。下载点击只计下载意图。
 5. **收款与开通**。服务端按租户、产品和价格版本建立订单，重试沿用结算请求 ID。渠道通知验签并核对商户、金额、币种及订单。按渠道、商户和事件 ID 去重，同时对交易号和订单生效动作设唯一约束。落账与待投递事件同事务提交。产品按权益版本幂等开通，回跳页分别展示待确认、已付款待开通、已生效。
@@ -666,7 +666,7 @@ DeepSeek Harness 基于 Cordis 用具名 Profile 组合有序的 bundles。配�
 
 独立站 `xconnect.svc.plus` 优先优化手机端，桌面端沿用现有布局。首页引导下载，用户中心展示套餐、剩余流量和到期日，订阅页承接选购、续费和待支付订单。
 
-以产品首页、用户中心和订阅页为主路径，用一次完整的下载、登录、购买和连接流程验证共享服务。[当前构建清单](https://github.com/shipyard-kit/portal/blob/fe60f1bb1f437b110300fe60b8f550a432a353e5/config/feature_flags.yaml)列出了 `api/xconnect-zero/[...segments]`，但页面列表没有 Zero 管理页，也没有单独列出下载页。先追踪开始使用模块是否依赖这条代理，并核实下载由哪个入口承接。只有确认消费者和替代路径后，才调整构建清单。页面可见性、构建是否包含代码、服务端是否授权分别验收。
+以产品首页、用户中心和订阅页为主路径，用一次完整的下载、登录、购买和连接流程验证共享服务。[当前构建清单](https://github.com/shipyard-kit/portal/blob/fe60f1bb1f437b110300fe60b8f550a432a353e5/config/feature_flags.yaml)列出了 `api/xconnect-zero/[...segments]`，但页面列表没有 Zero 管理页，也没有单独列出下载页。先追踪开始使用模块是否依赖这条代理，并核实下载由哪个入口承接。只有确认消费者和替代路径后，才调整构建清单。页面可见性、构建是否包含代码、服务端是否授权分别验收。注册后 `/register/complete` 体验修复与 `xconnect.svc.plus` / `console.svc.plus` 域名分离细则见 [XConnect 与 Console 认证域名连续性及注册后体验优化规划（UX-Only）](xconnect-console-auth-domain-ux-plan.zh.md)。
 
 ### XConnect-Zero 的网络边界
 
@@ -798,7 +798,7 @@ SIT 先用一条只读请求串起 Traefik、Portal 和 Accounts，再覆盖 Pag
 | 阶段 | 最小交付 | 验收条件 |
 | --- | --- | --- |
 | **0 · 建立现状清单** | 盘点 Portal、Accounts、Billing、Content Service、Distribution 的入口、数据所有者和部署依赖。 | 固定源码与配置提交，记录实际调用链、运行证据和待核验项。 |
-| **1 · XConnect 依赖清单** | 梳理三页、开始使用、下载、登录、退出和支付回跳，生成 BFF 与资源依赖清单。 | 通用和专用构建通过路由、权限与端到端交互验收。分别检查移动端和桌面端。 |
+| **1 · XConnect 依赖清单** | 梳理三页、开始使用、下载、登录、退出和支付回跳，生成 BFF 与资源依赖清单（含 [XConnect 与 Console UX 规划](xconnect-console-auth-domain-ux-plan.zh.md) 的 R1/R2 域名连续性与 `/register/complete` 体验收敛）。 | 通用和专用构建通过路由、权限与端到端交互验收。分别检查移动端和桌面端。 |
 | **2 · 身份契约收敛** | 统一 GitHub 与 Google 的发现、回调和绑定，建立个人与团队租户映射。 | 验证旧账户、state/PKCE、重复回调、禁用和 MFA。切换团队后个人订单与权限归属正确。 |
 | **3 · 计费、内容与下载** | 明确 Accounts/Billing 各自写入的业务事实，按租户比对新旧权益，固定内容与目录契约。 | 付款与开通分别可查，重放不重复扣费。双镜像版本可追溯，内容和分发可回退。 |
 | **4 · 基础设施适配器** | 隔离验证 Traefik + VPS Fluxgate、OTel 链路和邮件队列接口。 | 两层回退、真实 `404`、追踪关联、资源开销和队列幂等均有证据。 |
