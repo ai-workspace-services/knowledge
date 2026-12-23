@@ -1,10 +1,10 @@
 # Shipyard 首期 · XConnect 个人首次订阅与开通
 
-[目标架构](portal-accounts-modularization-plan.zh.md#目标架构)中的 Ledger 和 Passbook 是逻辑职责。首期由 Accounts 继续处理 Stripe 与权益。选一个可在 Stripe 测试模式支付的 XConnect 固定周期套餐、一个新邮箱账号和一台手机。以服务端确认付款、正确开通和客户端首次成功连接为完成条件。团队、升级、按量充值、营销归因与支付服务迁移后置。
+[目标架构](cloud-neutral-saas-architecture-whitepaper.zh.md#目标架构)中的 Ledger 和 Passbook 是逻辑职责。首期由 Accounts 继续处理 Stripe 与权益。选一个可在 Stripe 测试模式支付的 XConnect 固定周期套餐、一个新邮箱账号和一台手机。以服务端确认付款、正确开通和客户端首次成功连接为完成条件。团队、升级、按量充值、营销归因与支付服务迁移后置。
 
 ## 首期插件化边界
 
-先按原路径完成任务 0–5。用现有测试固定 Accounts 支付与权益行为，保留单一写入方。首次练习选择可关闭的 Beacon 本地统计，按[插件接入约定](portal-accounts-modularization-plan.zh.md#面向-ai-辅助开发的插件接入)提供清单、脱敏输入和验证命令。比较启用、禁用、消费失败三次演练中的订单、权益和连接结果，三者必须一致。首次交付采用仓库内注册，动态加载、独立进程和通用 SDK 后置。
+先按原路径完成任务 0–5。用现有测试固定 Accounts 支付与权益行为，保留单一写入方。首次练习选择可关闭的 Beacon 本地统计，按[插件接入约定](cloud-neutral-saas-architecture-whitepaper.zh.md#面向-ai-辅助开发的插件接入)提供清单、脱敏输入和验证命令。比较启用、禁用、消费失败三次演练中的订单、权益和连接结果，三者必须一致。首次交付采用仓库内注册，动态加载、独立进程和通用 SDK 后置。
 
 ## 代码基线
 

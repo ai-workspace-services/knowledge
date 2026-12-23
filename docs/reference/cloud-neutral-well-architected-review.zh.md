@@ -171,7 +171,7 @@ flowchart TB
 | 06 可持续性 | 每完成一次有效任务消耗多少计算、传输或模型调用？ | 去掉空闲副本或无效重试后，体验和恢复目标能否保持？ | 同质量任务的资源用量对比，记录闲置时长。 |
 | 07 中立与自由 | 如果明天离开当前供应商，我还掌握什么？ | 另一环境能否读回数据、恢复授权并完成同一任务？ | 三项控制权演练、迁移工时和仍不可替换的依赖。 |
 
-SaaS 项目再核对[租户隔离](https://docs.aws.amazon.com/wellarchitected/latest/saas-lens/tenant-isolation.html)、[资源争用](https://docs.aws.amazon.com/wellarchitected/latest/saas-lens/noisy-neighbor.html)与[租户成本](https://docs.aws.amazon.com/wellarchitected/latest/saas-lens/expenditure-awareness.html)。同一用户在个人和团队之间切换时，必须能说明数据、权限和费用分别归谁。[Portal 与 Accounts 的应用示例](portal-accounts-modularization-plan.zh.md#共享-saas-内核的边界)。
+SaaS 项目再核对[租户隔离](https://docs.aws.amazon.com/wellarchitected/latest/saas-lens/tenant-isolation.html)、[资源争用](https://docs.aws.amazon.com/wellarchitected/latest/saas-lens/noisy-neighbor.html)与[租户成本](https://docs.aws.amazon.com/wellarchitected/latest/saas-lens/expenditure-awareness.html)。同一用户在个人和团队之间切换时，必须能说明数据、权限和费用分别归谁。[Portal 与 Accounts 的应用示例](cloud-neutral-saas-architecture-whitepaper.zh.md#共享-saas-内核的边界)。
 
 ### 第四步，判断风险和行动顺序
 
