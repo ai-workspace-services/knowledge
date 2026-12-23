@@ -71,7 +71,7 @@ docs/reference/platform-delivery/
 | [PROD-K3S-V6 ServiceLB、Caddy 与 Datakit 修复提示词](observability/PROD-K3S-V6-ServiceLB-Caddy与Datakit修复提示词.md) | 历史生产现场 ServiceLB 穿透、Caddy 外部接入与 DataKit OOM 排障参考。 |
 | [**全栈可观测性与 Agent 节点采集治理交接报告 (Hand-Off)**](observability/observability-agent-telemetry-handoff.md) | **【核心交付】** `observability.svc.plus` 监控集群入口故障 RCA、全网 8 个 Edge Agent 节点指标/流量 100% 采集上报矩阵、Vault 权威路径统一标准（`kv/data/CICD/domains/svc.plus` 与 `kv/data/CICD/observability`）及运维指引。 |
 | [**Grafana 渐进式发布矩阵面板去 Mock 化与 Operations 控制台对齐技术白皮书**](observability/grafana-progressive-release-panel-and-operations-alignment.md) | **【核心交付】** 彻底移除自研插件 `progressive-release-matrix-panel` 内部硬编码 Mock 数据，建立规范的 NO DATA 基线与优雅降级契约；Next.js Portal 动态 CORS 改造与 `/api/billing/plans` 状态全链路对齐。 |
-| [EXPORTER_NODE_ID 唯一性约束与重复标识引发账单乒乓循环处置](observability/2026-11-23-exporter-node-id-uniqueness-and-billing-pingpong.md) | 归并自 `cloud-neutral-infra/docs`：记录 `playbooks#1046` 与 `xconnect-edge-agent#167` 的强制唯一性约束及排障处置。 |
+| [EXPORTER_NODE_ID 唯一性约束与重复标识引发账单乒乓循环处置](observability/2026-11-23-exporter-node-id-uniqueness-and-billing-pingpong.md) | 归并自 `shipyard-platform/docs`：记录 `playbooks#1046` 与 `xconnect-edge-agent#167` 的强制唯一性约束及排障处置。 |
 
 ---
 
