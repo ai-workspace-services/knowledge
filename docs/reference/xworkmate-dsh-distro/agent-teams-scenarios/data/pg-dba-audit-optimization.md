@@ -15,7 +15,7 @@ tags:
 
 # 场景 #11：开源 PostgreSQL DBA 工具矩阵审计与优化闭环
 
-> **定位**：面向标准 PostgreSQL（16/17/18+）的 4-Bot 只读诊断与安全优化闭环。**100% 开源、零专有托管锁定（不依赖 Supabase Cloud 等商业托管平台）**，生产变更、索引删除与 `ALTER SYSTEM` 严格停在人工审批闸门。
+> **定位**：面向标准 PostgreSQL **最近三个主版本（PG 17 / PG 18 / PG 19，滚动跟进策略）**的 4-Bot 只读诊断与安全优化闭环。**100% 开源、零专有托管锁定（不依赖 Supabase Cloud 等商业托管平台）**，生产变更、索引删除与 `ALTER SYSTEM` 严格停在人工审批闸门。
 
 ---
 
@@ -61,6 +61,20 @@ tags:
 | `observability-slo-and-alerting` | 推荐 | 慢 SQL / 锁等待 / 连接数 / Exporter 兼容告警基线 | 标准指标 |
 | `backup-disaster-recovery-and-data-migration` | 推荐 | 大表归档、分区切换、遗留备份表下线前的恢复校验 | 标准 PG 运维 |
 | `supabase-postgres-best-practices` | 可选 | 仅作标准 PG 规则参考（无索引外键、RLS/View 安全、连接池） | **不绑定 Supabase Cloud 托管服务** |
+
+---
+
+## 三点五、版本支持策略（滚动跟进最近三个主版本：PG 17 / PG 18 / PG 19）
+
+本场景与 DBA 工具链默认**滚动跟进 PostgreSQL 最近三个主版本**（当前窗口：**PG 17 / PG 18 / PG 19**；当 PG 20 发布时窗口顺延至 18/19/20）：
+
+| 主版本 | GA 发布时间 | 监控 / 统计视图关键差异 | `squawk` / 工具链对齐要求 |
+| :--- | :--- | :--- | :--- |
+| **PG 17**（当前 `account` 线上基线 `17.12`） | 2024-09 | Checkpoint 统计已从 `pg_stat_bgwriter` 迁至 **`pg_stat_checkpointer`**；移除 `checkpoints_timed` 等旧列 | `.squawk.toml` `pg-version = "17.0"`；`postgres_exporter` 需兼容 PG17 视图 |
+| **PG 18**（目标升级 / 兼容验收集） | 2025-09 | `pg_stat_checkpointer` 新增 `num_done`、`slru_written` 等字段；异步 I/O 与统计增强 | `.squawk.toml` 升级仓设为 `"18.0"`；CI 矩阵增加 PG18 验证 |
+| **PG 19**（最新主版本 / 前瞻兼容） | 2026-11 | 新增增强型锁统计与 autovacuum 指标视图 | 跟进最新 `postgres_exporter` / `postgres-mcp` / `squawk` 对 PG19 的解析支持 |
+
+- **本机验证建议**：保留 `postgresql@17` 复现线上，按需通过 `brew install postgresql@18 postgresql@19` 或隔离容器跑三版本回归。
 
 ---
 
