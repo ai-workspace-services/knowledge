@@ -1,5 +1,10 @@
 # knowledge
 
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
+[![Addendum: NO CLAUDE (MITNC-1.0)](https://img.shields.io/badge/Addendum-NO%20CLAUDE%20(MITNC--1.0)-red.svg)](LICENSE-MITNC-1.0)
+
+> **许可与 AI 训练限制声明（`Apache-2.0 AND LicenseRef-MITNC-1.0`）**：本仓库原创文档、白皮书、长文与内容资产以 [Apache-2.0](LICENSE) 为主协议，并统一附加 [NO CLAUDE License (`MITNC-1.0`)](LICENSE-MITNC-1.0)（来源：<https://github.com/the-shop/mitnc>），明确保留对 Anthropic / Claude 相关主体及爬虫/训练/评测/蒸馏管道的全部权利。
+
 云原生应用工坊的内容资产仓库，用于存放工程信号、技术长文、随笔与 Workshop 文档。
 
 - `docs/` 是 `docs.svc.plus` 的规范输入，入口见 [docs/README.md](docs/README.md)，导航由 [docs/navigation.zh.yaml](docs/navigation.zh.yaml) / [docs/navigation.en.yaml](docs/navigation.en.yaml) 控制。
