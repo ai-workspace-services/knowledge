@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "repository": "shipyard-kit/ebooks",
+    "commit": "922b8f22f19a140aa19eb5742ed70a6ee125123c",
+    "release": "v2026.11.03"
+  },
+  "release": {
+    "version": "v2026.11.03"
+  },
+  "books": [
+    {
+      "slug": "agent-skills-spec",
+      "title": "XWorkspace Agent Skills 工程规范 · 开放方案",
+      "version": "v0.2",
+      "readme": "https://github.com/shipyard-kit/ebooks/blob/922b8f22f19a140aa19eb5742ed70a6ee125123c/books/agent-skills-spec/README.md",
+      "download": "https://github.com/shipyard-kit/ebooks/releases/download/v2026.11.03/agent-skills-spec-v0.2.zip",
+      "sha256": "4455d9cb0da51a068faacc4746292ffd870e79dc1913c833c994d1d21ff37119"
+    },
+    {
+      "slug": "ai-native",
+      "title": "AI-Native 超级个体 · 新时代游戏",
+      "version": "v0.9.6",
+      "readme": "https://github.com/shipyard-kit/ebooks/blob/922b8f22f19a140aa19eb5742ed70a6ee125123c/books/ai-native/README.md",
+      "download": "https://github.com/shipyard-kit/ebooks/releases/download/v2026.11.03/ai-native-v0.9.6.zip",
+      "sha256": "869dbdc7750d854624e4fb7df451cb351f21037ede89020b66f085d5bab9f746"
+    },
+    {
+      "slug": "ai-tools-overseas",
+      "title": "AI 工具出海通关 · 注册与订阅全流程",
+      "version": "v0.2.5",
+      "readme": "https://github.com/shipyard-kit/ebooks/blob/922b8f22f19a140aa19eb5742ed70a6ee125123c/books/ai-tools-overseas/README.md",
+      "download": "https://github.com/shipyard-kit/ebooks/releases/download/v2026.11.03/ai-tools-overseas-v0.2.5.zip",
+      "sha256": "c4b2dee552206e30eb34c001bc2c7896356abc761e16ef594890cb074b33db38"
+    },
+    {
+      "slug": "chuhai-first-step",
+      "title": "出海第一步 · 一人公司合规全流程",
+      "version": "v1.2",
+      "readme": "https://github.com/shipyard-kit/ebooks/blob/922b8f22f19a140aa19eb5742ed70a6ee125123c/books/chuhai-first-step/README.md",
+      "download": "https://github.com/shipyard-kit/ebooks/releases/download/v2026.11.03/chuhai-first-step-v1.2.zip",
+      "sha256": "0f5bf086360c8d8dddd2b81c73702f86fd3df226d91352845d30433aab908f35"
+    },
+    {
+      "slug": "cny-overseas-card-routes",
+      "title": "人民币 ⇄ 海外卡 · 三条路线攻略",
+      "version": "v1.1",
+      "readme": "https://github.com/shipyard-kit/ebooks/blob/922b8f22f19a140aa19eb5742ed70a6ee125123c/books/cny-overseas-card-routes/README.md",
+      "download": "https://github.com/shipyard-kit/ebooks/releases/download/v2026.11.03/cny-overseas-card-routes-v1.1.zip",
+      "sha256": "59c3b435c3b1ebc4a731048e22e26548e267616954a3cab6df07e41c83ac0d5c"
+    },
+    {
+      "slug": "data-infra",
+      "title": "趣谈数据基础设施 · AI 时代",
+      "version": "v5.1",
+      "readme": "https://github.com/shipyard-kit/ebooks/blob/922b8f22f19a140aa19eb5742ed70a6ee125123c/books/data-infra/README.md",
+      "download": "https://github.com/shipyard-kit/ebooks/releases/download/v2026.11.03/data-infra-v5.1.zip",
+      "sha256": "be6fb2430bb3ff064a5ff56feaf55f0573337f3198af50e0f5a49a1efc5eaa48"
+    },
+    {
+      "slug": "indie-observer",
+      "title": "独立开发观察者计划：AI × 可观测 SaaS 首季",
+      "version": "v0.1-r5",
+      "readme": "https://github.com/shipyard-kit/ebooks/blob/922b8f22f19a140aa19eb5742ed70a6ee125123c/books/indie-observer/README.md",
+      "download": "https://github.com/shipyard-kit/ebooks/releases/download/v2026.11.03/indie-observer-v0.1-r5.zip",
+      "sha256": "dca5617149d35a1619d245267ac1f5d1c28cb22d303be92f2d2fb00cfa619c64"
+    },
+    {
+      "slug": "it-history",
+      "title": "图解 IT 简史",
+      "version": "v4.9.1",
+      "readme": "https://github.com/shipyard-kit/ebooks/blob/922b8f22f19a140aa19eb5742ed70a6ee125123c/books/it-history/README.md",
+      "download": "https://github.com/shipyard-kit/ebooks/releases/download/v2026.11.03/it-history-v4.9.1.zip",
+      "sha256": "0186da1ca12ead5f8b88627a005cb261461afe2ccad4a7e503a5af9f9b8679ba"
+    },
+    {
+      "slug": "platform-engineering",
+      "title": "图解平台工程 · 云中立实践",
+      "version": "v0.9.18",
+      "readme": "https://github.com/shipyard-kit/ebooks/blob/922b8f22f19a140aa19eb5742ed70a6ee125123c/books/platform-engineering/README.md",
+      "download": "https://github.com/shipyard-kit/ebooks/releases/download/v2026.11.03/platform-engineering-v0.9.18.zip",
+      "sha256": "8b925fa35d0a1946ddf1764160a08a378df5ac969a2336db30d89c330f612582"
+    }
+  ]
+}

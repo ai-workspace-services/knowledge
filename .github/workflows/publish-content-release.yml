@@ -1,23 +1,13 @@
 name: Publish Content Release
 
-# The content service rebuilds its snapshot from this repository on a timer
-# (DOCS_RELOAD_INTERVAL, 5 minutes by default) and the portal caches what it
-# reads for a comparable window. Polling is the floor, not the contract: this
-# workflow pushes a content release the moment it lands on main, so an edit is
-# live in seconds instead of waiting out both windows.
+# GitOps event trigger: whenever content/**, docs/**, or ebooks/** changes land on main,
+# dispatch a `content-updated` event to shipyard-kit/content-service so it rebuilds and
+# deploys the static Cloudflare Pages bundle (/docs/, /blogs/, /ebooks/) and Worker.
 #
-# Required repository secrets, one entry per environment in CONTENT_TARGETS:
-#   CONTENT_SERVICE_TARGETS   newline-separated `<name> <base-url>` pairs
-#   CONTENT_SERVICE_TOKEN     value for the X-Service-Token header
-# The workflow is a no-op when they are unset, so a fork or a new checkout does
-# not fail on push.
-#
-# This reloads the content service only. The statically published sections
-# (blogs, docs, products) are rebuilt by the environment's Pages deployment,
-# because that deployment also carries the SSR boundaries' client chunks, which
-# are keyed to the commit the boundaries were built from. Republishing content
-# on its own needs those sections to live in their own Pages project — the
-# frontend-router already reads a separate origin per section for exactly that.
+# Required repository secret:
+#   CONTENT_EDGE_DISPATCH_TOKEN   GitHub token with `contents: write` (or repo dispatch)
+#                                 scope on shipyard-kit/content-service.
+# The workflow is a clean no-op when unset so forks or unconfigured checkouts do not fail.
 
 on:
   push:
@@ -26,10 +16,11 @@ on:
     paths:
       - 'content/**'
       - 'docs/**'
+      - 'ebooks/**'
   workflow_dispatch:
     inputs:
       reason:
-        description: Why the release is being pushed by hand
+        description: Why the content release is being dispatched manually
         required: false
         default: manual
 
@@ -38,51 +29,44 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  reload:
+  dispatch-static-pages:
+    name: Dispatch content-updated to content-service
     runs-on: ubuntu-latest
     steps:
-      - name: Push a content release to every content service
+      - name: Emit GitOps repository_dispatch event
         env:
-          CONTENT_SERVICE_TARGETS: ${{ secrets.CONTENT_SERVICE_TARGETS }}
-          CONTENT_SERVICE_TOKEN: ${{ secrets.CONTENT_SERVICE_TOKEN }}
+          CONTENT_EDGE_DISPATCH_TOKEN: ${{ secrets.CONTENT_EDGE_DISPATCH_TOKEN }}
+          DISPATCH_REASON: ${{ github.event.inputs.reason || 'push' }}
         run: |
           set -euo pipefail
 
-          if [[ -z "${CONTENT_SERVICE_TARGETS:-}" || -z "${CONTENT_SERVICE_TOKEN:-}" ]]; then
-            echo "CONTENT_SERVICE_TARGETS / CONTENT_SERVICE_TOKEN are not configured; skipping." \
+          if [[ -z "${CONTENT_EDGE_DISPATCH_TOKEN:-}" ]]; then
+            echo "CONTENT_EDGE_DISPATCH_TOKEN is not configured; skipping dispatch to shipyard-kit/content-service." \
               | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
 
-          failed=0
-          echo "## Content release" >> "$GITHUB_STEP_SUMMARY"
-          while read -r name base_url; do
-            [[ -z "${name:-}" || "${name}" == \#* ]] && continue
-            if [[ -z "${base_url:-}" ]]; then
-              echo "- ❌ ${name}: no base URL in CONTENT_SERVICE_TARGETS" >> "$GITHUB_STEP_SUMMARY"
-              failed=1
-              continue
-            fi
+          payload=$(jq -n \
+            --arg source_repo "${GITHUB_REPOSITORY}" \
+            --arg sha "${GITHUB_SHA}" \
+            --arg ref "${GITHUB_REF}" \
+            --arg reason "${DISPATCH_REASON}" \
+            '{event_type: "content-updated", client_payload: {source_repo: $source_repo, sha: $sha, ref: $ref, reason: $reason}}')
 
-            echo "==> reloading ${name} (${base_url})"
-            # The service answers 502 when the git pull or the index build failed,
-            # and keeps serving the previous snapshot, so a non-200 is a release
-            # that did not land rather than an outage.
-            status=$(curl --silent --show-error --max-time 120 \
-              --output /tmp/reload-response.json --write-out '%{http_code}' \
-              --request POST "${base_url%/}/api/v1/admin/reload?pull=true" \
-              --header "X-Service-Token: ${CONTENT_SERVICE_TOKEN}" \
-              --header 'Content-Length: 0' || echo 000)
+          status=$(curl --silent --show-error --max-time 30 \
+            --output /tmp/dispatch-response.txt --write-out '%{http_code}' \
+            --request POST "https://api.github.com/repos/shipyard-kit/content-service/dispatches" \
+            --header "Accept: application/vnd.github+json" \
+            --header "Authorization: Bearer ${CONTENT_EDGE_DISPATCH_TOKEN}" \
+            --header "X-GitHub-Api-Version: 2022-11-28" \
+            --header "Content-Type: application/json" \
+            --data "${payload}")
 
-            if [[ "${status}" != "200" ]]; then
-              message=$(jq -r '.message // "no message"' /tmp/reload-response.json 2>/dev/null || echo "no response")
-              echo "- ❌ ${name}: HTTP ${status} — ${message}" >> "$GITHUB_STEP_SUMMARY"
-              failed=1
-              continue
-            fi
+          echo "## Content release dispatch" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "${status}" != "204" ]]; then
+            echo "- ❌ Dispatch failed: HTTP ${status}" >> "$GITHUB_STEP_SUMMARY"
+            cat /tmp/dispatch-response.txt >&2 || true
+            exit 1
+          fi
 
-            hash=$(curl --silent --max-time 30 "${base_url%/}/healthz" | jq -r '.contentHash // "unknown"')
-            echo "- ✅ ${name}: contentHash \`${hash}\`" >> "$GITHUB_STEP_SUMMARY"
-          done <<< "${CONTENT_SERVICE_TARGETS}"
-
-          exit "${failed}"
+          echo "- ✅ Dispatched \`content-updated\` to \`shipyard-kit/content-service\` for \`${GITHUB_SHA}\` (reason: \`${DISPATCH_REASON}\`)" >> "$GITHUB_STEP_SUMMARY"

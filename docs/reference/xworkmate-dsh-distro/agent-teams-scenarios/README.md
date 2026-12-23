@@ -1,6 +1,6 @@
 ---
 title: XWorkmate AgentTeams 通用场景目录规划与开源依赖治理总览
-description: 定义 XWorkmate Bot 团队 9 大通用场景分类矩阵（含新增 growth 官网增长分类）、7 维场景配置模型，以及开源免费优先的插件与 Skills 依赖治理红线。
+description: 定义 XWorkmate Bot 团队 10 大通用场景分类矩阵（含 growth 官网增长分类与 engineering 静态分析架构治理）、7 维场景配置模型，以及开源免费优先的插件与 Skills 依赖治理红线。
 slug: xworkmate-dsh-distro-agent-teams-scenarios-readme
 lang: zh
 tags:
@@ -16,7 +16,7 @@ tags:
 
 > [!NOTE]
 > 本文档定义 **XWorkmate（`xworkmate-dsh-distro`）** 中 **Bot 团队（AgentTeams）** 的通用场景目录架构、分类扩展规划、7 维场景配置契约，以及**开源免费优先**的插件与 Skills 依赖治理红线。
-> 文档严格区分**已合入代码实现的 8 个既定场景**与**本期规划待实施的第 9 个场景（`growth` 分类：`web-growth-seo-ads-loop`）**。
+> 文档覆盖**已合入代码实现的 10 个通用场景**（含 `growth` 分类：`web-growth-seo-ads-loop` 与 `engineering` 分类第 10 场景：`static-analysis-arch-governance`）。
 
 ---
 
@@ -31,7 +31,7 @@ XWorkmate 的 Bot 团队目录由 `CURATED_AGENT_TEAM_SCENARIOS` 与 `AGENT_TEAM
 | `sre` | SRE 闭环 | `SRE Ops` | 可观测性告警驱动的根因定位、修复 PR 与发布后回归闭环 |
 | `finops` | FinOps 成本 | `FinOps` | 多云与本地资源盘点、OpenCost 归因与安全生命周期治理 |
 | `automation` | 定时巡检 | `Automation` | 每日值守巡检、巡检晨报与定时只读聚合推送 |
-| `engineering` | 工程协同 | `Engineering` | 多仓 PR 联合评审、安全门禁与多端构建合规发版 |
+| `engineering` | 工程协同 | `Engineering` | 多仓 PR 联合评审、安全门禁、多端构建合规发版与静态分析架构治理 |
 | `content` | 技术创作 | `Content` | 选题、大纲、配图与多平台技术内容创作工厂 |
 | `data` | 数据对账 | `Data` | 多格式异构文件清洗、账单/日志自动对账与核验 |
 | `research` | 生态调研 | `Research` | 竞品架构、开源协议与生态情报深度对比调研 |
@@ -39,7 +39,7 @@ XWorkmate 的 Bot 团队目录由 `CURATED_AGENT_TEAM_SCENARIOS` 与 `AGENT_TEAM
 
 ---
 
-## 二、9 大通用场景目录总表
+## 二、10 大通用场景目录总表
 
 | # | Scenario ID | 分类 (`category`) | 徽章 (`badge`) | 中文标题 / 英文标题 | 状态 / 交付物（白皮书 · XHS · 封面 · PDF） |
 | :-: | :--- | :--- | :--- | :--- | :--- |
@@ -52,6 +52,7 @@ XWorkmate 的 Bot 团队目录由 `CURATED_AGENT_TEAM_SCENARIOS` 与 `AGENT_TEAM
 | 7 | `multi-platform-release-loop` | `engineering` | `五端发版` / `5-Platform Release` | 五端协同构建 & 合规发版闭环 / 5-Platform Build, Test & Release Loop | 已归档 · [白皮书](engineering/multi-platform-release-loop.md) · [XHS](engineering/multi-platform-release-loop-xhs.md) · [封面](https://github.com/ai-workspace-services/knowledge/releases/download/xworkmate-scenarios-v1.2.5/multi-platform-release-loop-xhs-cover.png) · [PDF](https://github.com/ai-workspace-services/knowledge/releases/download/xworkmate-scenarios-v1.2.5/multi-platform-release-loop-solution.pdf) |
 | 8 | `finops-cost-governance` | `finops` | `FinOps 闭环` / `FinOps Loop` | FinOps 多云成本归因与协作闭环 / FinOps Multi-Cloud Cost Attribution & Agent Loop | 已归档 · [白皮书](finops/finops-cost-governance.md) · [XHS](finops/finops-cost-governance-xhs.md) · [封面](https://github.com/ai-workspace-services/knowledge/releases/download/xworkmate-scenarios-v1.2.5/finops-cost-governance-xhs-cover.png) · [PDF](https://github.com/ai-workspace-services/knowledge/releases/download/xworkmate-scenarios-v1.2.5/finops-cost-governance-solution.pdf) |
 | 9 | `web-growth-seo-ads-loop` | `growth` | `增长闭环` / `Growth Loop` | **官网增长、SEO/GEO 与投放交付闭环 / Web Growth, SEO/GEO & Ad-Ready Delivery Loop** | 已归档 · [白皮书](growth/web-growth-seo-ads-loop.md) · [XHS](growth/web-growth-seo-ads-loop-xhs.md) · [封面](https://github.com/ai-workspace-services/knowledge/releases/download/xworkmate-scenarios-v1.2.5/web-growth-seo-ads-loop-xhs-cover.png) · [PDF](https://github.com/ai-workspace-services/knowledge/releases/download/xworkmate-scenarios-v1.2.5/web-growth-seo-ads-loop-solution.pdf) |
+| 10 | `static-analysis-arch-governance` | `engineering` | `静态治理` / `Static Arch` | **静态分析、代码质量与架构约束治理闭环 / Static Analysis, Code Quality & Architecture Governance Loop** | 已归档 · [白皮书](engineering/static-analysis-arch-governance.md) · [XHS](engineering/static-analysis-arch-governance-xhs.md) |
 
 ---
 
@@ -90,7 +91,7 @@ Git 仓库仅存放纯 Markdown 文档（白皮书 `.md` 与小红书文案 `-xh
 
 ```text
 agent-teams-scenarios/
-├── README.md                                  # 本文件：分类矩阵、9 大场景总表、7 维模型与开源依赖治理
+├── README.md                                  # 本文件：分类矩阵、10 大场景总表、7 维模型与开源依赖治理
 ├── sre/
 │   ├── sre-closed-loop.md                     # #1 白皮书：观测驱动 SRE 自动闭环
 │   └── sre-closed-loop-xhs.md                 # #1 小红书图文文案（封面/PDF 见 GitHub Release）
@@ -101,7 +102,9 @@ agent-teams-scenarios/
 │   ├── multi-repo-pr-review.md                # #3 白皮书：多仓 PR 联合评审 & 安全门禁
 │   ├── multi-repo-pr-review-xhs.md
 │   ├── multi-platform-release-loop.md         # #7 白皮书：五端协同构建 & 合规发版闭环
-│   └── multi-platform-release-loop-xhs.md
+│   ├── multi-platform-release-loop-xhs.md
+│   ├── static-analysis-arch-governance.md     # #10 白皮书：静态分析、代码质量与架构约束治理闭环
+│   └── static-analysis-arch-governance-xhs.md
 ├── content/
 │   ├── indie-content-factory.md               # #4 白皮书：技术内容多端创作工厂
 │   └── indie-content-factory-xhs.md
