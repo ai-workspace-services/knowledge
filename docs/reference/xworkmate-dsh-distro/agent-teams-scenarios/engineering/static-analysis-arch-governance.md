@@ -190,6 +190,9 @@ flowchart LR
 | `Checkov` | 多栈 IaC（Terraform/OpenTofu/Ansible/K8s/Helm/Dockerfile）安全与合规策略扫描 | Layer 2 / 3 | **Apache-2.0** | https://github.com/bridgecrewio/checkov |
 | `Trivy`（`trivy config`） | 多栈 IaC / K8s / Dockerfile 配置安全与最佳实践扫描 | Layer 2 / 3 | **Apache-2.0** | https://github.com/aquasecurity/trivy |
 | `Conftest` | 基于 OPA/Rego 的跨仓目录布局契约与组织红线策略校验（可配合仓内 `repository-layout-contract` / `unittest`） | Layer 2 | **Apache-2.0** | https://github.com/open-policy-agent/conftest |
+| `postgres-mcp`（Crystal DBA） | 标准 PostgreSQL 只读 DBA MCP 诊断（慢查询 `pg_stat_statements`、执行计划、虚拟索引、膨胀与健康检查；强制 `--access-mode=restricted` + 只读角色，不依赖 Supabase Cloud） | Layer 3 | **MIT** | https://github.com/crystaldba/postgres-mcp |
+| `pg_stat_statements` / `pg_stat_user_*` | 标准 PostgreSQL 内置只读统计视图（Top-N 慢 SQL、顺序扫描、零扫描索引、膨胀/死元组、锁等待 `pg_locks` / `pg_blocking_pids()`） | Layer 3 | **PostgreSQL** | https://www.postgresql.org/docs/current/pgstatstatements.html |
+| `PgHero` / `pg_activity` / `pgBadger` / `PEV2` | 标准开源 PG DBA 诊断工具链：健康面板（`PgHero`）、实时锁/活动 TUI（`pg_activity`）、日志复盘（`pgBadger`）、`EXPLAIN ANALYZE` 可视化（`PEV2`） | Layer 3 | **MIT / PostgreSQL / Apache-2.0** | https://github.com/ankane/pghero |
 
 ### 7.3 必备技能（Skills · MIT 开源）
 
@@ -199,7 +202,8 @@ flowchart LR
 | `project-development-standard` | `required: true` | 独立 topic worktree 开发、PR 目标分支、跨仓联动与小步提交规范 | **MIT** · `ai-workspace-lab` | https://github.com/ai-workspace-lab/xworkspace-core-skills （`skills/engineering-standards/project-development-standard`） |
 | `programming-paradigms` | `required: true` | 模块边界划分、分层依赖约束与十二要素架构评审准则 | **MIT** · `ai-workspace-lab` | https://github.com/ai-workspace-lab/xworkspace-core-skills （`skills/development-standards/programming-paradigms`） |
 | `github-actions` | 推荐 | Reusable Workflow 输入输出契约、权限收敛与执行完整性设计 | **MIT** · `ai-workspace-lab` | https://github.com/ai-workspace-lab/xworkspace-core-skills （`skills/development-standards/github-actions`） |
-| `postgresql-development` | 推荐 | PostgreSQL 迁移安全、索引治理与只读统计视图规范 | **MIT** · `ai-workspace-lab` | https://github.com/ai-workspace-lab/xworkspace-core-skills （`skills/development-standards/postgresql-development`） |
+| `postgresql-development` | 推荐 | PostgreSQL 迁移安全、索引治理、锁/事务评审与只读统计视图规范（标准 PG 优先） | **MIT** · `ai-workspace-lab` | https://github.com/ai-workspace-lab/xworkspace-core-skills （`skills/development-standards/postgresql-development`） |
+| `supabase-postgres-best-practices` | 可选 | 参考开源 `supabase/agent-skills` 中的标准 PostgreSQL 索引、锁、RLS 与查询优化规则（**仅复用标准 PG 规则，不绑定 Supabase Cloud 托管服务**） | **MIT** · `supabase` | https://github.com/supabase/agent-skills |
 | `gitops-canonical-resource-delivery` | 推荐 | GitOps 声明式单源约束、YAML-only 边界与渲染验证规范 | **MIT** · `ai-workspace-lab` | https://github.com/ai-workspace-lab/xworkspace-core-skills （`skills/engineering-standards/gitops-canonical-resource-delivery`） |
 | `ansible-playbook` | 推荐 | Playbook 编排目标与顺序、Role 封装稳定能力、模板只做渲染、`defaults`/环境分离与双跑收敛验证 | **MIT** · `ai-workspace-lab` | https://github.com/ai-workspace-lab/xworkspace-core-skills （`skills/development-standards/ansible-playbook`） |
 | `config-as-code-spec` | 推荐 | Playbooks 与运维工具仓的 CMDB-first 交付、Vault/OIDC、目录/脚本职责与 IaC 交接标准 | **MIT** · `ai-workspace-lab` | https://github.com/ai-workspace-lab/xworkspace-core-skills （`skills/engineering-standards/config-as-code-spec`） |
@@ -236,9 +240,10 @@ flowchart LR
 | | `manual-arch-audit-brief` | 人工发起跨仓静态盘点、新规则灰度或阶段推进 Brief（`source: XWorkmate Governance Brief`, `triggerType: manual`, `targetHint: quality-auditor`） |
 | **4. Skills (`requiredSkills`)** | — | 见第 7.3 节（必选 3 项 + 推荐 8 项，共 11 项全 MIT 开源） |
 | **5. MCP 服务 (`mcpServices`)** | `github-mcp` | GitHub MCP（`endpoint: https://api.githubcopilot.com/mcp/`, `authRef: GITHUB_TOKEN / OIDC`, `readOnly: true`, `required: true`） |
+| | `postgres-mcp` | 可选标准 PostgreSQL 只读 DBA MCP（`command: uvx postgres-mcp --access-mode=restricted`, `authRef: PG_READONLY_REPLICA_DSN（Vault/OIDC 只读角色）`, `readOnly: true`, `required: false`） |
 | **6. 消息通道 (`messageChannels`)** | `dsh-static-governance-thread` | XWorkmate 静态治理主会话 Thread（`provider: dsh`, `target: #static-governance`, `botIdentity: @Governance-Captain`, `mode: Local Session Thread`） |
 | | `slack-arch-governance-gate` | 可选 `#eng-governance` 周报播报与人工审批通道（`provider: slack`, `target: #eng-governance`, `botIdentity: @XWorkmate Governance`, `mode: 可选 · Socket Mode (dsh-slack)`, `authRef: DSH_SLACK_TOKEN（可选）`） |
-| **7. 协作拓扑 (`collaboration`)** | 编排、审批与降级策略 | 拓扑：`quality-auditor (只读质量/死代码) + arch-guard (只读架构/SQL/GitOps/IaC/Ansible/Layout) -> cleanup-fixer (worktree 增量修复) -> governance-gatekeeper (人工闸门)`；`threadIsolation: true`，`mentionOnly: true`，`maxBotRelays: 4`；合入删代码 PR、升级 Blocking 规则、修改分支保护或输出 DB 索引删除动作前必须人工签字放行；当 GitHub MCP 或远端连接离线时，自动降级为纯本地开源 CLI（`knip` / `deadcode` / `golangci-lint` / `jscpd` / `depcruise` / `opengrep` / `sqlfluff` / `squawk` / `kubelinter` / `kubeconform` / `flux-local` / `gitleaks` / `actionlint` / `ansible-lint` / `yamllint` / `ansible-playbook` / `ansible-test` / `molecule` / `ls-lint` / `tofu` / `tflint` / `terraform-docs` / `checkov` / `trivy` / `conftest`）执行并输出离线 Markdown 周报。 |
+| **7. 协作拓扑 (`collaboration`)** | 编排、审批与降级策略 | 拓扑：`quality-auditor (只读质量/死代码) + arch-guard (只读架构/SQL/GitOps/IaC/Ansible/Layout) -> cleanup-fixer (worktree 增量修复) -> governance-gatekeeper (人工闸门)`；`threadIsolation: true`，`mentionOnly: true`，`maxBotRelays: 4`；合入删代码 PR、升级 Blocking 规则、修改分支保护或输出 DB 索引删除动作前必须人工签字放行；当 GitHub MCP 或可选 `postgres-mcp` 离线时，自动降级为纯本地开源 CLI（`knip` / `deadcode` / `golangci-lint` / `jscpd` / `depcruise` / `opengrep` / `sqlfluff` / `squawk` / `kubelinter` / `kubeconform` / `flux-local` / `gitleaks` / `actionlint` / `ansible-lint` / `yamllint` / `ansible-playbook` / `ansible-test` / `molecule` / `ls-lint` / `tofu` / `tflint` / `terraform-docs` / `checkov` / `trivy` / `conftest`）与只读 `psql` 系统视图巡检（`pg_stat_statements` / `pg_stat_user_*` / `pg_locks` / `pg_activity` / `pgBadger` / `PgHero` / `PEV2`）执行并输出离线 Markdown 周报。 |
 
 ---
 
