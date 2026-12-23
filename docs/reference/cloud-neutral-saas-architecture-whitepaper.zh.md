@@ -1,18 +1,18 @@
 ---
 title: 云中立 SaaS 平台架构与演进白皮书
 description: 借鉴 AWS SaaS Lens，用共享控制面、可组合的产品模块和分级租户隔离支撑 XConnect、XConnect-Zero 与 XWorkMate，说明开通、计量、迁移和扩展的决策依据。
-slug: portal-accounts-modularization-plan
+slug: cloud-neutral-saas-architecture-whitepaper
 lang: zh
 date: 2026-12-04
 updated: 2026-12-23
 status: review-draft
 category: reference
-tags: [portal, accounts, billing, content-service, distribution, xconnect, xconnect-zero, xworkmate, ai-workspace, fluxgate, opentelemetry]
+tags: [portal, accounts, billing, content-service, distribution, xconnect, xconnect-zero, xworkmate, ai-workspace, fluxgate, opentelemetry, core-api-v1]
 ---
 
 # 云中立 SaaS 平台架构与演进白皮书
 
-**2026-12-23 · 目标架构与演进计划。**
+**2026-12-23 · 目标架构、Core API v1 收敛规划与演进蓝图。**
 
 目标是让个人或小团队用一套控制服务运营多个产品站和多端 App。架构围绕 **共享 SaaS 内核 + 产品模块 + 基础设施适配器 + 产品 Profile** 演进。先用 XConnect 验证订阅和交付，再用 XConnect-Zero 验证网络授权，最后用 XWorkMate / AI Workspace 验证不同产品如何协作完成任务。
 
@@ -134,6 +134,126 @@ flowchart TB
 | **用量与审计** | 保留租户、产品、来源、事件 ID、时间、单位和关联请求，支持去重、追溯与更正。 | 产品定义流量、设备或模型用量，计费模块定价，遥测适配器输出指标与追踪。 |
 
 新能力进入内核前，先用两个产品验证其语义。若必须识别 Stripe 价格 ID、网络协议或模型名称才能作出决定，就把具体规则留在对应模块。新增产品的最小交付物为一份 Profile、一组业务接口与权限、开通和退出处理、用量定义及一组兼容性用例。无需改动共享登录和其他产品的业务流程。
+
+### Core API v1 严格四组端点与数据契约
+
+为消除多服务演进中的契约漂移，Keel 共享内核收口为严格四组 **Core API v1** 资源边界。凡不属于这四组契约的能力，一律留在产品应用面（`xconnect-controller`、`task-session-orchestrator`、`ai-aggregator-gateway`、`content-service`、`distribution`）或商业结算适配器中。
+
+#### 1. Identity & Tenant（写入归属：`shipyard-kit/accounts`）
+
+| 端点 | 调用层 | 核心请求 / 响应契约 | 关键不变量 |
+| --- | --- | --- | --- |
+| `GET /.well-known/jwks.json` | 公开 / Client | 标准 JWK Set 公钥集合 | 支持多密钥轮换（`kid`），供业务服务与网关离线验签 |
+| `GET /v1/principal` | Client / Product | `{ subject_id, tenant_id, roles, scopes, delegation, expires_at }` | 仅返回当前令牌绑定的主体与租户视图，禁止从查询参数覆盖主体 |
+| `GET /v1/tenants` | Client / Product | 游标分页返回 `{ items[], next_cursor, has_more }` | 仅列出当前主体具有有效成员关系的租户 |
+| `POST /v1/tenants/{id}/switch` | Client / Product | `Idempotency-Key` 必填；返回重签发后的上下文与凭据 | **租户切换必须重签令牌或重授权**：服务端核验成员身份后签发新 `tenant_id` 作用域凭据，禁止客户端仅凭请求头切换有效租户 |
+| `GET /v1/tenants/{id}/members` | Client / Product | 游标分页返回租户成员与核心角色 | 需校验调用方在 `{id}` 内的可读权限；跨租户查询直接拒绝 |
+| `POST /v1/introspect` | Internal S2S | 校验令牌活性与撤销状态，返回 `{ active, subject_id, tenant_id, roles, scopes, delegation, expires_at }` | 用于撤权实时性要求高于 JWKS 缓存窗口的敏感路径 |
+
+#### 2. Catalog（控制面产品与能力目录）
+
+| 端点 | 调用层 | 核心响应字段 | 边界约束 |
+| --- | --- | --- | --- |
+| `GET /v1/catalog/products` | Client / Product | 游标分页返回 `{ items[{ product_id, api_version, compatibility_range, capability_ids[], status }] }` | **纯能力目录**：严禁包含价格金额、计费周期、`stripe_price_id` 或渠道 SKU |
+| `GET /v1/catalog/products/{product_id}` | Client / Product | 返回单个产品的稳定 `product_id`、能力集、依赖关系图（`dependencies[]`、`conflicts[]`）与兼容范围 | 支撑 Profile 装配校验与版本兼容性检查 |
+| `GET /v1/catalog/capabilities` | Client / Product | 游标分页返回注册的稳定 `capability_id`、依赖图、`api_version` 与 `compatibility_range` | 为插件清单与扩展准入提供单一能力字典 |
+
+#### 3. Provisioning & Entitlements（过渡写入：`accounts` → 目标单写者：`billing-service`）
+
+| 端点 | 调用层 | 核心契约与行为 | 写入与一致性规则 |
+| --- | --- | --- | --- |
+| `GET /v1/tenants/{tid}/entitlements?product_id=` | Client / Product | 返回 `{ status, allowed_actions[], quotas{}, valid_until, source, decision_version }` | 若未指定 `product_id` 需明确租户作用域；未知额度禁止默认填 `0` |
+| `POST /v1/tenants/{tid}/entitlements:check` | Client / Product | 按租户、产品、动作与资源上下文执行准入判定，返回统一权益决策对象 | 仅做判定，不产生计费副作用；离线/容灾期内遵循 `valid_until` |
+| `POST /v1/internal/entitlements/grants` | Internal S2S | `Idempotency-Key` 必填；显式传入 `tenant_id`、`product_id`、`source` 与授权定义，返回最新 `decision_version` | 严格单调递增 `decision_version`；对账割接完成前由 `accounts` 唯一写入，割接后单写者移交 `billing-service` |
+| `POST /v1/internal/entitlements/revocations` | Internal S2S | `Idempotency-Key` 必填；按 `tenant_id`、`product_id` 与撤销原因推进状态，返回更高 `decision_version` | **迟到事件不得覆盖更新的撤销决定**；撤权后同步阻断新授权与敏感写入 |
+
+> **单写者演进现状核实（基于 `origin/main` 代码基线）**：`shipyard-kit/accounts` 当前 `origin/main`（`247736c8`）尚不存在 `docs/architecture/single-writer-boundary.md`（该路径属于后续特性分支/规划引用目标）。当前生产可验证的单写者守卫与渐进退役机制实际分布在：
+> 1. `accounts/api/api.go`：`WithDBHealth`（强制单主库探针，禁止进程内双写/自动切换）、`WithDisableLegacyOverlayRoutes`、`WithDisableLegacyAgentServerRoutes`、`WithDisableLegacyMarketingEmailRoutes`；
+> 2. `accounts/api/entitlements.go` 与 `accounts/docs/architecture/tenant-subscription-billing.md`（阐明 `accounts` 到 `billing-service` 的分阶段单写者移交策略）；
+> 3. `gitops/topology/{sit,uat,prod}/hybrid/runtime-topology.yaml`（声明 `runtime.data.migration.single_writer: true` 与 `edge_gateway.defaults.failover_methods: [GET, HEAD, OPTIONS]`，确保边缘容灾永不产生第二个写入者）。
+
+#### 4. Usage & Audit（计量入账与审计追溯）
+
+| 端点 | 调用层 | 强制字段与契约 | 行为要求 |
+| --- | --- | --- | --- |
+| `POST /v1/internal/usage/events` | Internal S2S | 批量接收用量事件，每条强制包含 `event_id`、`tenant_id`、`product_id`、`actor_id`、`source`、`unit`、`quantity`、`occurred_at`、`request_id`；请求头必填 `Idempotency-Key` | 按 `(tenant_id, product_id, event_id)` 幂等去重；部分失败必须返回可区分逐条状态的明确响应，避免整批静默吞错 |
+| `POST /v1/internal/audit/events` | Internal S2S | 单条或受控写入审计记录，强制包含 `event_id`、`tenant_id`、`product_id`、`actor_id`、`source`、`occurred_at`、`request_id`；请求头必填 `Idempotency-Key` | 涉及金钱、权益与成员变更的写操作必须在关键路径或事务 outbox 中确保审计留痕（参考 `accounts/api/audit.go`） |
+| `GET /v1/tenants/{tid}/audit-events` | Client / Product | 支持按时间/产品/主体过滤，采用 `cursor` + `limit` 游标分页 | 严格校验租户访问边界；禁止在审计检索接口暴露未脱敏凭据或内部密钥引用 |
+
+### 硬边界排除与跨契约横切规范
+
+1. **禁止进入核心决策的业务字段**：Core API v1 的任意端点、Schema 与决策逻辑均**严禁**依赖 `stripe_price_id`、`apple_product_id`、WireGuard 协议字段或 LLM 模型名称（如 `gpt-*`、`claude-*`）作出控制面判定。支付渠道映射留在 `billing-service` / Remit，隧道参数留在 `xconnect-controller`，模型选型留在 `ai-aggregator-gateway` / AI Workspace。
+2. **三层调用面隔离（3-Layer Call-Surface Isolation）**：
+   - **Layer 1 · Browser / BFF (`/api/*`)**：仅面向浏览器同源请求，采用 `HttpOnly` 会话 Cookie + CSRF 校验；Portal 同源 BFF（如 `portal/scripts/ssr-bff-boundaries.mjs` 与 `frontend-router/src/routes.ts` 定义的 `PORTAL_BFF_*` 路径）负责将 Cookie 转换为服务端上下文，禁止把 S2S 凭据下发至浏览器。
+   - **Layer 2 · Client / Product (`/v1/*`)**：面向桌面/移动端与第一方产品后端，统一使用 OIDC Bearer JWT，经 `GET /.well-known/jwks.json` 验签（按需调用 `POST /v1/introspect`）。
+   - **Layer 3 · Internal S2S (`/v1/internal/*`)**：仅限集群内或受控服务间调用，强制 Service Token / mTLS 认证、显式 `tenant_id` 上下文及 `Idempotency-Key`，在边缘网关与 `frontend-router` 层明确阻断外部浏览器直连。
+3. **统一错误信封（Unified Error Envelope）**：所有 Core API v1 4xx/5xx 响应收敛为统一 JSON 结构（替换现行各仓库分散的 `{ error, message }` 或纯文本 `http.Error`）：
+
+```json
+{
+  "error": {
+    "code": "entitlement_insufficient",
+    "message": "tenant lacks active entitlement for requested action",
+    "retryable": false,
+    "request_id": "req_01J...",
+    "details": {}
+  }
+}
+```
+
+4. **强制幂等与游标分页**：
+   - 所有写端点（含 `POST /v1/tenants/{id}/switch` 及全部 `/v1/internal/*` 写接口）强制校验请求头 `Idempotency-Key`，按 `(tenant_id, operation, idempotency_key)` 持久化去重；若同一 Key 携带不同请求体摘要，必须返回 `409 Conflict`（`retryable: false`），禁止静默覆盖。
+   - 所有列表端点统一使用不透明游标分页参数 `cursor` + `limit`（设置平台级上限，如默认 50、最大 200），返回 `{ items, next_cursor, has_more }`，禁止依赖易漂移的 `offset` 分页。
+
+### P0–P2 分阶段收敛实施蓝图
+
+> **当前交付边界（Stop-Gate）**：本白皮书与配套动态盘点脚本仅完成架构收敛规划与全量现状盘点；**P0–P2 实施（含 `core-v1.yaml` 落盘、契约与影子测试、Feature Flag 切换、TS/Go SDK 抽取及任何线上发布）均已显式止步于规划门禁之前**，待评审批准后按以下三阶段推进：
+
+| 阶段 | 核心目标与交付物 | 准出与回退门禁 |
+| --- | --- | --- |
+| **P0 · 契约冻结** | 在 `shipyard-kit/accounts/api/openapi/core-v1.yaml` 冻结 **OpenAPI 3.1** 权威规范，作为 `accounts`、`billing-service`、`portal` 与产品客户端的唯一契约真源。 | 校验四组端点、统一错误信封、`Idempotency-Key` 与游标分页均无歧义字段（如禁止出现 `stripe_price_id` 等排除字段）。 |
+| **P1 · 契约测试与影子校验** | 在 `accounts` 与 `billing-service` 中围绕 `entitlements` 和 `usage/audit` 补齐 OpenAPI 契约兼容性测试与双读影子校验（对比返回字段与 `decision_version` 一致性）。 | 保持现有单一写入方不变；影子比对差异率归零且 `decision_version` 单调性验证通过后，才具备切换写入方资格。 |
+| **P2 · 新产品收敛、旧路由割接与 SDK 提取** | 1) 强制 XWorkMate、Open Platform 插件等新接入能力仅调用 Core API v1；<br/>2) 通过 `accounts` 路由开关（`WithDisableLegacyOverlayRoutes`、`WithDisableLegacyAgentServerRoutes`、`WithDisableLegacyMarketingEmailRoutes` 及后续权益/计费开关）与 `gitops` `EdgeRoutingConfig` 渐进割接并退役旧 `/api/*` 兼容路由（对齐 `single-writer-boundary.md` 目标边界）；<br/>3) 基于 `core-v1.yaml` 提取轻量化 TS + Go SDK / OpenAPI 类型生成源。 | 旧客户端兼容窗口内保留只读/安全回退；退役前通过动态盘点脚本确认无活跃调用方与边界漂移。 |
+
+### 全量路由、SSR 与后端 API 动态盘点方案
+
+此前 `portal/src/modules/extensions/builtin/platform-operations/data/routesCatalog.ts` 中维护了一份静态硬编码的 181 条路由目录（`RAW_ROUTES_CATALOG`），无法实时反映多仓库新增接口、`.well-known/*` 协议入口、Feature Flag 裁剪状态或 Cloudflare Worker 与 GitOps 拓扑之间的配置漂移。
+
+为此，本阶段在 `shipyard-kit/portal` 新增了零外部依赖的可运行动态盘点工具 **`scripts/discover-surface-inventory.mjs`**（配套单元测试 `scripts/discover-surface-inventory.test.mjs` 与包脚本 `yarn discover:surfaces`）：
+
+1. **只读真实基线扫描（`--git-ref origin/main`）**：直接读取本地多仓库的 `origin/main` Git 树，记录每个被扫描仓库的精确 `ref`、`commit` 与 `sourceType`（防止未提交草稿或滞后分支混入结论）。
+2. **复用并交叉验证 Portal 边界真源**：复用 `scripts/ssr-boundary-routes.mjs`、`scripts/ssr-bff-boundaries.mjs`、`config/cloudflare-boundaries.json`、`config/feature_flags.yaml`、`src/config/feature-toggles.json`、`src/config/capabilities.generated.ts`、`src/modules/extensions/builtin/**/index.ts` 与 `src/middleware.ts`，全量扫描 `src/app/**/page.tsx` 与 `src/app/**/route.ts`（含全部 `.well-known/*`、`/agent-markdown`、`/auth.md`、`/robots.txt` 与 BFF `/api/*`）。
+3. **跨后端、边缘与观测面解析**：
+   - `accounts`（`api/*.go`）：解析 Gin 路由组嵌套、跨函数前缀传播（区分 `/api/admin/*` 与 `/api/auth/admin/*`）、鉴权中间件与 `!h.disableLegacy*` 开关守卫；
+   - `billing-service`（`internal/httpapi/*.go`）与 `content-service`（`internal/http/routes.go`）：解析 `http.ServeMux` 公开页与 Token 保护接口；
+   - `frontend-router`（`src/routes.ts`）：解析静态资源、边缘分发前缀与 `PORTAL_BFF_*` 优先级规则；
+   - `observability`（`grafana/plugins/xconnect-user-diagnostics-app`）与 `gitops`（`services/platform-observability/prod/imported-grafana/source-grafana-general-0.yaml` 及 `topology/{sit,uat,prod}/{hybrid,selfhost,serverless}/runtime-topology.yaml`）：提取 Grafana 诊断插件页面/资源路由（`/a/aiworkspace-xconnectuserdiagnostics-app`、`/api/plugins/aiworkspace-xconnectuserdiagnostics-app/resources/connections/search`、下游 `/api/observability/internal/xconnect/identity`）、渐进发布仪表盘与 `EdgeRoutingConfig` 边界声明。
+4. **Core API v1 映射与边界漂移检测（`boundaryDrifts[]`）**：每条记录均映射至调用层（`surfaceLayer`）、SSR 边界（`ssrBoundary`）、鉴权模式（`authMode`）、Core API v1 归类（`coreV1Group`）与处置策略（`disposition`：`converge_to_core_v1` / `keep_bff_facade` / `keep_product_owned` / `legacy_cutover_retire` / `keep_edge_or_static` / `observability_probe`），并自动对比 `portal/config/cloudflare-boundaries.json`、`frontend-router/src/routes.ts` 与 `gitops` `EdgeRoutingConfig` 之间的前缀漂移。
+
+完整扫描明细与每条路由的 Core API v1 处置映射见独立清单文档：**[全量路由、SSR 与后端 API 动态盘点清单](core-api-v1-surface-inventory.zh.md)**。
+
+#### 实测盘点汇总（7 仓 `origin/main`，总计 757 条表面入口）
+
+以下数据由 `shipyard-kit/portal`（分支提交 `010308c5a599b1ddbdfb8ccd3f8f50601f4a1c3b`）中的 `scripts/discover-surface-inventory.mjs --git-ref origin/main` 实时扫描全部 7 个上游仓库生成（`missingSources = 0`、`nonMainSources = 0`），明细见 [全量路由、SSR 与后端 API 动态盘点清单](core-api-v1-surface-inventory.zh.md)：
+
+| 统计维度 | 分类项 | 数量 | 说明 |
+| --- | --- | ---: | --- |
+| **按仓库 (`byRepo`)** | `portal` / `accounts` / `gitops` / `frontend-router` / `content-service` / `billing-service` / `observability` | **757** | `portal` 326 · `accounts` 266 · `gitops` 88 · `frontend-router` 44 · `content-service` 21 · `billing-service` 8 · `observability` 4 |
+| **按调用面 (`bySurfaceLayer`)** | `Client/Product /v1/*` | 251 | 后端业务与产品 API 接口 |
+| | `Browser/BFF /api/*` | 210 | Portal 同源 BFF 路由与操作接口 |
+| | `Edge/Router` | 141 | `frontend-router`、`.well-known/*` 与 GitOps 边缘边界 |
+| | `Frontend SSR` | 104 | Portal App Router 页面与协议文档路由（`/agent-markdown` 等） |
+| | `Internal S2S /v1/internal/*` | 31 | 仅限内部 Service Token / mTLS 调用端点 |
+| | `Observability/Plugin` | 20 | Grafana 诊断插件与导入仪表盘探针 |
+| **按 Core v1 分组 (`byCoreV1Group`)** | `Identity & Tenant` / `Catalog` / `Provisioning & Entitlements` / `Usage & Audit` | 236 | `Identity & Tenant` 120 · `Provisioning & Entitlements` 91 · `Usage & Audit` 19 · `Catalog` 6 |
+| | `Out-of-Scope/Static` / `Product-Owned` / `Legacy Cutover` | 521 | `Out-of-Scope/Static` 255 · `Product-Owned` 163 · `Legacy Cutover` 103 |
+| **按收敛处置 (`byDisposition`)** | `converge_to_core_v1` | 69 | 纳入 P0 `core-v1.yaml` 与 P1 契约/影子校验目标 |
+| | `legacy_cutover_retire` | 163 | P2 通过 `accounts` Feature Flags 与 `EdgeRoutingConfig` 逐步割接退役 |
+| | `keep_bff_facade` / `keep_product_owned` / `keep_edge_or_static` / `observability_probe` | 525 | `keep_edge_or_static` 232 · `keep_bff_facade` 188 · `keep_product_owned` 71 · `observability_probe` 34 |
+
+**已检出跨仓库边界漂移（`boundaryDrifts: 12`）**：
+1. `portal_bff_missing_in_frontend_router`（3 项，`auth` 边界）：`/api/auth/password/forgot`、`/api/auth/password/forgot/confirm-code`、`/api/auth/password/forgot/send-code` 已在 `portal` `src/app/api/auth/password/forgot/**/route.ts` 声明，但尚未加入 `frontend-router` `src/routes.ts` 的 `PORTAL_BFF_AUTH_PATHS`（需在后续边缘路由修复中对齐）。
+2. `ssr_prefix_missing_in_gitops_topology`（9 项，`console` 边界）：`/referrals*` 已声明于 `portal/config/cloudflare-boundaries.json`（及 `frontend-router` `CONSOLE_PREFIXES`），但在 `gitops/topology/{sit,uat,prod}/{hybrid,selfhost,serverless}/runtime-topology.yaml` 中缺失对应配置。
 
 ### Keel 与插件的依赖方向
 
@@ -744,3 +864,4 @@ SIT 先用一条只读请求串起 Traefik、Portal 和 Accounts，再覆盖 Pag
 | **2026-12-04 · 边缘路由核查** | 当时 XConnect 经 Traefik 直达共享 Portal，主站首页命中 Pages。Fluxgate 直测 XConnect 的 `/` 返回 `404`，`/products/xconnect` 命中 Pages。Traefik 指标已启用，应用追踪未启用。该记录说明首页改写与回退需要各自的运行证据。[当期核查](xconnect-vps-cloudflare-hybrid-whitepaper.zh.md#2026-12-04-线上复核) |
 | **2026-12-05 · 分发与 Portal 发布** | 当期 XConnect 1.1.3 构建完成并同步双镜像，Distribution 更新区域目录后，经 GitOps 和 Flagger 发布 Portal，公网下载页显示该构建。这是一次链路验收记录。当前版本应以在线目录为准。[客户端流水线](https://github.com/ai-workspace-xstream/xconnect-app/actions/runs/47499204959) · [目录刷新](https://github.com/ai-workspace-lab/distribution/actions/runs/47502209642) · [GitOps #1089](https://github.com/ai-workspace-infra/gitops/pull/1089) |
 | **2026-12-22 ~ 2026-12-23 · 内容静态化、许可证基线、APISIX 移除与单写者收敛** | `content-service` 精简为纯静态页 + CF Worker/Pages 交付并下线 `web-saas-content`（[knowledge#500](https://github.com/shipyard-kit/knowledge/pull/500)、[content-service#59](https://github.com/shipyard-kit/content-service/pull/59)、[#60](https://github.com/shipyard-kit/content-service/pull/60)、[#61](https://github.com/shipyard-kit/content-service/pull/61)、[gitops#1264](https://github.com/cloud-neutral-infra/gitops/pull/1264)、[#1265](https://github.com/cloud-neutral-infra/gitops/pull/1265)、[#1266](https://github.com/cloud-neutral-infra/gitops/pull/1266)）；归档 `frontend-router`（[#44](https://github.com/shipyard-kit/frontend-router/pull/44)）；14/14 活跃仓库补齐根 `LICENSE`（Apache-2.0；`ebooks` 保留双协议）+ `LICENSE-MITNC-1.0` + `weekly-static-audit.yml`（[postgresql#16](https://github.com/shipyard-kit/postgresql/pull/16)、[distribution#7](https://github.com/shipyard-kit/distribution/pull/7)、[billing-service#72](https://github.com/shipyard-kit/billing-service/pull/72)、[marketing-email-service#7](https://github.com/shipyard-kit/marketing-email-service/pull/7)、[portal-public-config#3](https://github.com/shipyard-kit/portal-public-config/pull/3)、[edge-gateway#31](https://github.com/shipyard-kit/edge-gateway/pull/31)、[ebooks#18](https://github.com/shipyard-kit/ebooks/pull/18)、[scoop-bucket#1](https://github.com/shipyard-kit/scoop-bucket/pull/1)、[homebrew-tap#1](https://github.com/shipyard-kit/homebrew-tap/pull/1)、[.github#69](https://github.com/shipyard-kit/.github/pull/69)、[content-service#62](https://github.com/shipyard-kit/content-service/pull/62)、[accounts#411](https://github.com/shipyard-kit/accounts/pull/411)、[portal#661](https://github.com/shipyard-kit/portal/pull/661)）；彻底移除 APISIX 契约字段（[accounts#413](https://github.com/shipyard-kit/accounts/pull/413)、[portal#663](https://github.com/shipyard-kit/portal/pull/663)）；移除遗留 Overlay HTTP 路由并落地 Task-Session 门控与单写者边界文档（[accounts#414](https://github.com/shipyard-kit/accounts/pull/414)）。 |
+| **2026-12-23 · Core API v1 收敛规划与全量盘点基线** | 以 8 仓真实 `origin/main`（`knowledge` `27f83d60`、`portal` `e6b61a33`、`accounts` `247736c8`、`billing-service` `33c98e54`、`content-service` `ce0b490d`、`frontend-router` `0501491a`、`observability` `a69c1024`、`gitops` `78075834`）为依据，固化 Core API v1 四组契约、三层隔离、P0–P2 演进与动态盘点方案（止步于 P0 前 Stop-Gate）。[全量动态盘点清单](core-api-v1-surface-inventory.zh.md) |
