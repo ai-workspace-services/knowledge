@@ -48,13 +48,13 @@ solutions:
       - label: Cloud OIDC bootstrap and state contract
         href: /blogs/02-iac-devops/cloud-infrastructure-devsecops-baseline/11-cloud-oidc-bootstrap-contract.zh
       - label: platform-ops-toolkit
-        href: https://github.com/cloud-neutral-infra/platform-ops-toolkit
+        href: https://github.com/shipyard-platform/platform-ops-toolkit
       - label: gitops
-        href: https://github.com/cloud-neutral-infra/gitops
+        href: https://github.com/shipyard-platform/gitops
       - label: iac_modules
-        href: https://github.com/cloud-neutral-infra/iac_modules
+        href: https://github.com/shipyard-platform/iac_modules
       - label: playbooks
-        href: https://github.com/cloud-neutral-infra/playbooks
+        href: https://github.com/shipyard-platform/playbooks
   - title: Data migration and resilience
     description: Use release snapshots, acceptance evidence, and the hybrid deployment guide to distinguish plans, rehearsals, and verified releases.
     links:
@@ -67,8 +67,8 @@ solutions:
   - title: Security and engineering standards
     description: Start with keyless CI, the content contract, and the coverage matrix to keep public documentation aligned with implementation boundaries.
     links:
-      - label: 'GitHub organization: cloud-neutral-infra'
-        href: https://github.com/cloud-neutral-infra
+      - label: 'GitHub organization: shipyard-platform'
+        href: https://github.com/shipyard-platform
       - label: Cloud OIDC keyless bootstrap TLDR
         href: /blogs/04-infra-platform/public-cloud-iaas/cloud-oidc-bootstrap-tldr.zh
       - label: Reference overview

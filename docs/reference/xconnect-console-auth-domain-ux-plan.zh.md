@@ -177,14 +177,14 @@ tags: [xconnect, console, portal, auth, ux, domain-separation, register-complete
 
 ### 5.2 边缘网关与配置仓库（`gitops` / `playbooks` / `artifacts`）
 
-- **`cloud-neutral-infra/gitops`**：
+- **`shipyard-platform/gitops`**：
   - **无需改动 Traefik 或 Nginx 即可让 R2 生效**（`xconnect-product-route.yaml` 与 `console-nginx-configmap.yaml` 已原生透传 `Host` / `X-Forwarded-Host`）。
   - 核查项：确认 `web-saas-prod/helmrelease.yaml:154` 与 `web-saas-sit/helmrelease.yaml:129` 的 `RUNTIME_DASHBOARD_URL: https://console.svc.plus` 在 Portal/OAuth 代码中是否会覆盖 `xconnect.svc.plus` 回跳；确认 Vault 渲染的 `account.yaml` 中 `ALLOWED_ORIGINS` 涵盖 `https://xconnect.svc.plus`。
   - 可观测性与发布保底（低风险跟进）：将 `xconnect.svc.plus` 加入 `services/prod-k3s-v6/web-saas-prod/canary-console.yaml:18-21` 与 `observability-prod/{agent-release,datakit-helmrelease}.yaml` 黑盒拨测，确保 `/login`、`/register/complete`、`/panel` 不再跳往 `console.svc.plus`。
   - 声明卫生（文档记录）：在后续适当时机标注或更新 `topology/prod/{hybrid,serverless,selfhost}/runtime-topology.yaml`；明确 `frontend-router` 已归档，后续 Fluxgate 若接入 `xconnect.svc.plus` 必须保持 `/login`、`/register*`、`/panel*`、`/api/*` 绕过。
-- **`cloud-neutral-infra/playbooks`**：
+- **`shipyard-platform/playbooks`**：
   - 遗留角色 `roles/vhosts/accounts_service/defaults/main.yml:37` 的 `accounts_service_allowed_origins` 补齐 `https://xconnect.svc.plus`（与 `accounts` 源码白名单保持一致）；按需记录 `vars/cloudflare_svc_plus_dns.yml`。
-- **`cloud-neutral-infra/artifacts`**：
+- **`shipyard-platform/artifacts`**：
   - `oci/charts/web-saas-fullstack/` 无硬编码域名或 Cookie 重写，**无需变更**。
 
 ### 5.3 `xconnect-app` 入口确认
@@ -247,7 +247,7 @@ tags: [xconnect, console, portal, auth, ux, domain-separation, register-complete
 | **Phase 0 · 线上前置核查** | 消除域名切换与发布盲区，保障证书与回跳安全 | 只读核查：`prod-k3s-v6`（`console-tls` 续期、`location /` 静态遮蔽）、`gitops`（`RUNTIME_DASHBOARD_URL`、Vault `account.yaml` `ALLOWED_ORIGINS`）、隔离环境基线记录 | 无 | 不改生产配置、不触碰机密明文输出 | 确认 `*.svc.plus`（`2027-01-05` 到期）自动续期机制正常；确认无静态文件遮蔽 `/login` / `/register/complete` / `/panel`；确认 `RUNTIME_DASHBOARD_URL` 与 `ALLOWED_ORIGINS` 是否需要调整并留档 |
 | **Phase 1 · R1 `/register/complete` 体验修复** | 消除注册后静态死胡同与软导航卡住；保证自动登录、失败/MFA、OAuth 与直访场景下一次性弹窗准确不丢不重 | `shipyard-kit/portal`：`RegisterContent.tsx`、`register/complete/page.tsx`、`panel/layout.tsx`、`LoginContent.tsx`、`LoginForm.tsx`、`OAuthEmailBinding.tsx`、`xconnect-return-notice.ts`、`XConnectReturnNoticeModal.tsx` 及对应单测 | Phase 0 确认；建议从 `portal-register-complete-ux` 迁入有效文件并补齐 6 项缺口 | 不改 `/api/auth/register`、`/api/auth/login` 接口契约；不新增弹窗外产品功能 | 全路径均整页跳转 `/panel`（零跨 boundary `next/link` 或 `router.push`）；`check-boundary-links.mjs` 通过；`PanelLayout`（移动+桌面）、弹窗键盘/遮罩及存储异常单测全绿 |
 | **Phase 2 · R2 域名分离与大厅中性化** | 让 XConnect 用户全程停留在 `xconnect.svc.plus`（恢复移动端简化壳）；让 `console.svc.plus` 成为产品中性大厅（修复退出跳转与主页死循环）并修正 Cookie 域卫生 | `shipyard-kit/portal`：`publicEntry.ts`、`middleware.test.ts`、`use-public-navigation.ts`（核验）、`consoleNavigation.ts`、`BoundaryLink.tsx`、`panel/layout.tsx:61`、`panel/components/Header.tsx:122`、`api/auth/{login,mfa/verify,session}/route.ts`、`api/auth/password/reset/mfa/route.ts`、`seoHostPolicy.ts:84` | Phase 0；建议与 Phase 1 协同上线（避免 origin 隔离导致 R1 丢 `pending`） | 不改 `xconnect-app`；不改 `accounts` 接口；保留 `X-Robots-Tag: noindex, nofollow` 与 `xworktech.com` → `console.svc.plus` 既有规则 | `xconnect.svc.plus` 上 `/login`、`/register*`、`/panel*` 不再 307 至 `console.svc.plus`；`console.svc.plus` 退出回同域 `/login` 且点击“返回主页”无死循环；OpenNext boundary 构建通过；`middleware.test.ts` 全绿 |
-| **Phase 3 · GitOps / Playbooks 配置与拨测对齐** | 让发布门禁、拨测与遗留配置与 `xconnect.svc.plus` 真实入口对齐，防止未来回归 | `cloud-neutral-infra/gitops`：`canary-console.yaml`、`observability-prod/{agent-release,datakit-helmrelease}.yaml`、`topology/prod/*/runtime-topology.yaml`（视需要标注）；`cloud-neutral-infra/playbooks`：`roles/vhosts/accounts_service/defaults/main.yml` | Phase 2 方案定稿（或与 Phase 2 发布同步） | 不动 `frontend-router`；不动 `artifacts` chart；不改 `xconnect-product-route.yaml` 与 Nginx 现有透传行为；若接入 Fluxgate 严禁代理动态 auth/panel/api 路径 | Canary 与黑盒拨测覆盖 `xconnect.svc.plus` `/login`、`/register/complete`、`/panel` 并验证返回域一致无 307 跳走；`playbooks` 默认白名单含 `https://xconnect.svc.plus` |
+| **Phase 3 · GitOps / Playbooks 配置与拨测对齐** | 让发布门禁、拨测与遗留配置与 `xconnect.svc.plus` 真实入口对齐，防止未来回归 | `shipyard-platform/gitops`：`canary-console.yaml`、`observability-prod/{agent-release,datakit-helmrelease}.yaml`、`topology/prod/*/runtime-topology.yaml`（视需要标注）；`shipyard-platform/playbooks`：`roles/vhosts/accounts_service/defaults/main.yml` | Phase 2 方案定稿（或与 Phase 2 发布同步） | 不动 `frontend-router`；不动 `artifacts` chart；不改 `xconnect-product-route.yaml` 与 Nginx 现有透传行为；若接入 Fluxgate 严禁代理动态 auth/panel/api 路径 | Canary 与黑盒拨测覆盖 `xconnect.svc.plus` `/login`、`/register/complete`、`/panel` 并验证返回域一致无 307 跳走；`playbooks` 默认白名单含 `https://xconnect.svc.plus` |
 | **Phase 4 · 端到端 UX 验收与回滚预案** | 验证真实用户在移动端、桌面端、App 与 Web 下的完整连续体验 | 隔离环境/生产灰度验收（无代码改动）：记录 `curl -sI` 跳数表、手机+桌面录屏/截图、回滚演练清单 | Phase 1 + Phase 2 部署至验证环境 | 严禁在验收阶段顺手叠加新功能或改核心契约 | ① 手机端与桌面端从 `xconnect.svc.plus` 与 `xconnect-app` 注册→自动登录→`/panel`→一次性弹窗→关闭刷新不再出现；② OAuth、MFA 与自动登录失败手登后弹窗不丢；③ `console.svc.plus` 大厅退出与首页链接无异常；④ 回滚只需回退 `web-saas-console` 镜像版本即可完整恢复 |
 
 ### 关联文档

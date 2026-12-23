@@ -10,7 +10,7 @@ tags:
 category: reference
 ---
 
-> **归并说明**：迁移自 `cloud-neutral-infra/docs`（原路径 `runbooks/2026-11-23-exporter-node-id-uniqueness-and-billing-pingpong.md`）。同批复盘文档见 [xconnect-docs/incidents/2026-11-23-duplicate-exporter-node-id-billing-pingpong.md](../../xconnect-docs/incidents/2026-11-23-duplicate-exporter-node-id-billing-pingpong.md)。
+> **归并说明**：迁移自 `shipyard-platform/docs`（原路径 `runbooks/2026-11-23-exporter-node-id-uniqueness-and-billing-pingpong.md`）。同批复盘文档见 [xconnect-docs/incidents/2026-11-23-duplicate-exporter-node-id-billing-pingpong.md](../../xconnect-docs/incidents/2026-11-23-duplicate-exporter-node-id-billing-pingpong.md)。
 
 # Infra Runbook: `EXPORTER_NODE_ID` 唯一性约束与重复标识引发账单乒乓循环处置
 

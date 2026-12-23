@@ -141,8 +141,8 @@ go vet ./...
 | Accounts | [PR #394](https://github.com/shipyard-kit/accounts/pull/394) 已合并至 `main`（`b2abfe81159f00832f9ea1c1e6b6cc2e662ff948`），补齐 fail-closed `APPLE_IAP_ENVIRONMENT="Production,Sandbox"` 白名单验签与主键隔离；`go test ./...`、竞态测试及存储层 vet 通过（既有 `overlay_admin.go:628` 不可达代码未改动） | 修复 `.github/scripts/write-main-image-build.py` 中旧组织名硬编码 |
 | 数据库 | PostgreSQL 17.11 临时库，管理、业务和只读审计身份隔离，双业务连接、回滚和重放连续 3 次通过 | 多 Pod 及真实回调并发 |
 | 双渠道 | 内存复现网站 Plus 测试额度 100、Apple Pro 测试额度 500，购买后仍为 100；修复后通过 20 个跨渠道集成用例 | 真实交易对账 |
-| 容量回收（PR #A） | [gitops#1240](https://github.com/cloud-neutral-infra/gitops/pull/1240)（`cb257c40094764bae0763341c4d79deb2dcca576`）：停用 DataKit、关闭 `DD_TRACE_ENABLED`（保留 `OTEL_SDK_DISABLED: "false"` 指向 `otel-collector:4318`）、`otel-collector` 降为 60s 分钟级采集与 `fsync: false`；`MemAvailable` 由 `542 MiB` 升至 `1,078 MiB` | 后续评估 `zram` 与 OCB 裁剪 `otelcol` |
-| 生产发布（PR #B） | [gitops#1241](https://github.com/cloud-neutral-infra/gitops/pull/1241)（`ff52ad767b07a05cc3f921adea3f8aee2ebb4047`，`2026-12-21T11:33:49Z`）晋级不可变镜像 `ghcr.io/shipyard-kit/accounts:sha-b2abfe81159f00832f9ea1c1e6b6cc2e662ff948@sha256:5f8f6e259b6882e27d71626a20e7f0e311762293a0a2010d7e1858b7f94e703f`（回退引用 `sha-aa35757cd768918bf50fad882325375c576b14e1@sha256:ec76a6840267e673c2a82590560c12f96879d94403bc83418ae11d5aa155db71`），Flagger 渐进切流完成 | 真实 Sandbox / Production 首购与通知联调 |
+| 容量回收（PR #A） | [gitops#1240](https://github.com/shipyard-platform/gitops/pull/1240)（`cb257c40094764bae0763341c4d79deb2dcca576`）：停用 DataKit、关闭 `DD_TRACE_ENABLED`（保留 `OTEL_SDK_DISABLED: "false"` 指向 `otel-collector:4318`）、`otel-collector` 降为 60s 分钟级采集与 `fsync: false`；`MemAvailable` 由 `542 MiB` 升至 `1,078 MiB` | 后续评估 `zram` 与 OCB 裁剪 `otelcol` |
+| 生产发布（PR #B） | [gitops#1241](https://github.com/shipyard-platform/gitops/pull/1241)（`ff52ad767b07a05cc3f921adea3f8aee2ebb4047`，`2026-12-21T11:33:49Z`）晋级不可变镜像 `ghcr.io/shipyard-kit/accounts:sha-b2abfe81159f00832f9ea1c1e6b6cc2e662ff948@sha256:5f8f6e259b6882e27d71626a20e7f0e311762293a0a2010d7e1858b7f94e703f`（回退引用 `sha-aa35757cd768918bf50fad882325375c576b14e1@sha256:ec76a6840267e673c2a82590560c12f96879d94403bc83418ae11d5aa155db71`），Flagger 渐进切流完成 | 真实 Sandbox / Production 首购与通知联调 |
 
 ### `prod-k3s-v6` 生产核验记录（2026-12-21 UTC）
 
@@ -156,8 +156,8 @@ go vet ./...
 
 - [XConnect 客户端 PR #392](https://github.com/shipyard-products/xconnect-app/pull/392)
 - [Accounts 事务及双渠道权益 PR #394](https://github.com/shipyard-kit/accounts/pull/394)
-- [prod-k3s-v6 P0 容量回收 gitops#1240](https://github.com/cloud-neutral-infra/gitops/pull/1240)
-- [prod-k3s-v6 Accounts Apple IAP 晋级 gitops#1241](https://github.com/cloud-neutral-infra/gitops/pull/1241)
+- [prod-k3s-v6 P0 容量回收 gitops#1240](https://github.com/shipyard-platform/gitops/pull/1240)
+- [prod-k3s-v6 Accounts Apple IAP 晋级 gitops#1241](https://github.com/shipyard-platform/gitops/pull/1241)
 - [Apple Sandbox 测试](https://developer.apple.com/documentation/storekit/testing-in-app-purchases-with-sandbox)
 - [Apple 首次提交内购与订阅](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-in-app-purchase)
 - [Apple VPN 应用要求](https://developer.apple.com/app-store/review/guidelines/#vpn-apps)
