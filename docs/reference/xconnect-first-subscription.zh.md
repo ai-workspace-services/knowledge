@@ -12,7 +12,7 @@
 
 | 模块 | 复用点与待验证问题 |
 | --- | --- |
-| [Portal 注册](https://github.com/ai-workspace-services/portal/blob/9655f8a4/src/app/%28auth%29/register/RegisterContent.tsx#L548) | 已有 returnTo、登录回退和 App 完成分支。核对产品站进入 Console 后是否还指向订阅页。 |
+| [Portal 注册](https://github.com/ai-workspace-services/portal/blob/9655f8a4/src/app/%28auth%29/register/RegisterContent.tsx#L548) | 已有 returnTo、登录回退和 App 完成分支。核对产品站进入 Console 后是否还指向订阅页；`/register/complete` 与域名分离 UX 拆解见[专项规划](xconnect-console-auth-domain-ux-plan.zh.md)。 |
 | [Portal 回跳](https://github.com/ai-workspace-services/portal/blob/9655f8a4/src/modules/extensions/builtin/user-center/routes/subscription.tsx#L206) 与 [购买面板](https://github.com/ai-workspace-services/portal/blob/9655f8a4/src/modules/extensions/builtin/user-center/account/BillingOptionsPanel.tsx#L115) | 成功回跳立即及 3 秒后刷新。面板另查 pending，结算后刷新套餐、用量及节点。覆盖回调晚于刷新、面板未挂载、切账号和重新打开页面。 |
 | [Accounts 报价](https://github.com/ai-workspace-services/accounts/blob/a051fdd3/api/stripe_subscription_purchase.go) 与 [Stripe 回调](https://github.com/ai-workspace-services/accounts/blob/a051fdd3/api/stripe.go#L1484) | 已有报价校验、购买状态与 invoice.paid 权益处理。核对首单关联、重复通知和部分写入失败。 |
 | [Billing](https://github.com/ai-workspace-services/billing-service/blob/dbab57d/internal/service/service.go) | 消费用量快照，验证激活后的流量归属与重复快照去重。计量延迟不能阻塞首单开通。 |
