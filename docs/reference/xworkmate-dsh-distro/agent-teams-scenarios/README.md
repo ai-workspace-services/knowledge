@@ -1,6 +1,6 @@
 ---
 title: XWorkmate AgentTeams 通用场景目录规划与开源依赖治理总览
-description: 定义 XWorkmate Bot 团队 10 大通用场景分类矩阵（含 growth 官网增长分类与 engineering 静态分析架构治理）、7 维场景配置模型，以及开源免费优先的插件与 Skills 依赖治理红线。
+description: 定义 XWorkmate Bot 团队 11 大通用场景分类矩阵（含 growth 官网增长分类与 engineering 静态分析架构治理）、7 维场景配置模型，以及开源免费优先的插件与 Skills 依赖治理红线。
 slug: xworkmate-dsh-distro-agent-teams-scenarios-readme
 lang: zh
 tags:
@@ -16,7 +16,7 @@ tags:
 
 > [!NOTE]
 > 本文档定义 **XWorkmate（`xworkmate-dsh-distro`）** 中 **Bot 团队（AgentTeams）** 的通用场景目录架构、分类扩展规划、7 维场景配置契约，以及**开源免费优先**的插件与 Skills 依赖治理红线。
-> 文档覆盖**已合入代码实现的 10 个通用场景**（含 `growth` 分类：`web-growth-seo-ads-loop` 与 `engineering` 分类第 10 场景：`static-analysis-arch-governance`）。
+> 文档覆盖**已合入代码实现的 11 个通用场景（新增 `data` 分类第 11 场景：`pg-dba-audit-optimization`）**（含 `growth` 分类：`web-growth-seo-ads-loop` 与 `engineering` 分类第 10 场景：`static-analysis-arch-governance`）。
 
 ---
 
@@ -39,7 +39,7 @@ XWorkmate 的 Bot 团队目录由 `CURATED_AGENT_TEAM_SCENARIOS` 与 `AGENT_TEAM
 
 ---
 
-## 二、10 大通用场景目录总表
+## 二、11 大通用场景目录总表
 
 | # | Scenario ID | 分类 (`category`) | 徽章 (`badge`) | 中文标题 / 英文标题 | 状态 / 交付物（白皮书 · XHS · 封面 · PDF） |
 | :-: | :--- | :--- | :--- | :--- | :--- |
@@ -53,6 +53,7 @@ XWorkmate 的 Bot 团队目录由 `CURATED_AGENT_TEAM_SCENARIOS` 与 `AGENT_TEAM
 | 8 | `finops-cost-governance` | `finops` | `FinOps 闭环` / `FinOps Loop` | FinOps 多云成本归因与协作闭环 / FinOps Multi-Cloud Cost Attribution & Agent Loop | 已归档 · [白皮书](finops/finops-cost-governance.md) · [XHS](finops/finops-cost-governance-xhs.md) · [封面](https://github.com/ai-workspace-services/knowledge/releases/download/xworkmate-scenarios-v1.2.5/finops-cost-governance-xhs-cover.png) · [PDF](https://github.com/ai-workspace-services/knowledge/releases/download/xworkmate-scenarios-v1.2.5/finops-cost-governance-solution.pdf) |
 | 9 | `web-growth-seo-ads-loop` | `growth` | `增长闭环` / `Growth Loop` | **官网增长、SEO/GEO 与投放交付闭环 / Web Growth, SEO/GEO & Ad-Ready Delivery Loop** | 已归档 · [白皮书](growth/web-growth-seo-ads-loop.md) · [XHS](growth/web-growth-seo-ads-loop-xhs.md) · [封面](https://github.com/ai-workspace-services/knowledge/releases/download/xworkmate-scenarios-v1.2.5/web-growth-seo-ads-loop-xhs-cover.png) · [PDF](https://github.com/ai-workspace-services/knowledge/releases/download/xworkmate-scenarios-v1.2.5/web-growth-seo-ads-loop-solution.pdf) |
 | 10 | `static-analysis-arch-governance` | `engineering` | `静态治理` / `Static Arch` | **静态分析、代码质量与架构约束治理闭环 / Static Analysis, Code Quality & Architecture Governance Loop** | 已归档 · [白皮书](engineering/static-analysis-arch-governance.md) · [XHS](engineering/static-analysis-arch-governance-xhs.md) |
+| 11 | `pg-dba-audit-optimization` | `data` | `PG DBA` / `PG DBA` | 开源 PG DBA 工具矩阵审计与优化 / Open-Source PG DBA Audit & Optimization | 已归档 · [白皮书](data/pg-dba-audit-optimization.md) · [XHS](data/pg-dba-audit-optimization-xhs.md) |
 
 ---
 
@@ -110,7 +111,9 @@ agent-teams-scenarios/
 │   └── indie-content-factory-xhs.md
 ├── data/
 │   ├── data-reconciliation-clean.md           # #5 白皮书：多格式文件清洗 & 账单/日志对账
-│   └── data-reconciliation-clean-xhs.md
+│   ├── data-reconciliation-clean-xhs.md
+│   ├── pg-dba-audit-optimization.md             # #11 白皮书：开源 PG DBA 工具矩阵审计与优化闭环
+│   └── pg-dba-audit-optimization-xhs.md
 ├── research/
 │   ├── ecosystem-competitor-research.md       # #6 白皮书：竞品与开源生态深度调研
 │   └── ecosystem-competitor-research-xhs.md
