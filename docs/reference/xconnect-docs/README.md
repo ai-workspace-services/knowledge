@@ -34,6 +34,7 @@ category: reference
 - [普通用户向导式加速节点与客户端配置手册](runbooks/2026-08-14-quick-start-wizard-for-users.md)
 - [XConnect Zero Cloud：Gateway / One 自建接入 TL;DR](runbooks/2026-09-09-xconnect-zero-cloud-tldr.md)
 - [XConnect / Proxy-Server 部署路线总览](runbooks/2026-10-03-xconnect-deployment-routes.md)
+- [XConnect GitOps + Flagger Canary 晋级发布核心 API 检查点白皮书](runbooks/2026-12-24-xconnect-gitops-flagger-canary-api-checkpoints.zh.md)
 
 ## 故障复盘与历史快照 (`incidents/`)
 
