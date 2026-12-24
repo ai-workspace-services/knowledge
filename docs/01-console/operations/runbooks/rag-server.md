@@ -14,7 +14,7 @@
 - **服务名称**: rag-server-svc-plus
 - **部署平台**: Google Cloud Run
 - **区域**: asia-northeast1
-- **项目 ID**: xzerolab-480008
+- **项目 ID**: `<GCP_PROJECT_ID>`（从 GitOps / Vault 获取当前环境项目 ID）
 - **服务 URL**: https://rag-server-svc-plus-266500572462.asia-northeast1.run.app
 - **代码仓库**: https://github.com/x-evor/rag-server.svc.plus
 
@@ -100,7 +100,7 @@ cd /path/to/rag-server.svc.plus
 gcloud run deploy rag-server-svc-plus \
   --source . \
   --region asia-northeast1 \
-  --project xzerolab-480008 \
+  --project "${GCP_PROJECT_ID}" \
   --platform managed \
   --allow-unauthenticated \
   --set-env-vars NVIDIA_API_KEY='your-api-key-here'
@@ -113,7 +113,7 @@ gcloud run deploy rag-server-svc-plus \
 # 触发 Cloud Build
 gcloud builds submit \
   --config cloudbuild.yaml \
-  --project xzerolab-480008
+  --project "${GCP_PROJECT_ID}"
 ```
 
 ### 环境变量配置
@@ -148,13 +148,13 @@ https://console.cloud.google.com/logs/query;query=resource.type%20%3D%20%22cloud
 gcloud logging read \
   "resource.type=cloud_run_revision AND resource.labels.service_name=rag-server-svc-plus" \
   --limit 50 \
-  --project xzerolab-480008 \
+  --project "${GCP_PROJECT_ID}" \
   --format json
 
 # 实时查看日志
 gcloud logging tail \
   "resource.type=cloud_run_revision AND resource.labels.service_name=rag-server-svc-plus" \
-  --project xzerolab-480008
+  --project "${GCP_PROJECT_ID}"
 ```
 
 ### 关键指标监控
@@ -272,7 +272,7 @@ CONFIG_FILE="${CONFIG_PATH:-/etc/rag-server/rag-server.yaml}"
 # 1. 检查服务状态
 gcloud run services describe rag-server-svc-plus \
   --region asia-northeast1 \
-  --project xzerolab-480008
+  --project "${GCP_PROJECT_ID}"
 
 # 2. 测试健康检查
 curl https://rag-server-svc-plus-266500572462.asia-northeast1.run.app/health
@@ -291,13 +291,13 @@ curl -X POST https://rag-server-svc-plus-266500572462.asia-northeast1.run.app/ap
 gcloud run revisions list \
   --service rag-server-svc-plus \
   --region asia-northeast1 \
-  --project xzerolab-480008
+  --project "${GCP_PROJECT_ID}"
 
 # 6. 回滚到上一个版本
 gcloud run services update-traffic rag-server-svc-plus \
   --to-revisions REVISION_NAME=100 \
   --region asia-northeast1 \
-  --project xzerolab-480008
+  --project "${GCP_PROJECT_ID}"
 ```
 
 ## 🔄 回滚流程
@@ -311,13 +311,13 @@ gcloud run services update-traffic rag-server-svc-plus \
 gcloud run revisions list \
   --service rag-server-svc-plus \
   --region asia-northeast1 \
-  --project xzerolab-480008
+  --project "${GCP_PROJECT_ID}"
 
 # 2. 回滚到上一个稳定版本
 gcloud run services update-traffic rag-server-svc-plus \
   --to-revisions PREVIOUS_REVISION=100 \
   --region asia-northeast1 \
-  --project xzerolab-480008
+  --project "${GCP_PROJECT_ID}"
 
 # 3. 验证回滚成功
 curl https://rag-server-svc-plus-266500572462.asia-northeast1.run.app/health

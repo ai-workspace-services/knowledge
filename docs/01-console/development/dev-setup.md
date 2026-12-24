@@ -62,7 +62,7 @@ services — that is expected locally and not a build failure.
 ## Editing copy
 
 Marketing and docs copy is **not** in this repository — it comes from the
-`ai-workspace-services/knowledge` CMS repo and is generated into
+`shipyard-kit/knowledge` CMS repo and is generated into
 `src/data/content/`. Editing `src/content/` or `src/data/content/` directly is
 discarded on the next sync or build. See `docs/usage/config.md`.
 

@@ -47,7 +47,7 @@ Published commit: `0fab89e`
 
 ## Notes
 
-- GitHub Release: `https://github.com/x-evor/console.svc.plus/releases/tag/v0.2`
+- GitHub Release: `https://github.com/shipyard-kit/portal/releases/tag/v0.2`
 - Related docs: `docs/README.md`, `docs/en/README.md`, `docs/zh/README.md`
 - Release validation must verify both `www.svc.plus` and `console.svc.plus` against the same `releaseImageRef`, `releaseImageTag`, and `releaseCommit`.
 - `www.svc.plus` is the canonical public domain for metadata, sitemap, `dashboardUrl`, and shared links.

@@ -13,7 +13,7 @@
 
 - 已启用并配置 `jwt` auth mount，用于 GitHub Actions OIDC。
 - 已创建可读 `kv/data/CICD` 的 policy。
-- 已创建绑定到 `ai-workspace-services/portal` 仓库的 JWT role。
+- 已创建绑定到 `shipyard-kit/portal` 仓库的 JWT role。
 
 ## Policy
 
@@ -35,7 +35,7 @@ EOF
 
 ## JWT role
 
-Role 必须绑定到 `ai-workspace-services/portal` 仓库。
+Role 必须绑定到 `shipyard-kit/portal` 仓库。
 
 通过标准输入传入 JSON body，确保 Vault 把 `bound_claims` 解析为 map。该 Role
 只允许 `main` 和 `release/*` 分支：
@@ -48,10 +48,10 @@ vault write auth/jwt/role/github-actions-console - <<'EOF'
   "bound_audiences": ["vault"],
   "bound_claims_type": "glob",
   "bound_claims": {
-    "repository": "ai-workspace-services/portal",
+    "repository": "shipyard-kit/portal",
     "sub": [
-      "repo:ai-workspace-services/portal:ref:refs/heads/main",
-      "repo:ai-workspace-services/portal:ref:refs/heads/release/*"
+      "repo:shipyard-kit/portal:ref:refs/heads/main",
+      "repo:shipyard-kit/portal:ref:refs/heads/release/*"
     ]
   },
   "token_policies": ["github-actions-console"],

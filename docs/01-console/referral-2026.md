@@ -4,7 +4,7 @@
 
 Portal owns `/referral` marketing UI, `/referrals` authenticated account UI, referral attribution in application state and authenticated Accounts proxies. Accounts owns verification, unique invitation relationships, invoice rewards, settlement review and the subscription ledger. Portal never computes a real reward, accepts a user id for viewing another account, or updates an entitlement.
 
-Canonical bilingual copy: `ai-workspace-services/knowledge/content/website/campaign/referral/{zh,en}.json`, reviewed source commit `4313937b74f0d0f15ec6133b82d19e4e2cca56c1`. `src/data/content/referral.json` is a generated artifact of that source, not an editorial source. Regenerate with the usual content sync and `scripts/generate-content.ts --campaign=referral`.
+Canonical bilingual copy: `shipyard-kit/knowledge/content/website/campaign/referral/{zh,en}.json`, reviewed source commit `4313937b74f0d0f15ec6133b82d19e4e2cca56c1`. `src/data/content/referral.json` is a generated artifact of that source, not an editorial source. Regenerate with the usual content sync and `scripts/generate-content.ts --campaign=referral`.
 
 The center returns bounded recent histories with an explicit notice when older rows exist; Accounts computes summary values across the full ledger. Self-service history pagination remains a follow-up; earlier records can be requested through official support.
 

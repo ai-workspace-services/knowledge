@@ -13,7 +13,7 @@
 cp .env.example .env
 ```
 
-2. Use `/Users/shenlan/workspaces/cloud-neutral-toolkit/openclaw-deploy-example/.env` as the reference source for deployment-aligned values when available.
+2. Use your deployment environment's `openclaw-deploy-example/.env` as the reference source for deployment-aligned values when available.
 
 ## Assistant and integrations variables
 
@@ -30,8 +30,7 @@ These variables are read on the server side and used to prefill:
 | `VAULT_SERVER_URL` | Vault integration | Base Vault address for connectivity checks and defaults |
 | `VAULT_NAMESPACE` | Vault integration | Optional namespace when Vault Enterprise namespaces are used |
 | `VAULT_TOKEN` | Vault integration | Token used for Vault probe requests |
-| `APISIX_AI_GATEWAY_URL` | APISIX AI Gateway integration | Base HTTP(S) endpoint for AI gateway probing |
-| `AI_GATEWAY_ACCESS_TOKEN` | APISIX AI Gateway integration | Access token used for gateway probe requests |
+| `AI_GATEWAY_ACCESS_TOKEN` | AI Gateway integration | Access token used for gateway probe requests |
 
 ## Behavior
 

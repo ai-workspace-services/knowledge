@@ -13,7 +13,7 @@ It focuses on the minimal setup needed for GitHub Actions to read CI/CD secrets 
 
 - `jwt` auth mount enabled and configured for GitHub Actions OIDC.
 - A policy that can read the `kv/data/CICD` path.
-- A JWT role that binds to the `ai-workspace-services/portal` repository.
+- A JWT role that binds to the `shipyard-kit/portal` repository.
 
 ## Policy
 
@@ -35,7 +35,7 @@ EOF
 
 ## JWT role
 
-The role must bind to the `ai-workspace-services/portal` repository.
+The role must bind to the `shipyard-kit/portal` repository.
 
 Pass a JSON body on stdin so Vault receives `bound_claims` as a map. This role
 allows workflows from `main` and `release/*` only:
@@ -48,10 +48,10 @@ vault write auth/jwt/role/github-actions-console - <<'EOF'
   "bound_audiences": ["vault"],
   "bound_claims_type": "glob",
   "bound_claims": {
-    "repository": "ai-workspace-services/portal",
+    "repository": "shipyard-kit/portal",
     "sub": [
-      "repo:ai-workspace-services/portal:ref:refs/heads/main",
-      "repo:ai-workspace-services/portal:ref:refs/heads/release/*"
+      "repo:shipyard-kit/portal:ref:refs/heads/main",
+      "repo:shipyard-kit/portal:ref:refs/heads/release/*"
     ]
   },
   "token_policies": ["github-actions-console"],

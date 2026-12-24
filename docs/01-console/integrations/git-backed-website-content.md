@@ -17,7 +17,7 @@ content/website/
 └── about/
 ```
 
-The default backend is `https://github.com/haitaopanhq/knowledge.git`, under
+The default backend is `https://github.com/shipyard-kit/knowledge.git`, under
 `content/website`. Portal creates `src/content` only as a disposable
 build-workspace mirror, validates the contract, then generates the typed
 content artifacts consumed by the homepage. No `src/content` source file is
@@ -40,7 +40,7 @@ Point Portal at any local path or Git URL. The Git host is not part of the
 contract.
 
 ```bash
-export WEBSITE_CONTENT_REPOSITORY=https://github.com/haitaopanhq/knowledge.git
+export WEBSITE_CONTENT_REPOSITORY=https://github.com/shipyard-kit/knowledge.git
 export WEBSITE_CONTENT_REF=main
 export WEBSITE_CONTENT_SUBDIR=content/website
 

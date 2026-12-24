@@ -15,7 +15,7 @@
 cp .env.example .env
 ```
 
-2. 如有联调环境，优先参考 `/Users/shenlan/workspaces/cloud-neutral-toolkit/openclaw-deploy-example/.env` 中对应值。
+2. 如有联调环境，优先参考部署环境的 `openclaw-deploy-example/.env` 中对应值。
 
 ## AI 助手与集成变量
 
@@ -32,8 +32,7 @@ cp .env.example .env
 | `VAULT_SERVER_URL` | Vault 集成 | Vault 服务地址，用于默认值和连通性探测 |
 | `VAULT_NAMESPACE` | Vault 集成 | Vault Enterprise namespace，可选 |
 | `VAULT_TOKEN` | Vault 集成 | Vault 探测请求使用的令牌 |
-| `APISIX_AI_GATEWAY_URL` | APISIX AI Gateway 集成 | AI gateway 的 HTTP(S) 地址 |
-| `AI_GATEWAY_ACCESS_TOKEN` | APISIX AI Gateway 集成 | AI gateway 探测请求使用的访问令牌 |
+| `AI_GATEWAY_ACCESS_TOKEN` | AI Gateway 集成 | AI gateway 探测请求使用的访问令牌 |
 
 ## 行为说明
 

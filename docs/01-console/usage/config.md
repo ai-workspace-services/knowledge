@@ -66,7 +66,7 @@ Marketing and documentation copy does **not** live in this repository. It is
 pulled from the Git-backed CMS and then generated into typed modules:
 
 ```
-ai-workspace-services/knowledge → content/website/**.md
+shipyard-kit/knowledge → content/website/**.md
   ↓  scripts/sync-content.sh pull
 src/content/**.md                        (untracked; overwritten by every sync)
   ↓  scripts/generate-content.ts

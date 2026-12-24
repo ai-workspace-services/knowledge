@@ -1,6 +1,6 @@
 # XConnect 产品站
 
-依据 [Portal #570](https://github.com/ai-workspace-services/portal/issues/570) 与 [产品独立域名设计模板](../product-domain-saas-template.md)。
+依据 [Portal #570](https://github.com/shipyard-kit/portal/issues/570) 与 [产品独立域名设计模板](../product-domain-saas-template.md)。
 
 ## 设计稿
 

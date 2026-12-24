@@ -16,7 +16,7 @@ CI validates both the generated Next build and its standalone container. To publ
 - `portal_build_profile=xconnect`
 - `feature_sit=false`
 
-The pipeline builds `Dockerfile.frontend-server` and pushes `ghcr.io/ai-workspace-services/console:xconnect-sha-<commit>`. A main-branch build may also update `xconnect-latest`. The retained `console-build-provenance-*` artifact records the immutable image digest and `build_profile: xconnect`; use the digest reference in GitOps.
+The pipeline builds `Dockerfile.frontend-server` and pushes `ghcr.io/shipyard-kit/console:xconnect-sha-<commit>`. A main-branch build may also update `xconnect-latest`. The retained `console-build-provenance-*` artifact records the immutable image digest and `build_profile: xconnect`; use the digest reference in GitOps.
 
 Set Helm environment values `PORTAL_BUILD_PROFILE=xconnect` and `PORT=8080` for this image. It listens on 8080 by default, matching the XConnect service port. The container compares the runtime profile with its baked `PORTAL_IMAGE_BUILD_PROFILE` before starting and exits on mismatch. The generic pipeline remains on the existing all-in-one Dockerfile and `console:latest` naming.
 
