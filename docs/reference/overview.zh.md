@@ -16,6 +16,9 @@ tags:
 
 [多云平台工程技术白皮书](multi-cloud-platform-engineering-whitepaper.zh.md)完整整理四仓职责、40 个 workflow、GitOps/state/CMDB、Vault 路径与权限、升级验收和迁移路线，固定基线为 2026-10-05，并明确区分已实现、规划目标及待验收事项。
 
+- [云中立 SaaS 平台架构与演进白皮书](cloud-neutral-saas-architecture-whitepaper.zh.md)：共享 SaaS 内核（Keel / Core API v1）、多产品组合、分级租户隔离与生产拓扑基线。
+- [Shipyard 下一版规划目标白皮书：云中立 Core + Edge 弹性分层、Fluxgate API 网关与 REST/MCP 双暴露](shipyard-next-core-edge-fluxgate-mcp-whitepaper.zh.md)：去厂商绑定 `edge-services` 运行时端口、`Fluxgate`（Rust/Pingora）轻量可扩展 API Gateway 演进、五种弹性部署拓扑（All-in-One Vhost / All-in-K8s / 自建分布式边缘 / 混合调度）及 Core API v1 `x-mcp` 跨仓实施 TODO 清单。
+
 ## Proxy Server 部署形态归档（2026-10-25）
 
 [Proxy Server 三种部署形态与控制面边界](proxy-server-deployment-profiles.zh.md)记录 GitOps PR #428 的三种部署形态、声明与控制面边界及固定原文来源。此项是文档归档补充，不改变本白皮书原有源码基线，也不代表运行验收。

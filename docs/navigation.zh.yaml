@@ -41,6 +41,10 @@ sections:
     items:
       - title: 总览
         href: /docs/reference/overview
+      - title: 云中立 SaaS 平台架构与演进白皮书
+        href: /docs/reference/cloud-neutral-saas-architecture-whitepaper
+      - title: Shipyard 下一版规划目标白皮书（Core + Edge / Fluxgate / MCP）
+        href: /docs/reference/shipyard-next-core-edge-fluxgate-mcp-whitepaper
       - title: 多云平台工程技术白皮书
         href: /docs/reference/multi-cloud-platform-engineering-whitepaper
       - title: 云中立架构评审指南 · 个人开发者版

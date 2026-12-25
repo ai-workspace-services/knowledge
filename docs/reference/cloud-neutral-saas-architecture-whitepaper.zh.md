@@ -475,6 +475,8 @@ PostgreSQL、受限范围内的 SQLite、缓存、队列、OAuth/OIDC 和 OpenTe
 
 这四种部署形态共用产品 Profile 和应用契约。环境配置选择入口、服务地址、凭据引用和运行组件。日常交付先证明镜像和 API 兼容，再看 Flux、Flagger 和核心流量指标，最后验证登录、订阅或下载等用户路径。数据迁移另有兼容窗口、备份恢复和单写者验证。[Web SaaS K3s 验收参考](kubernetes-uat-gitops-web-saas-k3s-v5-acceptance.zh.md) · [XConnect 版本分发](client-distribution/README.md)
 
+> **下一版目标演进规划（去厂商绑定五拓扑 + `Fluxgate` 可扩展 API Gateway + Core API v1 REST/MCP 双暴露）**：围绕“借鉴 Cloudflare Bindings 编程模式但不绑死厂商运行时”的目标，将 `core-services/` 与 `edge-services/` 拓展至 **本地开发（`Workshop`）、All-in-One Vhost（`Dock`）、All-in-K8s（`Fleet`）、All-in-分布式自建边缘（`Fleet + Self-Edge`）与混合弹性调度（`Horizon`）** 五种无缝切换形态，推进 `Fluxgate`（Rust / Pingora）向轻量可扩展 API Gateway 演进，并由 `core-v1.yaml` + `cmd/corev1gen` 统一生成 MCP Tool Schema 的完整蓝图与跨仓实施清单，详见 **[Shipyard 下一版规划目标白皮书与 TODO 清单](shipyard-next-core-edge-fluxgate-mcp-whitepaper.zh.md)**。
+
 ## Shipyard 社区版
 
 项目与开源组织统一使用 **Shipyard**。社区版 **Shipyard Community Edition**（简称 **Shipyard CE**，中文名 **船坞社区版**）是面向独立开发者的云中立、多租户 SaaS 建站模板。开发者用同一套账户、团队和计费服务，为每款产品配置独立站点、客户端入口与交付流程。
