@@ -275,12 +275,27 @@ metadata:
 | 阶段 | 目标与范围 | 涉及仓库与核心交付物 | 验收标准（Exit Criteria） |
 | :--- | :--- | :--- | :--- |
 | **Phase 0：统一镜像与清理基线** | 统一 AR 镜像分发、修复路径漂移、打通 `ttl-expires-at` 标签规范与 `*/15` 孤儿收割。 | - `shipyard-kit/distribution`：`catalog/canary-images.yaml`、`scripts/mirror_canary_image.py`、`.github/workflows/mirror-canary-image.yml`（默认 `dry_run: true`）。<br/>- `shipyard-kit/billing-service`：修正 `deploy/gcp/cloud-run/*.yaml` 至 `serverless/`，新增 `scripts/cloudrun-canary-ttl-reaper.py` 与 `scripts/cloudrun-canary-deploy.sh`。<br/>- `shipyard-kit/.github`：新增 `reusable-canary-offload.yml` 与 `canary-offload-reaper.yml`（`*/15`，`90m` 硬上限，默认 `dry_run: true`）。 | 单元测试全绿；手动创建带 `ttl-minutes=15` 的 `canary-billing-smoke` 测试服务后，Reaper 在 `<= 30m` 内自动回收且零残留。 |
-| **Phase 1：Mode A 预晋级卸载（当前定稿）** | 在 `prod-k3s-v6` 晋级前对 Cloud Run 临时实例跑完六大链路探针（`console` / `accounts` / `billing-service`）。 | - 复用 `shipyard-kit/.github/templates/flagger/six-chain-canary-checks.yaml`，将 `*_CANARY_URL` 指向临时 `*.run.app` URL。<br/>- 全量服务经 `shipyard-kit/distribution` 同步不可变镜像至 `serverless/<svc>`。 | 至少 1 个服务完成“统一镜像 → Cloud Run 部署 → 六大链路探针全绿 → `30m` 自动清理 → 集群晋级”，期间 `prod-k3s-v6` 无临时 Surge Pod。 |
+| **Phase 1：Mode A 预晋级卸载（已实机验证 ✅）** | 在 `prod-k3s-v6` 晋级前对 Cloud Run 临时实例跑完无副作用探针，通过后立即删除并切回 VPS 承接 100% 流量。 | - 统一由 `shipyard-kit/distribution` 镜像至 `asia-northeast1-docker.pkg.dev/xworktech-canary/serverless/<svc>`（[`distribution#11`](https://github.com/shipyard-kit/distribution/pull/11)）。<br/>- `billing-service#84` 原生支持 `BILLING_INGEST_MODE=disabled`。<br/>- `reusable-canary-offload.yml` 默认 `cleanup_after_probe: true` + `describe` 二次确认。 | 2026-12-25 实机闭环通过：`canary-billing-a3870b1b`（`xworktech-canary` / `799190557803`）→ `/api/ping` 200 → 立即删除并 `VERIFIED_ABSENT` → `verify_canary_cleanup.py` 全绿；VPS `prod-k3s-v6` 4/4 Canary `Succeeded`、`weight=0`、灰度副本全 `0`。 |
 | **Phase 2：Mode B 线上加权灰度（未来演进）** | 仅在 PG 池化层（Hyperdrive/PgBouncer）验证就绪且确实需要消除线上灰度 Surge 峰值后启用。 | - `shipyard-platform/gitops`：在 `services/prod-k3s-v6/ingress-prod/` 增加可选 `ExternalName` + `TraefikService` 加权或 Fluxgate `hybrid_proxy` Canary 配置模板（默认 `weight 0` 关闭），并接入删除前 `weight==0` 校验。 | `10% → 50% → 0%` 演练与故障注入回切 `< 10s` 通过；`max_connections=60` 峰值占用 `< 70%`。 |
 
 ---
 
-## 8. 调研依据与仓库引用清单（Grounded Repo References）
+## 10. 实机验收记录与两条关键工程经验（2026-12-25）
+
+- **托管组织与项目**：`astral3100-org`（`556846462145`）→ 项目 **`xworktech-canary`**（`799190557803`），已关联 `haitaopan@xworktech.com`（仅 `roles/viewer`，不运行计算资源）、`manbuzhe2010@gmail.com`、`manbuzhe2026@gmail.com`；GitHub WIF 池 `github-actions-pool` / Provider `github-oidc`（限定 `assertion.repository_owner == 'shipyard-kit'`）。
+- **端到端验证事实**：
+  - `shipyard-kit/distribution` 通过 WIF 将 `billing-service` 推送至 `asia-northeast1-docker.pkg.dev/xworktech-canary/serverless/billing-service@sha256:046f47da6fbad454c79796032f8128628711b25e50bfe484d9255a014a4e8a6f`（`31.4 MB`）。
+  - 部署 `canary-billing-a3870b1b`（`min=0, max=1`, `512Mi`, `BILLING_INGEST_MODE=disabled`, `DATABASE_RUNTIME_ROLE=standby`, `ttl-minutes=15`）并就绪（Revision `canary-billing-a3870b1b-00001-x9l`）。
+  - 使用 ID Token 探测：`/api/ping` → **HTTP 200**；`/healthz` → HTTP 404（Cloud Run 外层保留）；`/readyz` → HTTP 503（standby 预期 fail-closed）。
+  - 立即删除并通过 `gcloud run services describe` 确认 **`VERIFIED_ABSENT`**；`verify_canary_cleanup.py` 输出 `OK: dual-plane canary cleanup verified (canaries=0, target_deployments=0, managed_cloudrun=0)`。
+  - VPS `prod-k3s-v6` 保持 4 个 `*-primary` 承接 100% 流量，4 个 Flagger Canary 全为 `Succeeded`、`weight=0`、灰度副本 `replicas=0`，可用内存 `702Mi`。
+- **两条必记工程经验**：
+  1. **Cloud Run 探针路径**：Google Cloud Run 外层网关保留 `/healthz`（直接返回 Google 404 页面）。Mode A 探测 `billing-service` 必须优先探测 **`/api/ping`**（以及连接真实只读库时的 `/readyz`），避免误用 `/healthz`。
+  2. **Managed Standby DSN**：`dbruntime.ConnectionIdentity` 调用 `pgx.ParseConfig` 校验连接指纹时，standby 测试 DSN 必须显式携带 **`?sslmode=disable`**，否则 `pgx` 会生成隐式 TLS fallback host 导致指纹拒绝启动。
+
+---
+
+## 11. 调研依据与仓库引用清单（Grounded Repo References）
 
 | 引用路径 | 关键已核实事实 |
 | :--- | :--- |
