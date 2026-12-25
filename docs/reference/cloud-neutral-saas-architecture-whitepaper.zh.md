@@ -787,6 +787,60 @@ Fluxgate 向轻量 Service Mesh Gateway 演进时，从一条内部服务调用�
 SIT 先用一条只读请求串起 Traefik、Portal 和 Accounts，再覆盖 Pages 命中、云上游失败和回退。记录稳定的路由模板、上游、回退原因、服务版本和耗时。遥测使用有界队列与导出超时，剔除 Cookie、凭据和支付载荷，验证采集器中断时服务仍可处理请求。CI 发布可追溯的不可变制品，GitOps 引用其版本，Flux 同步后由 Flagger 渐进放量。分别记录部署状态、健康与核心 API 指标，以及真实业务验收。路由和镜像可用上一版声明恢复，数据变更按各自的恢复方案验收。
 
 - **弹性发布彻底清理与观测云旁路验证**：Mode A Cloud Run 卸载默认开启 `cleanup_after_probe: true` + `verify_canary_cleanup.py` 双平面（Cloud Run 删服务/确认无残留 + K3s Flagger `Succeeded` / `canaryWeight=0` / target `replicas=0`）收口；前端观测云验证采用零硬编码旁路层（默认关闭零请求、支持 Public OpenWay + OFREP / `@cloudcare/gfeature-web` fail-open 桥接、包裹 `<EmailPrivacyBoundary>`）。详见 [Flux / Flagger Canary 外部弹性卸载与清理白皮书](xconnect-docs/runbooks/2026-12-25-flux-canary-cloudrun-offloading.zh.md)。
+- **核心 API 方案 A 接入观测云与链路串联根因（2026-12-25）**：[`gitops#1315`](https://github.com/shipyard-platform/gitops/pull/1315) 与 [`gitops#1317`](https://github.com/shipyard-platform/gitops/pull/1317) 已在 `prod-k3s-v6` 通过 `observability-otel-collector`（`otel/opentelemetry-collector-contrib:0.114.0`、`74Mi/192Mi`）双写自建 `obs-ingest.svc.plus` 与观测云（`cn6-openway.guance.com/v1/write/tracing?token=...`），统一可配置采样率 `0.1` 并过滤 `/healthz` `/readyz` `/api/ping` `/livez`。线上拓扑复核发现两个待收口根因：`xconnect-controller` 默认 `GO_BUILD_TAGS="no_apm"` 导致未编入 OTel SDK；`accounts` 与 `billing-service` 缺少 `otel.SetTextMapPropagator(TraceContext, Baggage)` 且 `accounts` 出站 Client 未包裹 `otelhttp.NewTransport`。
+
+## 部署拓扑全量盘点（2026-12-25）
+
+> 基于 `shipyard-platform/gitops`（`services/prod-k3s-v6/`、`services/prod-k3s-v6-ulhost/`、`topology/prod/selfhost/`、`vpn-overlay/prod/`）、`portal` 与各 Worker 仓库声明的只读快照，不含任何凭据、Token、UUID 或私钥。
+
+### VPS 核心服务（`prod-k3s-v6` + `prod-k3s-v6-ulhost` 叠加层）
+
+| 分类 | 命名空间 | 服务 / 工作负载 | 副本 / 模式 | 资源 Req → Lim | 关键域名 / 作用 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **核心业务** | `web-saas-prod` | `web-saas-console` | Flagger 托管（声明 `replicas: 0`） | `100m/256Mi` → `500m/512Mi` | `console.svc.plus`、`xconnect.svc.plus`、`www.svc.plus`、`xworktech.com`、`xworkmate.svc.plus`、`xconnect-zero.svc.plus`、`openplatform.svc.plus` |
+| **核心业务** | `web-saas-prod` | `web-saas-accounts` | Flagger 托管（声明 `replicas: 0`） | `100m/192Mi` → `500m/512Mi` | `accounts.svc.plus`、`accounts-selfhost-prod-v6.svc.plus` |
+| **核心业务** | `web-saas-prod` | `web-saas-billing` | Flagger 托管（`CORE_V1_POSTGRES_ENABLED=true`） | `25m/96Mi` → `100m/128Mi` | `billing.svc.plus`、`billing-selfhost-prod-v6.svc.plus` |
+| **代理控制面** | `web-saas-prod` | `web-saas-xconnect-controller` | Flagger 托管（声明 `replicas: 0`） | `50m/128Mi` → `500m/256Mi` | 挂载于 `accounts.svc.plus` 的 `/api/overlay/v1*`、`/api/agent-server/v1*`、`/api/auth/sync/*`、`/api/internal/nodes*` |
+| **发布 / 隧道** | `web-saas-prod` | `web-saas-flagger`、`flagger-loadtester`、`cloudflared-pg-tunnel` | Active | 各 `32Mi` → `96–128Mi` | Canary 编排、六大链路探针、Hyperdrive 私有 PG 隧道（`pg-xconnect-prod.svc.plus`） |
+| **冷备兜底** | `web-saas-prod` | `content-static`、`web-saas-portal-public-config`、`web-saas-task-session-orchestrator`、`web-saas-xworkmate-profile-bridge` | 冷备 `replicas: 0` | `16–48Mi` → `32–128Mi` | 对应 CF Worker 的回退兜底（Fluxgate 路由） |
+| **数据库** | `postgresql-prod` | `postgresql-pg18`（主库）+ `postgresql-daily-backup` CronJob | `replicas: 1`（20Gi `local-path`） | `200m/320Mi` → `300m/512Mi` | 旧 PG17（`postgresql-postgresql`）已缩容至 `replicas: 0`；保留 `postgres_exporter` |
+| **网关 / 密钥** | `ingress-prod` / `vault-prod` / `external-secrets` | `traefik-ingress`、`fluxgate`（`sha-220de1e`）、`vault`（`1.21.4`）、`external-secrets`（`v2.14.0`） | Active（`replicas: 1`） | `fluxgate 24→64Mi`、`traefik 96→256Mi`、`vault 256→384Mi` | 全站 TLS 入口、5s ArcSwap 热重载混合分流（`fluxgate` 当前 `OTEL_SDK_DISABLED=true`）、Vault/ESO 密钥同步 |
+| **可观测性（`ulhost` 叠加层）** | `observability-prod` | `observability-agent` v1.3.0（`otelcol-contrib:0.114.0` + `node`/`process`/`ksm`） | Active（`datakit` `replicas: 0`；自建全量栈 `suspend: true`） | `otelcol 64→192Mi`（实占 `74Mi`） | 双写 `obs-ingest.svc.plus/ingest/otlp` + 观测云 `cn6-openway.guance.com` |
+| **成本** | `opencost` | `opencost`（Chart `2.5.36`, MCP `:8081`） | Active | `64Mi` → `256Mi` | 集群成本估算（`ui: false`） |
+
+### Cloudflare 边缘微服务（Workers）与 Pages
+
+#### Workers（8 个：7 活跃/GitOps + 1 模板待命）
+
+| Worker 名称 | 域名 / 承接路由 | Bindings | 状态 |
+| :--- | :--- | :--- | :--- |
+| `xconnect-controller-edge` | `accounts.svc.plus` 的 `/api/agent-server/v1/*`、`/api/overlay/v1/*`、`/api/auth/sync/*`（`weight 100`, `daily_budget 25000`） | Hyperdrive + KV | **Active**（SSE/心跳钉选 VPS Go） |
+| `portal-public-config-edge` | `/api/internal/public-overview`、`/api/internal/sandbox/guest`（`weight 100`, `daily_budget 85000`） | 无（仅 vars） | **Active**（VPS 冷备） |
+| `task-session-orchestrator-edge` | `/api/task-sessions*`、`/api/v1/{namespaces,sessions}*`、`/api/internal/task-scheduler/*` | Durable Object（`TaskSessionDO`） | **Active**（VPS 冷备） |
+| `xworkmate-profile-bridge-edge` | `/api/auth/xworkmate/*`、`/api/internal/bridge/credentials/introspect` | Durable Object（`XWorkmateProfileDO`） | **Active**（VPS 冷备） |
+| `content-service-edge` | `xworktech.com` & `console.svc.plus` 的 `/docs*`、`/blogs*`、`/blog*`、`/ebooks*` | vars → `xworktech-content-pages` | **Active**（Tier 1） |
+| `frontend-router` | `www.svc.plus` & Console SSR 边界分发 | GitOps 运行时注入 | **Active** |
+| `edge-gateway` | 边缘 API 网关 | GitOps 运行时注入 | **Active / GitOps 管理** |
+| `hk-xhttp-svc-plus` | CF Containers 边缘代理节点/实验 | DO + Container（`max_instances: 3`） | **Template / Standby** |
+
+#### Pages（3 个）
+
+| Pages 项目 | 域名 | 用途与状态 |
+| :--- | :--- | :--- |
+| `ai-workspace-portal-prod` | `ai-workspace-portal-prod.pages.dev` | `xworktech.com` 25 条纯静态路由 + `/_next/static/*` + `console.svc.plus/favicon.ico`（**Active**） |
+| `xconnect-product-pages` | `xconnect-product-pages.pages.dev` | `xconnect.svc.plus` `/products/xconnect` & `/_next/static/*`（**Active**） |
+| `xworktech-content-pages` | `xworktech-content-pages.pages.dev` | 内容站 Tier 2 静态直连回退（**Fallback**） |
+
+### 代理节点（XConnect Edge / Gateway / Overlay）
+
+| 层级 / 来源文件 | 节点 / 域名 | 角色与引擎 | 观测 / 管理现状 |
+| :--- | :--- | :--- | :--- |
+| **区域代理池与边缘节点**（`xconnect-regional-pools.yaml`） | `jp-01`（`jp-xconnect-01.svc.plus`，池入口 `jp-xconnect.svc.plus`）、`jp-02`（`jp-xconnect-02.svc.plus`） | `haproxy` + `xray_xhttp` | `terraform_cmdb` 管理；声明 `vector`（`72M/128M`）+ `journald` 上报 |
+| **虚拟入口物理归属**（`xconnect-regional-pools.yaml`） | `jp-03` / `jp-04` / `jp-05`（`jp-xconnect-0{3,4,5}.svc.plus`） | Fluxgate 映射（`jp05` 钉选 `0.2.2` + 高级 VLESS Profile） | 由 ESO `jp05-profiles-reader` 下发 |
+| **独立边缘节点**（`xconnect-regional-pools.yaml`） | `ph-surfercloud-01`（`ph-xconnect.svc.plus`）、`tw-01`（`tw-xconnect.svc.plus`） | `xray_xhttp` 独立节点 | Vault 管理 |
+| **固定出口节点**（`ulighthost-xconnect.yaml`, 1C1G/30Mbps） | `JP-XConnect.svc.plus`、`US-XConnect.svc.plus`、`HK-XConnect.svc.plus`、`PH-XConnect.svc.plus` | `standalone`（`weight: 100`） | 文件未单独声明 APM；Vault 凭据维护 |
+| **XConnect-One / Overlay**（`xconnect-one-nodes.yaml`） | 固定 `jp-xconnect-prod`、`ph-xconnect-prod`；动态 `xconnect-zero-cloud-spot`（60m 租约） | `vless-xhttp`（`10.78.0.0/24`），状态 `pending-prod-gateway` | 固定节点均标 `observability: required` |
+| **Global Mesh 骨干规划**（`global-mesh-pools.yaml`） | 5 家云商 38 个区域 POP（`linode` / `hetzner` / `ucloud` / `contabo` / `vultr`） | WireGuard-mTLS overlay（`10.240.0.0/16`） | 规划态 |
 
 ## 代码分析、代码质量与架构约束工作流
 
