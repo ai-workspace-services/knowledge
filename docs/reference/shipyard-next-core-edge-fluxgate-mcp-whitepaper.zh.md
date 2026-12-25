@@ -251,14 +251,14 @@ edge-services/
 
 ### Phase 1 · Core API v1 `x-mcp` 契约真源与生成器门禁（归属：`shipyard-kit/accounts`）
 
-- [ ] **P1.1 补齐 `core-v1.yaml` 16 端点 `x-mcp` 标注**：为 9 个 Layer 2 只读/判定操作标记 `expose: true` 及 `ToolAnnotations`，为 7 个公钥发现/重签令牌/Layer 3 操作显式标记 `expose: false`。
-- [ ] **P1.2 扩展 `cmd/corev1gen` 输出 `sdk/mcp/core-v1-tools.gen.json`**：支持解析 `paths`、`parameters`（`$ref`）、`requestBody` 与 `x-mcp`，输出确定性排序的 `tools[]` 与 `httpBindings`，并接入 `corev1gen --check`。
-- [ ] **P1.3 编译期安全门禁单测**：在 `cmd/corev1gen` 单测中覆盖越权暴露 `/v1/internal/*`、漏标 `x-mcp`、缺少 `BearerOIDC` 与注入禁用商业字段时的必败断言。
+- [ ] **P1.1 补齐 `core-v1.yaml` 16 端点 `x-mcp` 标注** ([`accounts#432`](https://github.com/shipyard-kit/accounts/pull/432), PR #432 待合入)：为 9 个 Layer 2 只读/判定操作标记 `expose: true` 及 `ToolAnnotations`，为 7 个公钥发现/重签令牌/Layer 3 操作显式标记 `expose: false` 并附 `reason`。
+- [ ] **P1.2 扩展 `cmd/corev1gen` 输出 `sdk/mcp/core-v1-tools.gen.json`** ([`accounts#432`](https://github.com/shipyard-kit/accounts/pull/432), PR #432 待合入)：新增 `cmd/corev1gen/mcp.go` 与 `-mcp-out` 默认路径 `sdk/mcp/core-v1-tools.gen.json`（482 行，`schemaVersion: "1.0.0"`），支持 `$ref` 展开与确定性排序的 `tools[]` / `httpBindings`，并接入 `corev1gen --check`（本地 `go run ./cmd/corev1gen`、`--check` 与 `go vet` 均为 `exit 0`）。
+- [ ] **P1.3 编译期安全门禁单测** ([`accounts#432`](https://github.com/shipyard-kit/accounts/pull/432), PR #432 待合入)：`cmd/corev1gen/main_test.go` 新增 11 项负向门禁断言（覆盖越权暴露 `/v1/internal/*`、`*/switch`、漏标 `x-mcp`、缺少 `BearerOIDC`、禁用商业字段与字段冲突）；本地 `go test -v ./cmd/corev1gen/... ./pkg/corev1types/...`（`0.741s` / `0.764s`）及 `go test ./api/... -run 'TestCoreOpenAPI|TestCoreV1'`（`0.835s`）全绿。
 
 ### Phase 2 · 云中立 `edge-services` 运行时端口与 `mcp-facade` 三载体落地（归属：`shipyard-kit/accounts` & `shipyard-kit/portal`）
 
-- [ ] **P2.1 落地 `edge-services/workers/mcp-facade` 核心与三套薄入口**：实现无厂商锁定的 `src/` 核心（JSON-RPC 2.0 Streamable HTTP、WebCrypto 离线 JWKS 验签、W3C TraceContext 透传、统一错误信封映射），配齐 `cloudflare.ts`（`wrangler.jsonc`）、`node.ts`（支持 TCP 与 Unix Domain Socket + `Dockerfile`）及 `workerd.capnp`。
-- [ ] **P2.2 补齐跨运行时自动化测试**：使用 Vitest 验证未授权 `401`、`tools/list`（精确匹配 9 个工具）、`tools/call` 参数拼装与上游响应映射、`/v1/internal/*` 硬阻断及 UDS 启动模式。
+- [ ] **P2.1 落地 `edge-services/workers/mcp-facade` 核心与三套薄入口** ([`accounts#433`](https://github.com/shipyard-kit/accounts/pull/433), PR #433 待合入，叠栈于 `#432`)：实现无厂商锁定的 Web Standards `src/` 核心（16 文件、零 `cloudflare:*` 导入、零运行时 npm 依赖、零 S2S 凭据驻留，直接导入 `sdk/mcp/core-v1-tools.gen.json`），配齐 Cloudflare Workers（`cloudflare.ts` + `wrangler.jsonc`，`wrangler deploy --dry-run` 打包 `52.11 KiB / gzip: 11.79 KiB`）、Node 24 TCP / Fluxgate Unix Domain Socket + `Dockerfile`（`node.ts` 独立 UDS 冒烟 `/healthz` `200` / `tools: 9`，`SIGTERM` 清理 socket）及 `workerd.capnp`。
+- [ ] **P2.2 补齐跨运行时自动化测试** ([`accounts#433`](https://github.com/shipyard-kit/accounts/pull/433), PR #433 待合入，叠栈于 `#432`)：采用 Node `v24.20.0` 原生 `node:test` + `node:assert/strict`（零外部测试依赖，`npm test` 通过 `7/7`，`163.09ms`），覆盖 `/healthz`、未授权/过期/错签 `401` 信封、`initialize`/`ping`/`tools/list`（精确 9 工具）、ES256 密钥轮换与 `KVPort` ETag 缓存、`tools/call` GET/POST 与 Bearer + TraceContext 透传、`/v1/internal/*` 与 `/switch` 硬阻断（`403`）及 `node.ts` TCP/UDS 实测启动。
 - [ ] **P2.3 接入周度表面盘点与漂移巡检（`shipyard-kit/portal` & `shipyard-kit/.github`）**：扩展 `scripts/discover-surface-inventory.mjs` 扫描 `core-v1-tools.gen.json` 与 `mcp-facade` 入口，校验无 Layer 1 / Layer 3 端点混入 MCP 暴露面。
 - [ ] **P2.4 扩展静态内容与分发只读清单（`content-service` & `distribution`）**：按同一 `*-tools.gen.json` 规范提供 `docs_search`/`docs_read` 与 `distribution_get_latest` 工具包，支持在 `mcp-facade` 按 Profile 组合挂载。
 
