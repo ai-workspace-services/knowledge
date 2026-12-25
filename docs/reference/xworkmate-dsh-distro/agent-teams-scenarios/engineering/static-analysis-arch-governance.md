@@ -287,3 +287,23 @@ flowchart LR
 2. **增量棘轮原则**：`Opengrep`、`dependency-cruiser`、`golangci-lint` 与 `Squawk` 接入 PR 阻断门禁时必须采用 diff-only / `--new-from-rev=origin/main` 或基线冻结，避免一次性引爆存量债务阻塞正常迭代。
 3. **凭据与只读边界**：GitHub MCP 默认 `readOnly: true`；CLI 下载固定版本并校验 SHA-256；PostgreSQL 巡检仅允许只读角色连只读副本查询系统统计视图，输出绝不包含业务行数据。
 4. **强制人工闸门（`hasHumanGate: true`）**：大面积删除代码、将告警规则升级为硬阻断、变更分支保护规则或提出生产索引清理动作，必须经过 `governance-gatekeeper` 人工签字确认后方可执行。
+
+---
+
+## 十一、配套权威复用工作流与模板索引（`shipyard-kit/.github`）
+
+所有静态分析复用工作流、共享规则包、周报渲染脚本与各栈调用模板均以 **`shipyard-kit/.github`（`main` 分支）** 作为唯一权威源托管，业务仓只需拷贝最小配置与调用模板：
+
+| 资产类别 | 说明 | GitHub 权威链接（`main`） |
+| :--- | :--- | :--- |
+| **复用工作流引擎** | 只读静态分析与技术债巡检引擎（含 `enable_flutter_analyze` / `enable_dart_code_linter` 可选开关，默认 `false`） | https://github.com/shipyard-kit/.github/blob/main/.github/workflows/reusable-static-audit.yml |
+| **组织仓周度自检入口** | `shipyard-kit/.github` 自身周度静态巡检工作流 | https://github.com/shipyard-kit/.github/blob/main/.github/workflows/weekly-static-audit.yml |
+| **共享 Opengrep 规则包** | 跨仓通用遗留组织名、退役网关与供应链安全规则（LGPL-2.1） | https://github.com/shipyard-kit/.github/blob/main/static-analysis/opengrep/legacy-rules.yaml |
+| **统一周报渲染脚本** | 纯标准库 Python 聚合各工具 JSON 与 90 天 Churn 热点评分 | https://github.com/shipyard-kit/.github/blob/main/static-analysis/scripts/render_weekly_report.py |
+| **滚动 Issue 更新脚本** | 幂等创建/更新每仓唯一滚动置顶周报 Issue | https://github.com/shipyard-kit/.github/blob/main/static-analysis/scripts/upsert_weekly_issue.sh |
+| **多栈接入指南总览** | 三阶段演进矩阵、只读护栏与模板映射表 | https://github.com/shipyard-kit/.github/blob/main/static-analysis/templates/README.md |
+| **Flutter / Dart UI 模板** | 周度调用工作流模板与 `analysis_options.yaml` 配置模板（排除 `*.g.dart` / `*.freezed.dart` / `l10n`） | [weekly-flutter-dart.yml](https://github.com/shipyard-kit/.github/blob/main/static-analysis/templates/workflows/weekly-flutter-dart.yml) · [analysis_options.yaml](https://github.com/shipyard-kit/.github/blob/main/static-analysis/templates/configs/analysis_options.yaml) |
+| **TS / Next.js 调用模板** | `Knip` + `dependency-cruiser` + `jscpd` + `Opengrep` | https://github.com/shipyard-kit/.github/blob/main/static-analysis/templates/workflows/weekly-ts-nextjs.yml |
+| **Go 服务调用模板** | `deadcode` + `golangci-lint` + `jscpd` + `Opengrep`（可选 SQL） | https://github.com/shipyard-kit/.github/blob/main/static-analysis/templates/workflows/weekly-go-service.yml |
+| **GitOps YAML 调用模板** | YAML-only：`KubeLinter` + `flux-local` + `Opengrep` | https://github.com/shipyard-kit/.github/blob/main/static-analysis/templates/workflows/weekly-gitops-yaml.yml |
+| **DB 只读巡检调用模板** | 受限于 `vars.ENABLE_DB_READONLY_AUDIT == 'true'` 与只读副本 DSN | https://github.com/shipyard-kit/.github/blob/main/static-analysis/templates/workflows/weekly-db-readonly.yml |
