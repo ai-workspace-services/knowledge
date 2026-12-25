@@ -815,6 +815,7 @@ Shipyard 坚持**纯开源 CLI + GitHub Actions 驱动、零常驻分析服务�
 - **Agent Teams 场景总目录**：[agent-teams-scenarios/README.md](xworkmate-dsh-distro/agent-teams-scenarios/README.md)
 - **PostgreSQL DBA 审计与优化场景**：[pg-dba-audit-optimization.md](xworkmate-dsh-distro/agent-teams-scenarios/data/pg-dba-audit-optimization.md)（PG 17/18/19 滚动三代、只读 `postgres-mcp` / `PgHero` / `pgBadger` / `PEV2` / `Squawk`）
 - **组织级复用工作流权威源（`shipyard-kit/.github`）**：[`reusable-static-audit.yml`](https://github.com/shipyard-kit/.github/blob/main/.github/workflows/reusable-static-audit.yml) · [`weekly-static-audit.yml`](https://github.com/shipyard-kit/.github/blob/main/.github/workflows/weekly-static-audit.yml)
+- **弹性发布彻底清理与观测云旁路验证**：Mode A Cloud Run 卸载默认开启 `cleanup_after_probe: true` + `verify_canary_cleanup.py` 双平面（Cloud Run 删服务/确认无残留 + K3s Flagger `Succeeded` / `canaryWeight=0` / target `replicas=0`）收口；前端观测云验证采用零硬编码旁路层（默认关闭零请求、支持 Public OpenWay + OFREP / `@cloudcare/gfeature-web` fail-open 桥接、包裹 `<EmailPrivacyBoundary>`）。详见 [Flux / Flagger Canary 外部弹性卸载与清理白皮书](xconnect-docs/runbooks/2026-12-25-flux-canary-cloudrun-offloading.zh.md)。
 
 ## 内容、下载、多端 App 与 AI 能力
 
