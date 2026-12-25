@@ -810,28 +810,58 @@ SIT 先用一条只读请求串起 Traefik、Portal 和 Accounts，再覆盖 Pag
 
 ### 轻量级边缘服务（Cloudflare Workers 与 Pages）
 
-> 将原称「边缘微服务」统一归类为**轻量级边缘服务**（按职责区分为：边缘 API/控制面转发、边缘静态前端、边缘内容分发与边缘容器模板）。
+> 将原称「边缘微服务」统一归类为**轻量级边缘服务**，并按职责收敛为五类标准 `edge-services/` 目录与 GitHub Topics 标签体系（所有归属仓库统一追加总览标签 `edge-services`，混合形态仓库在保留原后端职责的同时叠加对应 `edge-*` 标签）：
 
-#### 边缘无状态 / 有状态 Worker（8 个：7 活跃/GitOps + 1 模板待命）
+```text
+edge-services/
+├── apps/          # edge-apps: 边缘前端 / 全栈应用（Pages、Next.js/OpenNext、静态站点）
+├── workers/       # edge-workers: 无状态纯 Worker（轻量 API、BFF、Webhook、数据转换）
+├── gateways/      # edge-gateways: 流量网关 / 边缘中间件（路由、鉴权、重写、WAF/限流、SEO/Header）
+├── distributed/   # edge-distributed: 有状态 / 异步分布式单元（Durable Objects、Queues、Workflows、Cron）
+└── shared/        # edge-shared: 跨边缘服务共享包（types、utils、auth SDK、响应信封；当前暂无独立仓库）
+```
 
-| Worker 名称 | 域名 / 承接路由 | Bindings | 状态 |
-| :--- | :--- | :--- | :--- |
-| `xconnect-controller-edge` | `accounts.svc.plus` 的 `/api/agent-server/v1/*`、`/api/overlay/v1/*`、`/api/auth/sync/*`（`weight 100`, `daily_budget 25000`） | Hyperdrive + KV | **Active**（SSE/心跳钉选 VPS Go） |
-| `portal-public-config-edge` | `/api/internal/public-overview`、`/api/internal/sandbox/guest`（`weight 100`, `daily_budget 85000`） | 无（仅 vars） | **Active**（VPS 冷备） |
-| `task-session-orchestrator-edge` | `/api/task-sessions*`、`/api/v1/{namespaces,sessions}*`、`/api/internal/task-scheduler/*` | Durable Object（`TaskSessionDO`） | **Active**（VPS 冷备） |
-| `xworkmate-profile-bridge-edge` | `/api/auth/xworkmate/*`、`/api/internal/bridge/credentials/introspect` | Durable Object（`XWorkmateProfileDO`） | **Active**（VPS 冷备） |
-| `content-service-edge` | `xworktech.com` & `console.svc.plus` 的 `/docs*`、`/blogs*`、`/blog*`、`/ebooks*` | vars → `xworktech-content-pages` | **Active**（Tier 1） |
-| `frontend-router` | `www.svc.plus` & Console SSR 边界分发 | GitOps 运行时注入 | **Active** |
-| `edge-gateway` | 边缘 API 网关 | GitOps 运行时注入 | **Active / GitOps 管理** |
-| `hk-xhttp-svc-plus` | CF Containers 边缘代理节点/实验 | DO + Container（`max_instances: 3`） | **Template / Standby** |
+#### 边缘无状态 / 有状态 Worker（运行态与模板清单）
+
+| Worker 名称 | 归属分类（Topic） | 域名 / 承接路由 | Bindings | 状态 |
+| :--- | :--- | :--- | :--- | :--- |
+| `xconnect-controller-edge` | `workers/`（`edge-workers`） | `accounts.svc.plus` 的 `/api/agent-server/v1/*`、`/api/overlay/v1/*`、`/api/auth/sync/*`（`weight 100`, `daily_budget 25000`） | Hyperdrive + KV（`XCONNECT_CACHE_KV`） | **Active**（SSE/心跳钉选 VPS Go） |
+| `portal-public-config-edge` | `workers/`（`edge-workers`） | `/api/internal/public-overview`、`/api/internal/sandbox/guest`（`weight 100`, `daily_budget 85000`） | 无（仅 vars） | **Active**（VPS 冷备） |
+| `content-service-edge` | `workers/`（`edge-workers`） | `xworktech.com` & `console.svc.plus` 的 `/docs*`、`/blogs*`、`/blog*`、`/ebooks*` | vars → `xworktech-content-pages` | **Active**（Tier 1） |
+| `marketing-email-edge` | `workers/`（`edge-workers`） | 邮件偏好/退订、轻量后台 CRUD、单用户 onboarding 入队（重批任务回源 VPS Go） | Hyperdrive（模板 `worker/wrangler.toml.example`） | **Dual-form / Standby**（VPS/K3s 主跑） |
+| `svc-plus-distribution-worker` | `workers/`（`edge-workers`） | `repo.svc.plus` / `dl.svc.plus` 安装包重定向与 npm 代理 | R2（`REPO_BUCKET`, `workers-go` Wasm） | **Active / GitOps 管理** |
+| `xconnect-edge-agent-edge` | `workers/`（`edge-workers`） | `/api/agent-server/v1/*` 边缘转发 | vars → `CONTROLLER_BASE_URL` | **Template / Standby** |
+| `frontend-router` | `gateways/`（`edge-gateways`） | `www.svc.plus`（动态 `/robots.txt`、`/llms.txt`、`/.well-known/*`、旧路由重定向）& Console SSR 边界分发 | GitOps 运行时注入 | **Active** |
+| `edge-gateway`（含 `auth`/`core`/`admin`） | `gateways/`（`edge-gateways`） | 边缘 API 网关（JWT 验签、CORS、故障回退） | GitOps 运行时注入 | **Active / GitOps 管理** |
+| `task-session-orchestrator-edge` | `distributed/`（`edge-distributed`） | `/api/task-sessions*`、`/api/v1/{namespaces,sessions}*`、`/api/internal/task-scheduler/*` | Durable Object（`TaskSessionDO`, SQLite） | **Active**（VPS 冷备） |
+| `xworkmate-profile-bridge-edge` | `distributed/`（`edge-distributed`） | `/api/auth/xworkmate/*`、`/api/internal/bridge/credentials/introspect` | Durable Object（`XWorkmateProfileDO`, SQLite） | **Active**（VPS 冷备） |
+| `hk-xhttp-svc-plus` | `distributed/`（`edge-distributed`） | CF Containers 边缘代理节点/实验 | DO（`AgentRuntimeContainer`）+ Container（`max_instances: 3`） | **Template / Standby** |
 
 #### 边缘静态前端 / 内容 Pages（3 个）
 
-| Pages 项目 | 域名 | 用途与状态 |
-| :--- | :--- | :--- |
-| `ai-workspace-portal-prod` | `ai-workspace-portal-prod.pages.dev` | `xworktech.com` 25 条纯静态路由 + `/_next/static/*` + `console.svc.plus/favicon.ico`（**Active**） |
-| `xconnect-product-pages` | `xconnect-product-pages.pages.dev` | `xconnect.svc.plus` `/products/xconnect` & `/_next/static/*`（**Active**） |
-| `xworktech-content-pages` | `xworktech-content-pages.pages.dev` | 内容站 Tier 2 静态直连回退（**Fallback**） |
+| Pages 项目 | 归属分类（Topic） | 域名 | 用途与状态 |
+| :--- | :--- | :--- | :--- |
+| `ai-workspace-portal-prod` | `apps/`（`edge-apps`） | `ai-workspace-portal-prod.pages.dev` | `xworktech.com` 25 条纯静态路由 + `/_next/static/*` + `console.svc.plus/favicon.ico`（**Active**） |
+| `xconnect-product-pages` | `apps/`（`edge-apps`） | `xconnect-product-pages.pages.dev` | `xconnect.svc.plus` `/products/xconnect` & `/_next/static/*`（**Active**） |
+| `xworktech-content-pages` | `apps/`（`edge-apps`） | `xworktech-content-pages.pages.dev` | 内容站 Tier 2 静态直连回退（**Fallback**） |
+
+#### 边缘层仓库 GitHub Topics 分类台账（2026-12-25 已应用）
+
+| 仓库 | 形态 | 已应用 Topics（`edge-*`） | 配置依据（源码实证） |
+| :--- | :--- | :--- | :--- |
+| `shipyard-kit/portal` | 混合（Node/VPS 默认 + OpenNext/Pages） | `edge-services`, `edge-apps` | `open-next.config.ts`、`wrangler.worker.jsonc`、`config/cloudflare-boundaries.json`、`static-dashboard/` |
+| `shipyard-kit/frontend-router` | 纯 CF Worker | `edge-services`, `edge-gateways` | `wrangler.toml`、`src/index.ts`（边界分发、`/robots.txt`、`/llms.txt`、`/.well-known/*`、`Link` 发现头） |
+| `shipyard-kit/edge-gateway` | 纯 CF Worker | `edge-services`, `edge-gateways` | `wrangler.toml`、`wrangler.{auth,core,admin}.toml`、`src/gateway.ts`（API 路由、JWT 验签、CORS、failover） |
+| `shipyard-kit/content-service` | 混合（静态构建/Pages + CF Worker 代理） | `edge-services`, `edge-workers`, `edge-apps` | `workers/content-edge/wrangler.toml`（`CONTENT_PAGES_ORIGIN` → `xworktech-content-pages.pages.dev`） |
+| `shipyard-kit/portal-public-config` | 混合（CF Worker 主 + Go 冷备） | `edge-services`, `edge-workers` | `workers/portal-public-config-edge/wrangler.toml`（无状态 Worker，仅 vars） |
+| `shipyard-kit/marketing-email-service` | 混合（Go VPS/K3s + CF Worker 双形态） | `edge-services`, `edge-workers` | `worker/wrangler.toml.example`（Hyperdrive + 离线 JWKS；批量与 SMTP 留 VPS Go） |
+| `shipyard-kit/distribution` | 混合（多平台包仓引擎 + Go Wasm Worker） | `edge-services`, `edge-workers` | `deploy/cloudflare/wrangler.toml`（`workers-go` Wasm + R2 `REPO_BUCKET`） |
+| `shipyard-products/xconnect-controller` | 混合（Go VPS + CF Worker） | `edge-services`, `edge-workers` | `workers/xconnect-controller-edge/wrangler.toml`（Hyperdrive + KV `XCONNECT_CACHE_KV` + 离线 JWKS） |
+| `shipyard-products/task-session-orchestrator` | 混合（Go 冷备 + CF Worker DO） | `edge-services`, `edge-distributed` | `workers/task-session-orchestrator-edge/wrangler.toml`（`TaskSessionDO` SQLite DO） |
+| `shipyard-products/xworkmate-profile-bridge` | 混合（Go 冷备 + CF Worker DO） | `edge-services`, `edge-distributed` | `workers/xworkmate-profile-bridge-edge/wrangler.toml`（`XWorkmateProfileDO` SQLite DO） |
+| `shipyard-products/xconnect-edge-agent` | 混合（Agent + CF Worker + CF Container DO） | `edge-services`, `edge-workers`, `edge-distributed` | `deploy/cloudflare/workers/wrangler.toml`、`deploy/cloudflare/containers/wrangler.toml`（`AgentRuntimeContainer` DO） |
+
+> 注：`edge-shared` 分类目前暂无独立仓库；后续抽取跨 Worker 共享的 JWKS 验签、统一响应信封与类型包时启用。
 
 ### 代理节点（XConnect Edge / Gateway / Overlay）
 
