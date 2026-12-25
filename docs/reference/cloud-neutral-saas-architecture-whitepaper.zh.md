@@ -4,15 +4,15 @@ description: 借鉴 AWS SaaS Lens，用共享控制面、可组合的产品模�
 slug: cloud-neutral-saas-architecture-whitepaper
 lang: zh
 date: 2026-12-04
-updated: 2026-12-23
-status: review-draft
+updated: 2026-12-25
+status: published-baseline
 category: reference
-tags: [portal, accounts, billing, content-service, distribution, xconnect, xconnect-zero, xworkmate, ai-workspace, fluxgate, opentelemetry, core-api-v1]
+tags: [portal, accounts, billing, content-service, distribution, xconnect, xconnect-zero, xworkmate, ai-workspace, fluxgate, opentelemetry, core-api-v1, postgresql-18, cloud-run, surface-manifest, rls]
 ---
 
 # 云中立 SaaS 平台架构与演进白皮书
 
-**2026-12-23 · 目标架构、Core API v1 收敛规划与演进蓝图。**
+**2026-12-25（基线 `v2026.12.25`）· 完整技术栈、目标架构、多形态部署与 Core API v1 落地白皮书。**
 
 目标是让个人或小团队用一套控制服务运营多个产品站和多端 App。架构围绕 **共享 SaaS 内核 + 产品模块 + 基础设施适配器 + 产品 Profile** 演进。先用 XConnect 验证订阅和交付，再用 XConnect-Zero 验证网络授权，最后用 XWorkMate / AI Workspace 验证不同产品如何协作完成任务。
 
@@ -205,15 +205,15 @@ flowchart TB
    - 所有写端点（含 `POST /v1/tenants/{id}/switch` 及全部 `/v1/internal/*` 写接口）强制校验请求头 `Idempotency-Key`，按 `(tenant_id, operation, idempotency_key)` 持久化去重；若同一 Key 携带不同请求体摘要，必须返回 `409 Conflict`（`retryable: false`），禁止静默覆盖。
    - 所有列表端点统一使用不透明游标分页参数 `cursor` + `limit`（设置平台级上限，如默认 50、最大 200），返回 `{ items, next_cursor, has_more }`，禁止依赖易漂移的 `offset` 分页。
 
-### P0–P2 分阶段收敛实施蓝图
+### P0–P2 分阶段收敛实施蓝图与落地状态（2026-12-25 基线）
 
-> **当前交付边界（Stop-Gate）**：本白皮书与配套动态盘点脚本仅完成架构收敛规划与全量现状盘点；**P0–P2 实施（含 `core-v1.yaml` 落盘、契约与影子测试、Feature Flag 切换、TS/Go SDK 抽取及任何线上发布）均已显式止步于规划门禁之前**，待评审批准后按以下三阶段推进：
+> **当前落地进展（2026-12-25）**：P0 契约冻结、Go/TS 类型生成、P1 双端递归校验与影子测试，以及 P2 持久化表结构、`CoreV1Store` 实现与特性门控均已合入主干；`prod-k3s-v6`（PG 18.7 `account` 库）已完成 `billing-service` `core_v1_*` 建表与 `accounts` 12/12 线上蓝图表 RLS Mode 1 策略对齐，正待只读影子对账与单写者切流：
 
-| 阶段 | 核心目标与交付物 | 准出与回退门禁 |
+| 阶段 | 核心目标与交付物 | 2026-12-25 状态与准出/回退门禁 |
 | --- | --- | --- |
-| **P0 · 契约冻结** | 在 `shipyard-kit/accounts/api/openapi/core-v1.yaml` 冻结 **OpenAPI 3.1** 权威规范，作为 `accounts`、`billing-service`、`portal` 与产品客户端的唯一契约真源。 | 校验四组端点、统一错误信封、`Idempotency-Key` 与游标分页均无歧义字段（如禁止出现 `stripe_price_id` 等排除字段）。 |
-| **P1 · 契约测试与影子校验** | 在 `accounts` 与 `billing-service` 中围绕 `entitlements` 和 `usage/audit` 补齐 OpenAPI 契约兼容性测试与双读影子校验（对比返回字段与 `decision_version` 一致性）。 | 保持现有单一写入方不变；影子比对差异率归零且 `decision_version` 单调性验证通过后，才具备切换写入方资格。 |
-| **P2 · 新产品收敛、旧路由割接与 SDK 提取** | 1) 强制 XWorkMate、Open Platform 插件等新接入能力仅调用 Core API v1；<br/>2) 通过 `accounts` 路由开关（`WithDisableLegacyOverlayRoutes`、`WithDisableLegacyAgentServerRoutes`、`WithDisableLegacyMarketingEmailRoutes` 及后续权益/计费开关）与 `gitops` `EdgeRoutingConfig` 渐进割接并退役旧 `/api/*` 兼容路由（对齐 `single-writer-boundary.md` 目标边界）；<br/>3) 基于 `core-v1.yaml` 提取轻量化 TS + Go SDK / OpenAPI 类型生成源。 | 旧客户端兼容窗口内保留只读/安全回退；退役前通过动态盘点脚本确认无活跃调用方与边界漂移。 |
+| **P0 · 契约冻结与类型生成** | 在 `shipyard-kit/accounts/api/openapi/core-v1.yaml` 冻结 **OpenAPI 3.1.0** 权威规范（4 组 16 端点），作为 `accounts`、`billing-service`、`portal` 与产品客户端的唯一契约真源；新增纯 Go 零依赖生成器 `cmd/corev1gen`（输出 `pkg/corev1types/types.gen.go` 与 `sdk/typescript/core-v1.gen.ts`）。 | **已完成**：[`accounts#417`](https://github.com/shipyard-kit/accounts/pull/417)、[`accounts#419`](https://github.com/shipyard-kit/accounts/pull/419)。校验无 `stripe_price_id` 等排除字段，生成器支持 `--check` 零漂移校验。 |
+| **P1 · 契约测试与影子校验** | 在 `accounts` 与 `billing-service` 嵌入只读 `core-v1.yaml`，实现递归 OpenAPI 3.1 校验、幂等 `409 Conflict`、`207` 部分批量失败与 `decision_version` 单调递增（含 `expected_min_decision_version == 0` 防覆盖）测试。 | **已完成**：[`accounts#418`](https://github.com/shipyard-kit/accounts/pull/418)、[`accounts#420`](https://github.com/shipyard-kit/accounts/pull/420)、[`billing-service#76`](https://github.com/shipyard-kit/billing-service/pull/76)、[`billing-service#77`](https://github.com/shipyard-kit/billing-service/pull/77)。保持现有单一写入方不变。 |
+| **P2 · 持久化、门控与旧路由割接** | 1) `accounts`：落地 `2026122302` 持久表、`CoreV1Store`（`*memoryStore` + `*postgresStore`）、7 个真实 Core API v1 handler 及 `ACCOUNTS_ENABLE_LEGACY_BILLING_ROUTES`（默认 `true`）；<br/>2) `billing-service`：落地 `2026122301_core_v1_tables.up.sql`（已在 `prod-k3s-v6` PG 18.7 建表）、`PostgresCoreV1Store`（默认 `CORE_V1_POSTGRES_ENABLED=false`）及只读 preflight 校验器（`scripts/verify-core-v1-schema.py`）；<br/>3) 强制新接入能力仅调用 Core API v1，旧路由按开关与 `EdgeRoutingConfig` 逐个切流退役。 | **基础设施与代码就绪，待切流**：[`accounts#420`](https://github.com/shipyard-kit/accounts/pull/420)、[`billing-service#77`](https://github.com/shipyard-kit/billing-service/pull/77)、[`#81`](https://github.com/shipyard-kit/billing-service/pull/81)、[`#82`](https://github.com/shipyard-kit/billing-service/pull/82)。待开启 `CORE_V1_POSTGRES_ENABLED` 完成影子对账与 Stripe/IAP 重放核验后再关闭旧路由开关。 |
 
 ### 全量路由、SSR 与后端 API 动态盘点方案
 
@@ -251,9 +251,10 @@ flowchart TB
 | | `legacy_cutover_retire` | 163 | P2 通过 `accounts` Feature Flags 与 `EdgeRoutingConfig` 逐步割接退役 |
 | | `keep_bff_facade` / `keep_product_owned` / `keep_edge_or_static` / `observability_probe` | 525 | `keep_edge_or_static` 232 · `keep_bff_facade` 188 · `keep_product_owned` 71 · `observability_probe` 34 |
 
-**已检出跨仓库边界漂移（`boundaryDrifts: 12`）**：
-1. `portal_bff_missing_in_frontend_router`（3 项，`auth` 边界）：`/api/auth/password/forgot`、`/api/auth/password/forgot/confirm-code`、`/api/auth/password/forgot/send-code` 已在 `portal` `src/app/api/auth/password/forgot/**/route.ts` 声明，但尚未加入 `frontend-router` `src/routes.ts` 的 `PORTAL_BFF_AUTH_PATHS`（需在后续边缘路由修复中对齐）。
-2. `ssr_prefix_missing_in_gitops_topology`（9 项，`console` 边界）：`/referrals*` 已声明于 `portal/config/cloudflare-boundaries.json`（及 `frontend-router` `CONSOLE_PREFIXES`），但在 `gitops/topology/{sit,uat,prod}/{hybrid,selfhost,serverless}/runtime-topology.yaml` 中缺失对应配置。
+**已检出跨仓库边界漂移与演进状态（v1.0 → Schema `1.1.0`）**：
+1. `portal_bff_missing_in_frontend_router`（3 项，`auth` 边界）：`/api/auth/password/forgot`、`/api/auth/password/forgot/confirm-code`、`/api/auth/password/forgot/send-code` 已由 `/api/auth/*` 通配规则路由至 `edge-gateway-auth-{sit,uat,prod}`（已归档的 `frontend-router` 不再修改）。
+2. `ssr_prefix_missing_in_gitops_topology`（9 项，`console` 边界）：`/referrals*` 漂移已通过 [`shipyard-platform/gitops#1277`](https://github.com/shipyard-platform/gitops/pull/1277) 在全部 9 份 `runtime-topology.yaml` 中补齐修复。
+3. **Schema `1.1.0` 扩展与周度自动化（2026-12-23）**：扫描器已升级至 Schema `1.1.0`（[`portal#670`](https://github.com/shipyard-kit/portal/pull/670)、[`#672`](https://github.com/shipyard-kit/portal/pull/672)，覆盖 **`925` 条表面入口 / `20` 项漂移**，新增 Webhook/异步回调、5 个独立后端与边缘服务含 `fluxgate`、以及 MCP/客户端协议/DB 内部契约），并接入每周只读巡检流水线 `weekly-surface-audit.yml`（[`.github#73`](https://github.com/shipyard-kit/.github/pull/73)、[`#75`](https://github.com/shipyard-kit/.github/pull/75)）。
 
 ### Keel 与插件的依赖方向
 
@@ -455,13 +456,13 @@ PostgreSQL、受限范围内的 SQLite、缓存、队列、OAuth/OIDC 和 OpenTe
 
 以 Rust 代理、Next.js 前端、Go API Server 和 PostgreSQL 组成最小可部署服务。单个产品站可复用这四层，同时按需接入 Billing、Content Service、Distribution 或产品 API。服务边界由业务数据归属、授权和部署需求决定。新功能先落到现有服务内的模块，出现独立扩缩容、故障隔离或交付节奏的需求时再拆成微服务。
 
-| 层 | 核心技术与职责 | 深入阅读 |
+| 层 | 核心技术与职责（2026-12-25 基线） | 深入阅读 |
 | --- | --- | --- |
-| **代理与网关** | **Rust + Pingora（Fluxgate）** 负责 VPS 侧的请求路由、受控分流、上游失败回退和遥测。K3s 的 Traefik 继续承担外部入口与 TLS 终止，Caddy 和 HAProxy 可用于其他部署形态。 | [Fluxgate 源码](https://github.com/ai-workspace-xstream/fluxgate) · [XConnect 混合调度白皮书](xconnect-vps-cloudflare-hybrid-whitepaper.zh.md) |
-| **前端与 BFF** | **Next.js / Node.js / TypeScript（Portal）** 提供产品 UI、服务端渲染、路由与浏览器同源 BFF。静态页可单独构建发布，浏览器通过 BFF 获取账户数据，原生 App 消费版本化 API。 | [前端拆分部署](../01-console/zh/deployment/frontend-split.md) · [Next.js 自托管](https://nextjs.org/docs/app/guides/self-hosting) |
-| **后端 API** | **Go API Server** 承担服务端授权和业务用例。Accounts 的 Gin API 处理账户与会话，计费、内容和产品服务按各自契约交付。同步业务通过版本化 HTTP API 协作，邮件和账单事件按语义走异步任务。 | [Accounts 架构总览](../02-accounts/architecture/overview.md) · [租户订阅与计费](../02-accounts/architecture/tenant-subscription-billing.md) |
-| **权威数据** | **PostgreSQL** 持有账户和账务等持久化状态。轻量部署可共享 PostgreSQL 实例，各服务使用独立数据库或 schema 与受限角色，容量、连接与恢复按实例统筹。缓存和队列的职责按业务语义演进。 | [PostgreSQL 架构](../04-postgresql/architecture/overview.md) · [PostgreSQL 官方文档](https://www.postgresql.org/docs/current/) |
-| **容器与交付** | 应用以不可变 OCI 镜像交付，K3s 上用 Helm、Flux 和 Flagger 管理声明、同步和渐进发布。OpenTelemetry 把入口与 API 的请求证据关联到发布版本。 | [K3s 特性环境与渐进发布](feature-environments-traffic-lanes-k3s-whitepaper.zh.md) · [平台交付文档](platform-delivery/README.md) · [K3s 核心业务监控](k3s-core-observability-whitepaper.zh.md) |
+| **代理与网关** | **Rust + Pingora（Fluxgate）** 负责 VPS 侧的请求路由、受控分流、`5s` ArcSwap 热重载、上游失败回退和遥测（`frontend-router` 已归档）。K3s 的 Traefik 继续承担外部入口与 TLS 终止，Caddy 和 HAProxy 可用于其他部署形态。 | [Fluxgate 源码](https://github.com/shipyard-platform/fluxgate) · [XConnect 混合调度白皮书](xconnect-vps-cloudflare-hybrid-whitepaper.zh.md) |
+| **前端与 BFF** | **Next.js / Node 24 / TypeScript（Portal）** 提供产品 UI、服务端渲染、路由与浏览器同源 BFF。多入口差异已收敛为声明式 **`src/config/surface-manifests.ts`**（[`portal#679`](https://github.com/shipyard-kit/portal/pull/679)，统一声明品牌、侧边栏白名单、商店审核中性 `storeReviewSafe`、试用横幅与维护降级）；`xconnect.svc.plus/panel` 仅保留 `总览` / `订阅计划` / `身份平面` / `个性化` 四项入口（[`portal#676`](https://github.com/shipyard-kit/portal/pull/676)）。 | [前端拆分部署](../01-console/zh/deployment/frontend-split.md) · [Next.js 自托管](https://nextjs.org/docs/app/guides/self-hosting) |
+| **后端 API** | **Go 1.24+ API Server**：`accounts` 基于 Gin 处理身份、租户、会话与 MFA；`billing-service`、`content-service`、`distribution` 采用 Go stdlib HTTP 按各自契约交付。核心控制面收敛为 **Core API v1** 4 组 16 端点（OpenAPI 3.1.0 + 零依赖 `cmd/corev1gen` 生成 Go/TS 类型）。 | [Accounts 架构总览](../02-accounts/architecture/overview.md) · [租户订阅与计费](../02-accounts/architecture/tenant-subscription-billing.md) |
+| **权威数据** | **PostgreSQL 18.7**（滚动支持 PG 17/18/19 三代主版本，`knowledge#509`、`postgresql#17/#18/#19`），内置 `pg_stat_statements`、`pgcrypto`、`pgmq`、`vector` 与中文分词；配套只读 DBA MCP、S3+Vault 加密备份、三角色分离（`migrator` / `app_rw` / `dba_ro`）、15 表 RLS Mode 1 显式策略蓝图与迁移（`accounts#427/#428`）以及 `ControlledMigrate` 单事务安全门禁（禁止 `CONCURRENTLY`）。 | [PostgreSQL 架构](../04-postgresql/architecture/overview.md) · [PostgreSQL 官方文档](https://www.postgresql.org/docs/current/) |
+| **容器、交付与质量治理** | 应用以不可变 GHCR OCI Digest 交付，并由 **`shipyard-kit/distribution`** 统一镜像分发至 GCP Artifact Registry（`asia-northeast1-docker.pkg.dev/xworktech/serverless/<svc>`，[`distribution#10`](https://github.com/shipyard-kit/distribution/pull/10)）。`prod-k3s-v6` 运行 **K3s `v1.37.1+k3s1`** + Helm + FluxCD + Flagger Canary（六大核心链路 12 个无密钥探针，[`gitops#1284`](https://github.com/shipyard-platform/gitops/pull/1284) / [`.github#79`](https://github.com/shipyard-kit/.github/pull/79)）；配合 **Cloud Run Mode A 预晋级冒烟与压测卸载**（15–60 min TTL 自动清理，[`.github#80`](https://github.com/shipyard-kit/.github/pull/80) / [`billing-service#83`](https://github.com/shipyard-kit/billing-service/pull/83)）以及周度静态分析、表面盘点与 Edge/SEO/AI-Bot 治理流水线（[`.github#73/#75/#78`](https://github.com/shipyard-kit/.github/pull/78)）。 | [K3s 特性环境与渐进发布](feature-environments-traffic-lanes-k3s-whitepaper.zh.md) · [六大核心链路检查点](xconnect-docs/runbooks/2026-12-24-xconnect-gitops-flagger-canary-api-checkpoints.zh.md) · [Cloud Run 卸载白皮书](xconnect-docs/runbooks/2026-12-25-flux-canary-cloudrun-offloading.zh.md) |
 
 ### 云原生、容器化与混合部署
 
@@ -470,6 +471,7 @@ PostgreSQL、受限范围内的 SQLite、缓存、队列、OAuth/OIDC 和 OpenTe
 | **本地或单机开发** | 用本地进程或容器启动 Portal、Go API 与 PostgreSQL，按需启用已验证的适配器。 | 真实页面、API 契约和数据库迁移可以独立验证。 |
 | **VPS / K3s 自托管** | Traefik 接入，VPS 常驻全功能 Portal，Go 服务与 PostgreSQL 走私有连接。镜像按 digest 固定，Helm 声明端口、探针、资源和依赖，状态数据放在持久化存储。 | 检查容器就绪、优雅退出、数据库恢复和灰度回退。单机承载仍有主机故障边界。 |
 | **VPS + 云边缘混合** | 公开无状态流量可按路径经 VPS Fluxgate 导向 Pages 或按需 SSR Worker。账户、订阅、支付和业务 API 继续走自托管，公开请求由全功能 Portal 提供本地回退。 | 页面与资源同版、两级回退和写入路径分别验收，云端部分可独立停用。 |
+| **弹性灰度卸载（Cloud Run Mode A）** | 在 `prod-k3s-v6`（`2 vCPU / 3.8Gi RAM`）晋级前，由 `shipyard-kit/distribution` 将不可变镜像同步至 GCP Artifact Registry，拉起临时 `canary-<svc>-<sha>` Cloud Run 实例（`minScale=0`、`maxScale=1`、`DB_MAX_OPEN_CONNS=2`）跑完六大链路无副作用探针，默认 `30m`（`15–60m`）自动回收并配 `*/15` 孤儿收割（`90m` 硬上限）。 | 零生产 DB 双写风险、消除集群内试错 Surge Pod 内存峰值、无 `:latest` 引用与零孤儿实例残留。[卸载方案白皮书](xconnect-docs/runbooks/2026-12-25-flux-canary-cloudrun-offloading.zh.md) |
 
 这三种部署形态共用产品 Profile 和应用契约。环境配置选择入口、服务地址、凭据引用和运行组件。日常交付先证明镜像和 API 兼容，再看 Flux、Flagger 和核心流量指标，最后验证登录、订阅或下载等用户路径。数据迁移另有兼容窗口、备份恢复和单写者验证。[Web SaaS K3s 验收参考](kubernetes-uat-gitops-web-saas-k3s-v5-acceptance.zh.md) · [XConnect 版本分发](client-distribution/README.md)
 
@@ -584,24 +586,24 @@ PostgreSQL、受限范围内的 SQLite、缓存、队列、OAuth/OIDC 和 OpenTe
 
 ### 组织仓库与职责归属
 
-当前由 [`shipyard-kit`](https://github.com/shipyard-kit) 承载 Shipyard 的核心技术实现与开源基线（**14 个活跃仓库 + 1 个已归档仓库 `frontend-router`**）。边缘网关 `fluxgate` 与集群 GitOps 声明由 `shipyard-platform` 组织维护；`xconnect-controller`、`task-session-orchestrator`、`xworkmate-profile-bridge` 等运行服务以独立边界与共享控制面协作。下表更新至 **2026-12-23** 核对状态，归类用于定位代码，运行流量和数据写入方须按环境与运行证据验证。
+当前由 [`shipyard-kit`](https://github.com/shipyard-kit) 承载 Shipyard 的核心技术实现与开源基线（**14 个活跃仓库 + 1 个已归档仓库 `frontend-router`**）。边缘网关 `fluxgate`、集群 GitOps 声明与运维编排由 `shipyard-platform` 组织维护；`xconnect-controller`、`xconnect-app`、`xworkmate-app`、`task-session-orchestrator` 等运行服务与客户端由 `shipyard-products` 维护。下表更新至 **2026-12-25（基线 `v2026.12.25`）** 核对状态，归类用于定位代码，运行流量和数据写入方须按环境与运行证据验证。
 
-| Shipyard | 仓库 | 当前职责与 2026-12-23 收敛状态 |
+| Shipyard | 仓库 | 当前职责与 2026-12-25 收敛状态 |
 | --- | --- | --- |
-| Deck | [`portal`](https://github.com/shipyard-kit/portal) | 产品站、控制台、同源 BFF 代理；已移除 APISIX UI/probe/env 硬契约字段（[#663](https://github.com/shipyard-kit/portal/pull/663)），接入 `LICENSE-MITNC-1.0` 与周度静态审计。 |
+| Deck | [`portal`](https://github.com/shipyard-kit/portal) | 产品站、控制台、同源 BFF 代理；已落地动态表面盘点器 Schema `1.1.0`（[#670](https://github.com/shipyard-kit/portal/pull/670)、[#672](https://github.com/shipyard-kit/portal/pull/672)）、顶栏账户菜单（[#674](https://github.com/shipyard-kit/portal/pull/674)）、3 天/5GB 试用条款与 `/panel` 提示（[#675](https://github.com/shipyard-kit/portal/pull/675)、[#678](https://github.com/shipyard-kit/portal/pull/678)）、XConnect 精简侧边栏与移动端优化（[#676](https://github.com/shipyard-kit/portal/pull/676)）、SEO/`robots.txt` 修复（[#677](https://github.com/shipyard-kit/portal/pull/677)）及声明式 `surface-manifests.ts`（[#679](https://github.com/shipyard-kit/portal/pull/679)）。 |
 | Deck | [`portal-public-config`](https://github.com/shipyard-kit/portal-public-config) | 公开配置与概览回退；已补齐 Apache-2.0 + `MITNC-1.0` 与周度静态审计。 |
-| Crew | [`accounts`](https://github.com/shipyard-kit/accounts) | 登录、租户、会话、MFA、RBAC；**当前仍为 Stripe/Apple IAP 与权益的生产唯一写入方**（`billing_*.go`、`entitlements.go`）；已移除 APISIX DB/API 硬契约字段（[#413](https://github.com/shipyard-kit/accounts/pull/413)），已移除遗留 Overlay HTTP 路由并新增 `ACCOUNTS_ENABLE_LEGACY_TASK_SESSION_ROUTES` 解耦门控与 [单写者边界文档](https://github.com/shipyard-kit/accounts/blob/main/docs/architecture/single-writer-boundary.md)（[#414](https://github.com/shipyard-kit/accounts/pull/414)）。 |
-| Ledger | [`billing-service`](https://github.com/shipyard-kit/billing-service) | 用量快照、分钟增量与幂等记账；已补齐 Apache-2.0 + `MITNC-1.0` 与周度静态审计。 |
+| Crew | [`accounts`](https://github.com/shipyard-kit/accounts) | 登录、租户、会话、MFA、RBAC；**当前仍为 Stripe/Apple IAP 与权益的生产唯一写入方**；已落地 Core API v1 OpenAPI 3.1.0（[#417](https://github.com/shipyard-kit/accounts/pull/417)）、Go/TS 类型生成（[#419](https://github.com/shipyard-kit/accounts/pull/419)）、P1/P2 持久表/handler/门控（[#418](https://github.com/shipyard-kit/accounts/pull/418)、[#420](https://github.com/shipyard-kit/accounts/pull/420)）、SQL 基线冻结（[#421](https://github.com/shipyard-kit/accounts/pull/421)）、`internal/overlay` 瘦身（[#422](https://github.com/shipyard-kit/accounts/pull/422)）、性能热修复与 30s 读缓存（[#423](https://github.com/shipyard-kit/accounts/pull/423)、[#424](https://github.com/shipyard-kit/accounts/pull/424)）、统一 3 天/5GB 试用（[#425](https://github.com/shipyard-kit/accounts/pull/425)、[#426](https://github.com/shipyard-kit/accounts/pull/426)）、`CONCURRENTLY` CI 门禁与 15 表 RLS 蓝图/Mode 1 迁移 `2026122501`（[#427](https://github.com/shipyard-kit/accounts/pull/427)、[#428](https://github.com/shipyard-kit/accounts/pull/428)）。 |
+| Ledger | [`billing-service`](https://github.com/shipyard-kit/billing-service) | 用量快照、分钟增量与幂等记账；已落地 Core API v1 P1/P2（[#76](https://github.com/shipyard-kit/billing-service/pull/76)、[#77](https://github.com/shipyard-kit/billing-service/pull/77)）、资料缓存与原子 upsert `RETURNING`（[#78](https://github.com/shipyard-kit/billing-service/pull/78)）、统一 3 天/5GB 试用截断（[#79](https://github.com/shipyard-kit/billing-service/pull/79)、[#80](https://github.com/shipyard-kit/billing-service/pull/80)）、`PostgresCoreV1Store`（默认 `CORE_V1_POSTGRES_ENABLED=false`，[#81](https://github.com/shipyard-kit/billing-service/pull/81)）、`2026122301` 迁移校验器与 runbook（[#82](https://github.com/shipyard-kit/billing-service/pull/82)）、AR `serverless/` 对齐与 Mode A TTL 清理脚本（[#83](https://github.com/shipyard-kit/billing-service/pull/83)）。 |
 | Beacon | [`marketing-email-service`](https://github.com/shipyard-kit/marketing-email-service) | 营销邮件、引导与偏好管理；已补齐 Apache-2.0 + `MITNC-1.0` 与周度静态审计。 |
-| Logbook | [`knowledge`](https://github.com/shipyard-kit/knowledge) | 内容源、架构白皮书与实践指南；已新增 `ebooks/catalog.json` 与 GitOps 发布触发（[#500](https://github.com/shipyard-kit/knowledge/pull/500)），补齐 `MITNC-1.0` 与周度静态审计。 |
-| Logbook | [`content-service`](https://github.com/shipyard-kit/content-service) | 已精简为 GitOps 事件触发的纯静态页（HTML）构建与 Cloudflare Worker/Pages 交付层，保留 `/docs/`、`/blogs/`、`/ebooks/`（移除 `/docs/ebooks*`）；`web-saas-content` 常驻服务已下线。 |
+| Logbook | [`knowledge`](https://github.com/shipyard-kit/knowledge) | 内容源、架构白皮书与实践指南；已完成白皮书正式更名与 Core API v1 盘点归档（[#504](https://github.com/shipyard-kit/knowledge/pull/504)）、开源 PG DBA 矩阵与 PG 17/18/19 策略（[#507](https://github.com/shipyard-kit/knowledge/pull/507)–[#510](https://github.com/shipyard-kit/knowledge/pull/510)）、六大链路 Canary 检查点白皮书（[#511](https://github.com/shipyard-kit/knowledge/pull/511)）及 Cloud Run Mode A 卸载白皮书（[#512](https://github.com/shipyard-kit/knowledge/pull/512)）。 |
+| Logbook | [`content-service`](https://github.com/shipyard-kit/content-service) | 已精简为 GitOps 事件触发的纯静态页（HTML）构建与 Cloudflare Worker/Pages 交付层，保留 `/docs/`、`/blogs/`、`/ebooks/`（移除 `/docs/ebooks*`）；已修复双语同级 Markdown 链接解析（[#66](https://github.com/shipyard-kit/content-service/pull/66)），`web-saas-content` 常驻服务已下线。 |
 | Logbook | [`ebooks`](https://github.com/shipyard-kit/ebooks) | 电子书源文件与构建（CC BY-SA 4.0 内容 / MIT 代码 + `MITNC-1.0`）；已接入周度静态审计。 |
-| Cargo | [`distribution`](https://github.com/shipyard-kit/distribution) | 多平台软件包目录与分发；已补齐 Apache-2.0 + `MITNC-1.0` 与周度静态审计。 |
+| Cargo | [`distribution`](https://github.com/shipyard-kit/distribution) | 多平台软件包目录与**统一容器镜像分发**；已修复 `push_repo_files` cwd 恢复（[#9](https://github.com/shipyard-kit/distribution/pull/9)），新增 `catalog/canary-images.yaml` 与 GHCR → GCP Artifact Registry 统一镜像工作流（[#10](https://github.com/shipyard-kit/distribution/pull/10)）。 |
 | Cargo | [`scoop-bucket`](https://github.com/shipyard-kit/scoop-bucket) / [`homebrew-tap`](https://github.com/shipyard-kit/homebrew-tap) | Windows Scoop 与 macOS Homebrew 分发清单；均已补齐 Apache-2.0 + `MITNC-1.0` 与周度静态审计。 |
 | Rigging | [`frontend-router`](https://github.com/shipyard-kit/frontend-router) | **已归档（`isArchived: true`）**，原前端路径分发与 APISIX 路由契约职责均由 [`shipyard-platform/fluxgate`](https://github.com/shipyard-platform/fluxgate) 替代承担。 |
 | Rigging | [`edge-gateway`](https://github.com/shipyard-kit/edge-gateway) | 边缘 API 网关；已补齐 `MITNC-1.0` 与周度静态审计。 |
-| Hold | [`postgresql`](https://github.com/shipyard-kit/postgresql) | PostgreSQL 运行环境与扩展唯一真源（`shipyard-platform/postgresql.svc.plus` 已归档）；README 与 LICENSE 已对齐 Apache-2.0 并补充 `MITNC-1.0` 与 SQL 静态审计。 |
-| Community | [`.github`](https://github.com/shipyard-kit/.github) | 组织首页、设计资产与 `reusable-static-audit.yml` 周度只读巡检唯一真源（覆盖 14/14 活跃仓库）。 |
+| Hold | [`postgresql`](https://github.com/shipyard-kit/postgresql) | PostgreSQL 滚动三代（17/18/19）运行环境与扩展唯一真源；已新增只读 DBA MCP、慢查询观测与加密 S3+Vault 备份（[#17](https://github.com/shipyard-kit/postgresql/pull/17)）、修复 PG 17–19 CI `appdb` 就绪等待（[#18](https://github.com/shipyard-kit/postgresql/pull/18)）并归档脱敏版 PG 17.12 → PG 18.7 蓝绿切换手册（[#19](https://github.com/shipyard-kit/postgresql/pull/19)）。 |
+| Community | [`.github`](https://github.com/shipyard-kit/.github) | 组织首页、版本快照（最新 [`v2026.12.25`](https://github.com/shipyard-kit/.github/releases/tag/v2026.12.25)）、周度静态审计与表面盘点（[#73](https://github.com/shipyard-kit/.github/pull/73)、[#75](https://github.com/shipyard-kit/.github/pull/75)）、Edge/SEO/AI-Bot 巡检模板（[#78](https://github.com/shipyard-kit/.github/pull/78)）、六大链路 Flagger Canary 模板（[#79](https://github.com/shipyard-kit/.github/pull/79)）与 Cloud Run Mode A 可复用卸载/收割模板（[#80](https://github.com/shipyard-kit/.github/pull/80)）。 |
 
 **Keel 的提取顺序**。先用 [XConnect 首购验收](xconnect-first-subscription.zh.md) 固定 Accounts 的支付与开通行为，以及 billing-service 的用量写入。Ledger 的付款确认和 Passbook 的权益写入仍在 Accounts（`billing_*.go` / `entitlements.go` 为当前生产唯一写入方，待影子对账、webhook 重放及回退演练完成后再迁出）。等 Zero 验证第二种权益单位后再提取共同契约。Beacon 先以本地模拟事件验证，营销邮件服务只承担消息触达。
 
@@ -755,6 +757,8 @@ spec:
 
 Accounts 源码已有套餐、订阅和 Billing 相关路由与存储。先列出现有套餐、价格、订单、续费、退款、订阅、权益和用量的 API、数据存储、写入服务与下游消费者，再逐项确认迁移顺序。每种业务事实在每个阶段只有一个权威写者。切换前核对续费、退款、乱序与重复 webhook、权益补偿和对账，旧账户的套餐、额度、到期日都要可比对。[Accounts 计费 API](https://github.com/shipyard-kit/accounts/blob/120d9c53203b3f45f256758ee3dd9a4f9ddc32c1/api/billing_plans.go) · [Billing 服务](https://github.com/shipyard-kit/billing-service)
 
+**统一试用与跨平台收据绑定基线（2026-12-25）**：所有非订阅试用与 Apple IAP Sandbox 试用统一收口为 **`3 天 OR 5.00 GB`** 原子截断规则（任一条件先达到即清零流量并暂停配置，开通订阅后恢复；[`billing-service#79/#80`](https://github.com/shipyard-kit/billing-service/pull/80)、[`accounts#425/#426`](https://github.com/shipyard-kit/accounts/pull/426)、[`portal#675/#678`](https://github.com/shipyard-kit/portal/pull/678)）。三端商店（Apple StoreKit 2 `appAccountToken` / Google Play / Microsoft Store）与网页 Stripe 均不作为业务主键，统一绑定至 `accounts.svc.plus` 的稳定 `user.ID`，实现跨端登录权益同步；客户端 App 保持极简邮箱登录 + 自建导入入口（[`xconnect-app#412/#413`](https://github.com/shipyard-products/xconnect-app/pull/413)，标签 `v1.2.1-45`）。
+
 ## DNS、TLS、代理入口与 Fluxgate
 
 每个域名对应可审查的 GitOps 声明，包含记录与 TTL、入口适配器、证书引用、Host/Path、上游、超时和回退。IaC 对账域名记录。证书签发方管理续期，Vault／ESO 按声明投递，代理加载证书并负责 TLS 终止。采用 TLS 透传时，声明下游终止点和 HTTP 路由归属。按权威解析、客户端解析、SNI/SAN、证书轮换、路由优先级和目标服务逐项验收。K3s 继续用 `traefik-ingress`。独立 VPS 可选 Caddy 承担 HTTPS 与反代，或按需求选 HAProxy 承担 L4、透传与区域接入。
@@ -765,11 +769,13 @@ XConnect 的登录、账户、订阅、账单、支付回跳和业务 API 走 **
 
 Fluxgate 向轻量 Service Mesh Gateway 演进时，从一条内部服务调用验证服务发现、健康路由和可观测性，再逐项引入工作负载身份、mTLS 和服务访问策略。先确认每项能力在所用实现和版本中可用，再测 CPU、内存、p95/p99 延迟与故障行为。
 
+**全域名 SEO/GEO 与 AI Bot 治理基线（2026-12-25）**：全域名统一声明 `robots.txt` 与 `Content-Signal` 策略，显式封禁 Anthropic 4 个爬虫（`ClaudeBot`、`Claude-SearchBot`、`Claude-User`、`Claude-Agent`），禁止将重定向 `308`/`404`/`500` 的 URL 列入 `sitemap.xml`，并在 `accounts.svc.plus` 强制 `X-Robots-Tag: noindex, nofollow`（[`portal#677`](https://github.com/shipyard-kit/portal/pull/677)、[`gitops#1292/#1293`](https://github.com/shipyard-platform/gitops/pull/1293)）。策略清单 `edge-seo-policy.yaml`、纯标准库只读巡检脚本 `audit_edge_seo.py` 与周度模板已收口至 [`shipyard-kit/.github#78`](https://github.com/shipyard-kit/.github/pull/78)。
+
 ## 数据库、缓存与队列
 
 | 能力 | 契约与首期验收 |
 | --- | --- |
-| **PostgreSQL** | 保持现有生产账户与账务写入路径。业务按用例依赖仓储和事务，区分系统管理、应用读写和只读审计身份。涉及 schema 或写者切换时，先验证兼容窗口、迁移、一致性、备份恢复和回退。 |
+| **PostgreSQL** | 线上 `prod-k3s-v6` 已完成 **PG 17.12 → 18.7 蓝绿切换**（[`gitops#1291/#1294`](https://github.com/shipyard-platform/gitops/pull/1294)、[`postgresql#19`](https://github.com/shipyard-kit/postgresql/pull/19)），CI 对齐 PG 17/18/19 滚动三代矩阵（[`postgresql#18`](https://github.com/shipyard-kit/postgresql/pull/18)）。`accounts` 冻结 `<=2026122301` 历史迁移，通过 `scripts/check_sql_migration_safety.py` 拦截单事务 `ControlledMigrate` 内的 `CONCURRENTLY`（[`accounts#427`](https://github.com/shipyard-kit/accounts/pull/427)）；`2026122501` 已为线上 12/12 蓝图表补齐 Mode 1 RLS 显式策略（`accounts_migration` / `operator`，[`accounts#428`](https://github.com/shipyard-kit/accounts/pull/428)）；`billing-service` `2026122301` 的 4 张 `core_v1_*` 表（8 个索引）已在线上创建，待开启 `CORE_V1_POSTGRES_ENABLED` 进行影子对账。 |
 | **SQLite** | 按模块白名单接入本地或单机持久化。验证并发写入、文件权限、迁移、备份恢复和重启。现有 Accounts 主存储以 PostgreSQL 和内存实现为起点。对生产身份或账务的替代需单独验证。[Accounts 存储实现](https://github.com/shipyard-kit/accounts/blob/120d9c53203b3f45f256758ee3dd9a4f9ddc32c1/internal/store/postgres.go) · [SQLite WAL](https://www.sqlite.org/wal.html) |
 | **缓存** | 公开内容按产品、语言与版本隔离，缓存采用明确 TTL、失效与降级策略。应用内先试一个可重建的读缓存，命中失败返回权威源。共享缓存按跨副本需求引入。会话等身份状态遵循自己的持久化和撤销策略，账户、订阅与账单响应设置私有缓存策略。 |
 | **队列** | 先抽取邮件任务接口并复用数据库租约，验证领取、租约到期重领、幂等、退避、失败可见性和积压。任务会话保持 PostgreSQL 领取路径。Billing 的 PGMQ 等实现独立核对事务与投递，消费者按可重复交付设计，并通过对账恢复遗漏。[任务会话存储](https://github.com/shipyard-kit/accounts/blob/120d9c53203b3f45f256758ee3dd9a4f9ddc32c1/internal/tasksession/postgres_store.go) · [Billing 事件存储](https://github.com/shipyard-kit/accounts/blob/120d9c53203b3f45f256758ee3dd9a4f9ddc32c1/internal/store/billing_postgres.go) |
@@ -864,4 +870,6 @@ SIT 先用一条只读请求串起 Traefik、Portal 和 Accounts，再覆盖 Pag
 | **2026-12-04 · 边缘路由核查** | 当时 XConnect 经 Traefik 直达共享 Portal，主站首页命中 Pages。Fluxgate 直测 XConnect 的 `/` 返回 `404`，`/products/xconnect` 命中 Pages。Traefik 指标已启用，应用追踪未启用。该记录说明首页改写与回退需要各自的运行证据。[当期核查](xconnect-vps-cloudflare-hybrid-whitepaper.zh.md#2026-12-04-线上复核) |
 | **2026-12-05 · 分发与 Portal 发布** | 当期 XConnect 1.1.3 构建完成并同步双镜像，Distribution 更新区域目录后，经 GitOps 和 Flagger 发布 Portal，公网下载页显示该构建。这是一次链路验收记录。当前版本应以在线目录为准。[客户端流水线](https://github.com/ai-workspace-xstream/xconnect-app/actions/runs/47499204959) · [目录刷新](https://github.com/ai-workspace-lab/distribution/actions/runs/47502209642) · [GitOps #1089](https://github.com/ai-workspace-infra/gitops/pull/1089) |
 | **2026-12-22 ~ 2026-12-23 · 内容静态化、许可证基线、APISIX 移除与单写者收敛** | `content-service` 精简为纯静态页 + CF Worker/Pages 交付并下线 `web-saas-content`（[knowledge#500](https://github.com/shipyard-kit/knowledge/pull/500)、[content-service#59](https://github.com/shipyard-kit/content-service/pull/59)、[#60](https://github.com/shipyard-kit/content-service/pull/60)、[#61](https://github.com/shipyard-kit/content-service/pull/61)、[gitops#1264](https://github.com/shipyard-platform/gitops/pull/1264)、[#1265](https://github.com/shipyard-platform/gitops/pull/1265)、[#1266](https://github.com/shipyard-platform/gitops/pull/1266)）；归档 `frontend-router`（[#44](https://github.com/shipyard-kit/frontend-router/pull/44)）；14/14 活跃仓库补齐根 `LICENSE`（Apache-2.0；`ebooks` 保留双协议）+ `LICENSE-MITNC-1.0` + `weekly-static-audit.yml`（[postgresql#16](https://github.com/shipyard-kit/postgresql/pull/16)、[distribution#7](https://github.com/shipyard-kit/distribution/pull/7)、[billing-service#72](https://github.com/shipyard-kit/billing-service/pull/72)、[marketing-email-service#7](https://github.com/shipyard-kit/marketing-email-service/pull/7)、[portal-public-config#3](https://github.com/shipyard-kit/portal-public-config/pull/3)、[edge-gateway#31](https://github.com/shipyard-kit/edge-gateway/pull/31)、[ebooks#18](https://github.com/shipyard-kit/ebooks/pull/18)、[scoop-bucket#1](https://github.com/shipyard-kit/scoop-bucket/pull/1)、[homebrew-tap#1](https://github.com/shipyard-kit/homebrew-tap/pull/1)、[.github#69](https://github.com/shipyard-kit/.github/pull/69)、[content-service#62](https://github.com/shipyard-kit/content-service/pull/62)、[accounts#411](https://github.com/shipyard-kit/accounts/pull/411)、[portal#661](https://github.com/shipyard-kit/portal/pull/661)）；彻底移除 APISIX 契约字段（[accounts#413](https://github.com/shipyard-kit/accounts/pull/413)、[portal#663](https://github.com/shipyard-kit/portal/pull/663)）；移除遗留 Overlay HTTP 路由并落地 Task-Session 门控与单写者边界文档（[accounts#414](https://github.com/shipyard-kit/accounts/pull/414)）。 |
-| **2026-12-23 · Core API v1 收敛规划与全量盘点基线** | 以 8 仓真实 `origin/main`（`knowledge` `27f83d60`、`portal` `e6b61a33`、`accounts` `247736c8`、`billing-service` `33c98e54`、`content-service` `ce0b490d`、`frontend-router` `0501491a`、`observability` `a69c1024`、`gitops` `78075834`）为依据，固化 Core API v1 四组契约、三层隔离、P0–P2 演进与动态盘点方案（止步于 P0 前 Stop-Gate）。[全量动态盘点清单](core-api-v1-surface-inventory.zh.md) |
+| **2026-12-23 · Core API v1 收敛规划与全量盘点基线** | 以 8 仓真实 `origin/main`（`knowledge` `27f83d60`、`portal` `e6b61a33`、`accounts` `247736c8`、`billing-service` `33c98e54`、`content-service` `ce0b490d`、`frontend-router` `0501491a`、`observability` `a69c1024`、`gitops` `78075834`）为依据，固化 Core API v1 四组契约、三层隔离、P0–P2 演进与动态盘点方案。[全量动态盘点清单](core-api-v1-surface-inventory.zh.md) |
+| **2026-12-23 ~ 2026-12-24 · Core API v1 P0–P2、PG 18.7 蓝绿切换与统一 3 天/5GB 试用上线** | 依次发布组织快照 `v2026.12.23-core-v1-p0`、`v2026.12.23-core-r1` 与双语 `v2026.12.24-core-r2`；合入 `accounts#417–#426`（OpenAPI 3.1.0、Go/TS 类型生成、SQL 基线冻结、`internal/overlay` 净删 `8,042` 行并使 `deadcode_funcs` 从 `202` 降至 `66`、30s 读缓存、3 天/5GB 试用）、`billing-service#76–#80`、`portal#670–#678`、`content-service#66`、`postgresql#17–#19`、`gitops#1277–#1295`、`xconnect-app#412/#413`（`v1.2.1-45`）；完成 `prod-k3s-v6` PG 17.12 → PG 18.7 蓝绿切换（134s 无错恢复、14/14 表行数一致）。 |
+| **2026-12-25 · `v2026.12.25` 组织快照、Surface Manifest、PG CoreV1/RLS 落地与 Cloud Run Mode A 卸载体系** | 合入 [`.github#78/#79/#80`](https://github.com/shipyard-kit/.github/releases/tag/v2026.12.25)（发布 `v2026.12.25`、Edge/SEO/AI-Bot 巡检、六大链路 Canary 模板与 Mode A 卸载/收割模板）、[`portal#679`](https://github.com/shipyard-kit/portal/pull/679)（声明式 `surface-manifests.ts`）、[`billing-service#81/#82/#83`](https://github.com/shipyard-kit/billing-service/pull/81)（`PostgresCoreV1Store`、只读迁移校验与 AR `serverless/` TTL 脚本）、[`accounts#427/#428`](https://github.com/shipyard-kit/accounts/pull/428)（`CONCURRENTLY` 门禁、`2026122501` RLS 迁移与 `FullBusinessVersion` 对齐）、[`distribution#10`](https://github.com/shipyard-kit/distribution/pull/10)（统一 GHCR→AR 分发）、[`knowledge#512`](https://github.com/shipyard-kit/knowledge/pull/512)（Cloud Run Mode A 白皮书）、[`gitops#1300`](https://github.com/shipyard-platform/gitops/pull/1300) 与 [`playbooks#1116`](https://github.com/shipyard-platform/playbooks/pull/1116)。`prod-k3s-v6` 实测：`core_v1_*` 4 表/8 索引已建、`schema_migrations = 2026122501`（`dirty=f`）、12/12 线上蓝图表达成 `rls=t, force_rls=f, policy_count=2`、两张大表 `ANALYZE` 完成且 `blocked_locks=0`、4/4 Flagger Canary 均为 `Succeeded`。 |
