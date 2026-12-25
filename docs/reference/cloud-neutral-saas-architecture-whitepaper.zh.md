@@ -7,7 +7,7 @@ date: 2026-12-04
 updated: 2026-12-25
 status: published-baseline
 category: reference
-tags: [portal, accounts, billing, content-service, distribution, xconnect, xconnect-zero, xworkmate, ai-workspace, fluxgate, opentelemetry, core-api-v1, postgresql-18, cloud-run, surface-manifest, rls]
+tags: [portal, accounts, billing, content-service, distribution, xconnect, xconnect-zero, xworkmate, ai-workspace, fluxgate, opentelemetry, core-api-v1, postgresql-18, cloud-run, surface-manifest, rls, static-analysis, architecture-governance]
 ---
 
 # 云中立 SaaS 平台架构与演进白皮书
@@ -264,7 +264,7 @@ Keel 只依赖上述契约。所有可替换实现都通过插件接入。Deck �
 
 ### 面向 AI 辅助开发的插件接入
 
-目标是让开发者向 Codex、AGY 或其他助手描述一项能力后，助手能从仓库发现接口、生成最小变更、在本地验证并解释如何停用。以下为拟议的开发契约。
+目标是让开发者向 Codex、AGY 或其他助手描述一项能力后，助手能从仓库发现接口、生成最小变更、在本地验证并解释如何停用。**Vibe Coding 不是「意念编程」**——所有 AI 辅助生成与多仓库演进均须接受下文的[代码分析、代码质量与架构约束工作流](#代码分析代码质量与架构约束工作流)检验，以下为拟议的开发契约。
 
 | 插件目录里的材料 | 助手据此完成的工作 | 自动验收 |
 | --- | --- | --- |
@@ -462,7 +462,7 @@ PostgreSQL、受限范围内的 SQLite、缓存、队列、OAuth/OIDC 和 OpenTe
 | **前端与 BFF** | **Next.js / Node 24 / TypeScript（Portal）** 提供产品 UI、服务端渲染、路由与浏览器同源 BFF。多入口差异已收敛为声明式 **`src/config/surface-manifests.ts`**（[`portal#679`](https://github.com/shipyard-kit/portal/pull/679)，统一声明品牌、侧边栏白名单、商店审核中性 `storeReviewSafe`、试用横幅与维护降级）；`xconnect.svc.plus/panel` 仅保留 `总览` / `订阅计划` / `身份平面` / `个性化` 四项入口（[`portal#676`](https://github.com/shipyard-kit/portal/pull/676)）。 | [前端拆分部署](../01-console/zh/deployment/frontend-split.md) · [Next.js 自托管](https://nextjs.org/docs/app/guides/self-hosting) |
 | **后端 API** | **Go 1.24+ API Server**：`accounts` 基于 Gin 处理身份、租户、会话与 MFA；`billing-service`、`content-service`、`distribution` 采用 Go stdlib HTTP 按各自契约交付。核心控制面收敛为 **Core API v1** 4 组 16 端点（OpenAPI 3.1.0 + 零依赖 `cmd/corev1gen` 生成 Go/TS 类型）。 | [Accounts 架构总览](../02-accounts/architecture/overview.md) · [租户订阅与计费](../02-accounts/architecture/tenant-subscription-billing.md) |
 | **权威数据** | **PostgreSQL 18.7**（滚动支持 PG 17/18/19 三代主版本，`knowledge#509`、`postgresql#17/#18/#19`），内置 `pg_stat_statements`、`pgcrypto`、`pgmq`、`vector` 与中文分词；配套只读 DBA MCP、S3+Vault 加密备份、三角色分离（`migrator` / `app_rw` / `dba_ro`）、15 表 RLS Mode 1 显式策略蓝图与迁移（`accounts#427/#428`）以及 `ControlledMigrate` 单事务安全门禁（禁止 `CONCURRENTLY`）。 | [PostgreSQL 架构](../04-postgresql/architecture/overview.md) · [PostgreSQL 官方文档](https://www.postgresql.org/docs/current/) |
-| **容器、交付与质量治理** | 应用以不可变 GHCR OCI Digest 交付，并由 **`shipyard-kit/distribution`** 统一镜像分发至 GCP Artifact Registry（`asia-northeast1-docker.pkg.dev/xworktech/serverless/<svc>`，[`distribution#10`](https://github.com/shipyard-kit/distribution/pull/10)）。`prod-k3s-v6` 运行 **K3s `v1.37.1+k3s1`** + Helm + FluxCD + Flagger Canary（六大核心链路 12 个无密钥探针，[`gitops#1284`](https://github.com/shipyard-platform/gitops/pull/1284) / [`.github#79`](https://github.com/shipyard-kit/.github/pull/79)）；配合 **Cloud Run Mode A 预晋级冒烟与压测卸载**（15–60 min TTL 自动清理，[`.github#80`](https://github.com/shipyard-kit/.github/pull/80) / [`billing-service#83`](https://github.com/shipyard-kit/billing-service/pull/83)）以及周度静态分析、表面盘点与 Edge/SEO/AI-Bot 治理流水线（[`.github#73/#75/#78`](https://github.com/shipyard-kit/.github/pull/78)）。 | [K3s 特性环境与渐进发布](feature-environments-traffic-lanes-k3s-whitepaper.zh.md) · [六大核心链路检查点](xconnect-docs/runbooks/2026-12-24-xconnect-gitops-flagger-canary-api-checkpoints.zh.md) · [Cloud Run 卸载白皮书](xconnect-docs/runbooks/2026-12-25-flux-canary-cloudrun-offloading.zh.md) |
+| **容器、交付与质量治理** | 应用以不可变 GHCR OCI Digest 交付，并由 **`shipyard-kit/distribution`** 统一镜像分发至 GCP Artifact Registry（`asia-northeast1-docker.pkg.dev/xworktech/serverless/<svc>`，[`distribution#10`](https://github.com/shipyard-kit/distribution/pull/10)）。`prod-k3s-v6` 运行 **K3s `v1.37.1+k3s1`** + Helm + FluxCD + Flagger Canary（六大核心链路 12 个无密钥探针，[`gitops#1284`](https://github.com/shipyard-platform/gitops/pull/1284) / [`.github#79`](https://github.com/shipyard-kit/.github/pull/79)）；配合 **Cloud Run Mode A 预晋级冒烟与压测卸载**（15–60 min TTL 自动清理，[`.github#80`](https://github.com/shipyard-kit/.github/pull/80) / [`billing-service#83`](https://github.com/shipyard-kit/billing-service/pull/83)）以及周度静态分析、表面盘点与 Edge/SEO/AI-Bot 治理流水线（[`.github#73/#75/#78`](https://github.com/shipyard-kit/.github/pull/78)）。 | [K3s 特性环境与渐进发布](feature-environments-traffic-lanes-k3s-whitepaper.zh.md) · [静态分析与架构治理白皮书](xworkmate-dsh-distro/agent-teams-scenarios/engineering/static-analysis-arch-governance.md) · [PG DBA 审计矩阵](xworkmate-dsh-distro/agent-teams-scenarios/data/pg-dba-audit-optimization.md) · [六大核心链路检查点](xconnect-docs/runbooks/2026-12-24-xconnect-gitops-flagger-canary-api-checkpoints.zh.md) · [Cloud Run 卸载白皮书](xconnect-docs/runbooks/2026-12-25-flux-canary-cloudrun-offloading.zh.md) |
 
 ### 云原生、容器化与混合部署
 
@@ -785,6 +785,36 @@ Fluxgate 向轻量 Service Mesh Gateway 演进时，从一条内部服务调用�
 入口、网关、Portal 和服务统一传播 W3C Trace Context，以 OpenTelemetry SDK 和 OTLP 为首选。构建产物声明编入的 SDK，可通过编译参数选择其他适配器或关闭 SDK。运行配置独立控制开关、端点和采样。Accounts 已有 OTLP 与 `no_apm` 构建边界，可作为起点。[Accounts OTel 实现](https://github.com/shipyard-kit/accounts/blob/120d9c53203b3f45f256758ee3dd9a4f9ddc32c1/internal/observability/otel.go) · [W3C Trace Context](https://www.w3.org/TR/trace-context/) · [OTLP](https://opentelemetry.io/docs/specs/otlp/)
 
 SIT 先用一条只读请求串起 Traefik、Portal 和 Accounts，再覆盖 Pages 命中、云上游失败和回退。记录稳定的路由模板、上游、回退原因、服务版本和耗时。遥测使用有界队列与导出超时，剔除 Cookie、凭据和支付载荷，验证采集器中断时服务仍可处理请求。CI 发布可追溯的不可变制品，GitOps 引用其版本，Flux 同步后由 Flagger 渐进放量。分别记录部署状态、健康与核心 API 指标，以及真实业务验收。路由和镜像可用上一版声明恢复，数据变更按各自的恢复方案验收。
+
+## 代码分析、代码质量与架构约束工作流
+
+> **核心理念：Vibe Coding 不是「意念编程」，一切 AI 辅助开发与多仓库演进都必须建立在可机器验证的工程质量约束之上。**
+
+Shipyard 坚持**纯开源 CLI + GitHub Actions 驱动、零常驻分析服务端**（不部署重型商业分析平台，不占用生产/Homelab 集群内存），并严格落实**默认只读、40 位 SHA 固定、防假绿校验与人工审批闸门**。
+
+### 三层职责矩阵（清晰解耦、互不拖慢）
+
+| 层级 | 触发与阻断策略 | 目标耗时 / 权限 | 核心开源 CLI 工具栈（覆盖全栈） |
+| :--- | :--- | :--- | :--- |
+| **1. PR 代码质量硬门禁** | `pull_request`（**Blocking 硬红灯**） | ≤ 3–5 分钟；`contents: read` | `tsc --noEmit`、`eslint`、`vitest run` / `node --test`；`go vet ./...`、`go test -race ./...`；`gitleaks`、`actionlint`；`kubeconform`（含 Flux CRD）；`yamllint`、`ansible-lint`、`tofu fmt/validate`、`ls-lint` |
+| **2. PR 架构约束棘轮** | `pull_request`（**Blocking 增量/新违规**，存量只降不升） | ≤ 2 分钟；`contents: read` | `dependency-cruiser` 增量检查（禁循环依赖与反向跨层）；`golangci-lint`（`depguard`、`errorlint`、`bodyclose` + `--new-from-rev=origin/main`）；`Opengrep` diff 模式（禁遗留组织名与无 digest `:latest`）；`Squawk` + `SQLFluff`（冻结 `<= 2026122301` 历史迁移，仅拦增量迁移及单事务 `CONCURRENTLY`）；`Checkov` / `Trivy`、`Conftest`（OPA/Rego 目录红线）、`flux-local test` |
+| **3. 周度清理巡检与热点排序** | `schedule` + `workflow_dispatch`（**Non-blocking，永不阻断研发 PR**） | ≤ 15 分钟；`contents: read` + `issues: write`（DB 只读巡检用独立最小只读凭据） | `Knip`（未使用文件/导出/依赖）、`deadcode`（并列覆盖生产入口与 `-test`）、`golangci-lint`（`unused`/`unparam`/`ineffassign`/`gocognit`/`nestif`）、`jscpd`（`>= 10` 行重复块）、`KubeLinter`、`git log` 近 90 天变更热点（Churn × 复杂度/重复度交集）与只读 PostgreSQL DBA 健康快照（`idx_scan = 0` 僵尸索引、膨胀、锁等待，零业务行数据输出），汇总为每仓单一滚动周报 Issue |
+
+- **人工审批闸门**：规则从建议升级为阻断、大面积删除代码 PR、以及高危 DB 清理（`DROP INDEX CONCURRENTLY` / `VACUUM` / 参数调优）均必须经人工审批放行。
+
+### 三阶段小步快跑演进路线
+
+1. **Phase 1 · 立刻能删代码**：接入 `Knip` + `deadcode` + `Opengrep`（首批 5–10 条通用/遗留规则），补齐缺失的 `gitleaks` / `go vet` / `actionlint`。
+2. **Phase 2 · 指导重构拆解**：补入 `jscpd` + `dependency-cruiser` + `golangci-lint`（`gocognit` / `nestif` / `depguard`），结合近 90 天变更热点（Churn）聚焦高价值模块。
+3. **Phase 3 · 基础设施与 DB 债收敛**：在 GitOps 与基础设施仓库接入 `Squawk` / `SQLFluff`、`KubeLinter` / `flux-local`、`ansible-lint` / `tflint` / `Checkov` / `Trivy` 及 `ls-lint` / `Conftest`，配套滚动三代（PG 17/18/19）只读 DBA 巡检。
+
+### 权威文档与复用工作流索引
+
+- **静态分析与架构治理主白皮书**：[static-analysis-arch-governance.md](xworkmate-dsh-distro/agent-teams-scenarios/engineering/static-analysis-arch-governance.md)（4-Bot 闭环、三层矩阵与纯开源工具栈详述）
+- **精简图文版（XHS 版）**：[static-analysis-arch-governance-xhs.md](xworkmate-dsh-distro/agent-teams-scenarios/engineering/static-analysis-arch-governance-xhs.md)
+- **Agent Teams 场景总目录**：[agent-teams-scenarios/README.md](xworkmate-dsh-distro/agent-teams-scenarios/README.md)
+- **PostgreSQL DBA 审计与优化场景**：[pg-dba-audit-optimization.md](xworkmate-dsh-distro/agent-teams-scenarios/data/pg-dba-audit-optimization.md)（PG 17/18/19 滚动三代、只读 `postgres-mcp` / `PgHero` / `pgBadger` / `PEV2` / `Squawk`）
+- **组织级复用工作流权威源（`shipyard-kit/.github`）**：[`reusable-static-audit.yml`](https://github.com/shipyard-kit/.github/blob/main/.github/workflows/reusable-static-audit.yml) · [`weekly-static-audit.yml`](https://github.com/shipyard-kit/.github/blob/main/.github/workflows/weekly-static-audit.yml)
 
 ## 内容、下载、多端 App 与 AI 能力
 
