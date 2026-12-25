@@ -158,7 +158,7 @@ sequenceDiagram
   - **Mode A** 优先使用隔离预览库或只读 DB 账号（无写权限、无迁移权限）；**Mode B** 在进入线上流量前优先经由 Hyperdrive 或 PgBouncer 池化代理，避免与集群内 `accounts` / `billing` / `xconnect-controller` / `postgres_exporter` / `backup-cronjob` 抢占直连槽位。
 - **副作用隔离**：临时实例必须显式禁用异步写副作用：
   - `accounts`: `ACCOUNTS_ENABLE_MARKETING_EMAIL_WORKER="false"`，不挂载生产 Stripe Webhook 正式写回调。
-  - `billing-service`: `BILLING_INGEST_MODE=disabled`（不触发重复计费或暂停任务）。
+  - `billing-service`: `BILLING_INGEST_MODE=disabled`（已原生支持于 `internal/config/config.go` 与 `cmd/billing-service/main.go`，自动关闭 exporter pull、snapshot push 与后台 FinOps/欠费暂停 syncer）。
 - **`console`（Portal）说明**：`console` 不直连 PG，而是通过 `RUNTIME_AUTH_URL`、`RUNTIME_AGENT_SERVER_URL`、`RUNTIME_XCONNECT_ZERO_URL`、`RUNTIME_BILLING_SERVICE_URL` 访问后端。在 Cloud Run 上运行 `console` Canary 时，Mode A 优先覆盖首页/登录页/注册页与 `/api/ping`、`/api/auth/session`（未登录态返 `200` + `{"user":null}`）探针；如需联调后端，必须经受控网关与最小权限只读令牌，严禁将未受保护的 `INTERNAL_SERVICE_TOKEN` 直接暴露到公网入口。
 
 ### 4.2 凭据与 Secret 管理（Vault ↔ GCP Secret Manager）
@@ -239,7 +239,38 @@ metadata:
 
 ---
 
-## 7. 分阶段实施路线图（Phased Roadmap）
+## 7. 发布成功彻底清理灰度副本闭环（Dual-Plane Post-Success Cleanup）
+
+为彻底降低 `prod-k3s-v6` 发布期间与发布后的内存压力，Mode A / FluxGate / Flagger 必须同时满足**双平面清理闭环**：
+
+1. **Cloud Run 平面（立即销毁 + 二次确认）**：
+   - `shipyard-kit/.github/.github/workflows/reusable-canary-offload.yml` 默认 **`cleanup_after_probe: true`**：探针通过后立即执行 `gcloud run services delete canary-<svc>-<shortid>`，并追加 `gcloud run services describe` 二次确认服务已不存在（可选 `purge_stale_same_service: true` 顺带清理同服务已过期实例）。
+   - 若因人工排障窗口显式传了 `cleanup_after_probe: false`，晋级后可通过 `canary-offload-reaper.yml`（`service_filter=canary-<svc>-<shortid>`, `force_immediate=true`, `dry_run=false`）立即回收，或交由 `*/15` 定时收割 + `90m` 硬上限兜底。
+   - `billing-service` 已原生支持 `BILLING_INGEST_MODE=disabled`（`internal/config/config.go`、`internal/service/service.go`、`cmd/billing-service/main.go`），同时 `Makefile` 已移除旧 `cloud-run-source-deploy` 与 `:latest` 默认值。
+2. **K3s / Flagger 平面（副本归零 + FluxGate 权重归零校验）**：
+   - 使用 `shipyard-kit/.github/scripts/verify_canary_cleanup.py` 校验 `kubectl get canary -o json`、`kubectl get deploy -o json` 与 `gcloud run services list --format=json`：
+     - `Canary.status.phase == "Succeeded"` 且 `status.canaryWeight == 0`；
+     - 目标 `Deployment` 的 `spec.replicas == 0` 且 `status.readyReplicas == 0`（零残留 Surge Pod 占用 `prod-k3s-v6` RAM）；
+     - 目标服务/SHA 对应的 `canary-*`（`managed-by=canary-offloader`）已彻底消失且无超期/孤儿服务。
+   - Phase 2（Mode B）若启用 FluxGate `hybrid_proxy` 上游，删除临时实例前必须确认边缘权重已归 `0%`，并保持 `@agent_origin_only` 永远钉在集群内 Go 服务。
+
+---
+
+## 8. 观测云旁路验证（Guance RUM + `@cloudcare/gfeature-web` 零硬编码旁路接入）
+
+为在不增加业务包体积、不产生厂商硬绑定、不占用 `prod-k3s-v6` 内存（`observability-prod/datakit` 当前 `0/0`）的前提下支持灰度旁路验证，`shipyard-kit/portal` 引入可插拔旁路层（`src/lib/guanceBypass.ts` + `src/components/analytics/GuanceBypass.tsx`）：
+
+- **零硬编码与零强制依赖**：不向 `package.json` 添加 `@cloudcare/browser-rum` 或 `@cloudcare/gfeature-web`；源码中不写死任何 `applicationId`、`clientToken`、`site`、`endpoint` 或 `environment`。
+- **默认关闭零请求**：未设置 `GUANCE_BYPASS_ENABLED=true`（或命中总开关 `NEXT_PUBLIC_ANALYTICS_DISABLED=1`）时渲染 `null`，**零 `<script>` 标签、零网络请求**；外层包裹 `<EmailPrivacyBoundary>`，确保 `/email*` 严格无追踪。
+- **单镜像多环境运行时注入**：服务端 `RootLayout` 通过动态 bracket 读取 `process.env[key]`（兼容 `NEXT_PUBLIC_GUANCE_*` 回退），同一不可变 Docker digest 可在 Cloud Run / K3s 按运行时环境变量按需开关，无需重新构建。
+- **双通道与 fail-open 特性评估**：
+  - RUM 优先支持 **Public OpenWay**（`GUANCE_RUM_SITE` + `GUANCE_RUM_CLIENT_TOKEN` + `GUANCE_RUM_APPLICATION_ID`），亦兼容本地 **DataKit**（`GUANCE_RUM_DATAKIT_ORIGIN`）；自动附带 `version` 与 `canary_lane` 上下文。
+  - Feature Flag 通过 `evaluateGuanceFeatureFlag` 兼容可选的 `@cloudcare/gfeature-web` / OpenFeature 运行时桥接（`window.__GUANCE_GFEATURE_CLIENT__`）或超时受控的 **OFREP** (`Mode.RemoteOfrep`) 接口；任意异常/超时/类型不匹配均 fail-open 回退默认值，并在 RUM 可用时上报 `gfeature_flag_evaluation`。
+- **旁路核验入口**：浏览器 DevTools 执行 `window.__SHIPYARD_GUANCE_BYPASS__.status`（仅暴露脱敏元数据，绝不含 `clientToken` 或 `applicationId`）与 `evaluateFlag('<flag_key>', false, { targetingKey: 'smoke' })`；参考配置模板见 `shipyard-platform/gitops` 的 `services/prod-k3s-v6/web-saas-prod/guance-bypass-configmap.example.yaml`（默认关闭）。
+
+---
+
+## 9. 分阶段实施路线图（Phased Roadmap）
 
 | 阶段 | 目标与范围 | 涉及仓库与核心交付物 | 验收标准（Exit Criteria） |
 | :--- | :--- | :--- | :--- |
