@@ -1,7 +1,7 @@
 ---
 title: "Flux / Flagger Canary 外部弹性卸载白皮书（Cloud Run + 15–60 min TTL 自动清理）"
 lang: zh
-date: 2026-12-25
+date: "2026-12-25"
 tags:
   - xconnect
   - gitops
@@ -25,7 +25,7 @@ category: reference
 外部弹性目标：Google Cloud Run（`asia-northeast1`，GCP project `xworktech`）  
 配套白皮书：[XConnect GitOps + Flagger Canary 晋级发布核心 API 检查点白皮书](2026-12-24-xconnect-gitops-flagger-canary-api-checkpoints.zh.md)  
 统一镜像分发：`shipyard-kit/distribution`（`catalog/canary-images.yaml` / `mirror-canary-image.yml`）  
-配套仓库：`shipyard-platform/gitops`、`shipyard-kit/distribution`、`shipyard-kit/billing-service`、`shipyard-kit/.github`
+配套仓库：`shipyard-platform/gitops`、`shipyard-kit/distribution`、`shipyard-kit/billing-service`、`shipyard-kit/.github`（落地 PR：[`distribution#10`](https://github.com/shipyard-kit/distribution/pull/10)、[`billing-service#83`](https://github.com/shipyard-kit/billing-service/pull/83)、[`.github#80`](https://github.com/shipyard-kit/.github/pull/80)）
 
 > **安全边界**：本文仅记录架构决策、资源预算、标签规范、无副作用探测契约与分阶段验收标准，不包含任何凭据、Token、密钥值或生产数据库敏感连接信息。
 
