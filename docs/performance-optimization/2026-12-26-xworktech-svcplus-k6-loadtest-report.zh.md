@@ -271,8 +271,32 @@ k6 run -e MODE=stage500 -e SUMMARY_PATH=./summary_500vu.json k6_fullchain_xworkt
 
 为进一步验证长时间运行下的内存泄漏、Swap 爬坡与鉴权链路稳定性，本次同步沉淀了未执行的 60 分钟 macOS Soak 脚本套件（使用 `caffeinate -dimsu` 防休眠，每 5 分钟只读采样 `prod-k3s-v6` 与 PG 18.7，支持 `avail RAM < 200Mi` 或 `err > 20%` 自动中止）：
 
-- 场景 A（始终开启）：公开只读链路（100 VUs 稳态 + 周期性波峰至 250 / 500 VUs）。
-- 场景 B（按需开启）：通过运行时环境变量 `K6_TEST_EMAIL` / `K6_TEST_PASSWORD`（可选 `K6_AUTH_VUS` / `K6_LOGIN_RPS`）启用低频登录与鉴权只读链路遍历，绝不硬编码或记录凭据。
+- 场景 A（始终开启）：公开只读链路（安全稳态曲线：`100 VUs` 稳态 + 3 次轻波峰至 `200 VUs`）。
+- 场景 B（按需开启）：通过本地最小权限环境文件（如 `chmod 600 ~/K6_TEST_ENV`）在运行时注入 `K6_TEST_EMAIL` / `K6_TEST_PASSWORD`（可选 `K6_AUTH_VUS=10` / `K6_LOGIN_RPS=1`），启用低频登录与鉴权只读链路遍历，绝不硬编码、落盘或记录凭据。
+
+---
+
+## 8. 与「macOS Chaos Mesh + GitOps + 观测云 + 手机端审批刹车」联动演练
+
+本报告沉淀的阶梯压测与 60 分钟 macOS Soak 套件，可与 **`16698aac-3268-4a79-9f85-da84dbd894ee`** 的独立开发观察者实践（macOS Chaos Mesh + GitOps 存规则 + 观测云 + 手机端审批刹车）直接串联，形成**「流量注入 × 故障注入 × 实时观测 × 自动熔断 × 人工刹车」**闭环：
+
+```mermaid
+flowchart LR
+  MacK6["macOS k6 Soak (caffeinate)\n100 -> 200 VUs + 1 RPS Auth"] --> Edge["xworktech.com / svc.plus\n(CF Edge + Fluxgate + K3s)"]
+  Chaos["macOS Chaos Mesh\n延迟 / 丢包 / Pod 故障规则"] -.->|GitOps 声明| Edge
+  GitOps["shipyard-platform/gitops\n阈值 / 探针 / 混沌规则真源"] --> Chaos
+  Edge -->|OTel 0.1 采样 / 过滤探针| Collector["observability-otel-collector\n(prod-k3s-v6)"]
+  Collector --> Guance["观测云 (Guance Cloud)\nAPM 拓扑 + p95 + 错误率"]
+  Guance -->|命中告警阈值| Brake["自动熔断 (ABORT_REASON)\n+ 手机端审批刹车"]
+  MacK6 -.->|avail RAM < 200Mi / err > 20%| Brake
+```
+
+### 联动演练建议（低风险、零生产写入）
+
+1. **流量 × 故障双维叠加**：在 `100 VUs` 安全舒适区（`0%` 错误率）叠加 Chaos Mesh 网络延迟/丢包或单副本故障注入，验证 `Fluxgate` 回退、Cloudflare 边缘缓存兜底与 Go API `p50/p95` 抖动收敛速度；严禁在 `>= 500 VUs` 未减负前叠加混沌故障。
+2. **规则统一进 GitOps**：把本次验证的红线（`avail RAM < 200Mi`、`err > 20%`、`node load > 3.0`、`console p95 > 2s`）、OTel `0.1` 可配置采样率与 Chaos Experiment 声明收敛到 `shipyard-platform/gitops`，避免散落本地临时命令。
+3. **观测云统一盯盘**：演练期直接依赖 `observability-otel-collector` → 观测云（`gitops#1315/#1317` 已通，合并 `gitops#1318` 后补全 `accounts`/`billing`/`xconnect-controller` 拓扑连线）观察 SSR `500m` CPU 饱和、Span 错误率与依赖链路，保持 `prod-k3s-v6` 零重型分析服务端内存负担。
+4. **自动熔断 + 手机端审批刹车**：命中安全红线时先由脚本/告警自动停流或触发 Flagger 回滚；如需放开 `500 VUs`、调整 PG 连接池上限或扩大故障面，必须经手机端审批确认后放行。
 
 ---
 
