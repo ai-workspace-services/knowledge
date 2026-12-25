@@ -35,6 +35,7 @@ category: reference
 - [XConnect Zero Cloud：Gateway / One 自建接入 TL;DR](runbooks/2026-09-09-xconnect-zero-cloud-tldr.md)
 - [XConnect / Proxy-Server 部署路线总览](runbooks/2026-10-03-xconnect-deployment-routes.md)
 - [XConnect GitOps + Flagger Canary 晋级发布核心 API 检查点白皮书](runbooks/2026-12-24-xconnect-gitops-flagger-canary-api-checkpoints.zh.md)
+- [Flux / Flagger Canary 外部弹性卸载白皮书（Cloud Run + 15–60 min TTL 自动清理）](runbooks/2026-12-25-flux-canary-cloudrun-offloading.zh.md)
 
 ## 故障复盘与历史快照 (`incidents/`)
 
