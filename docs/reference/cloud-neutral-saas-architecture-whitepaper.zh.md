@@ -808,9 +808,11 @@ SIT 先用一条只读请求串起 Traefik、Portal 和 Accounts，再覆盖 Pag
 | **可观测性（`ulhost` 叠加层）** | `observability-prod` | `observability-agent` v1.3.0（`otelcol-contrib:0.114.0` + `node`/`process`/`ksm`） | Active（`datakit` `replicas: 0`；自建全量栈 `suspend: true`） | `otelcol 64→192Mi`（实占 `74Mi`） | 双写 `obs-ingest.svc.plus/ingest/otlp` + 观测云 `cn6-openway.guance.com` |
 | **成本** | `opencost` | `opencost`（Chart `2.5.36`, MCP `:8081`） | Active | `64Mi` → `256Mi` | 集群成本估算（`ui: false`） |
 
-### Cloudflare 边缘微服务（Workers）与 Pages
+### 轻量级边缘服务（Cloudflare Workers 与 Pages）
 
-#### Workers（8 个：7 活跃/GitOps + 1 模板待命）
+> 将原称「边缘微服务」统一归类为**轻量级边缘服务**（按职责区分为：边缘 API/控制面转发、边缘静态前端、边缘内容分发与边缘容器模板）。
+
+#### 边缘无状态 / 有状态 Worker（8 个：7 活跃/GitOps + 1 模板待命）
 
 | Worker 名称 | 域名 / 承接路由 | Bindings | 状态 |
 | :--- | :--- | :--- | :--- |
@@ -823,7 +825,7 @@ SIT 先用一条只读请求串起 Traefik、Portal 和 Accounts，再覆盖 Pag
 | `edge-gateway` | 边缘 API 网关 | GitOps 运行时注入 | **Active / GitOps 管理** |
 | `hk-xhttp-svc-plus` | CF Containers 边缘代理节点/实验 | DO + Container（`max_instances: 3`） | **Template / Standby** |
 
-#### Pages（3 个）
+#### 边缘静态前端 / 内容 Pages（3 个）
 
 | Pages 项目 | 域名 | 用途与状态 |
 | :--- | :--- | :--- |
