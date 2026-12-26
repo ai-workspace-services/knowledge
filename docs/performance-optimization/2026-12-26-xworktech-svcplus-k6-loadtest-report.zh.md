@@ -345,6 +345,60 @@ flowchart LR
 
 ---
 
+## 10. 边缘缓存 + Fluxgate + Nginx Ping 微缓存改造前后压测对照（Phase 1）与 Phase 2 OpenNext 双活路线
+
+### 10.1 Phase 1 实际落地变更（零换运行时 · 可秒级回退）
+
+1. **`shipyard-platform/gitops#1321`**（`91cff4c`）：
+   - `ingress-prod/xconnect-product-route.yaml`：补齐 `xconnect.svc.plus/products/xconnect{,/}` 直达请求经 `fluxgate-console-failover` 卸载至 `xconnect-product-pages.pages.dev`（`w=100`，VPS 热备 `w=0`）。
+   - `web-saas-prod/console-nginx-configmap.yaml`：为 `location = /api/ping` 新增 5 秒 Nginx 微缓存（`proxy_cache ping_cache`、`proxy_cache_lock on`、`?live=1`/`?nocache=1` 绕过），消除 `CONSOLE_PING_UPSTREAM_PROBE="true"` 引发的并发 `/readyz` 风暴。
+   - `ingress-prod/cloudflare-edge-cache-rules.yaml`：以 YAML 固化两条 Cloudflare Free `http_request_cache_settings` 规则（仅缓存 `HTTP 200`）。
+2. **Cloudflare 边缘缓存规则实机生效**：
+   - `xworktech.com`（规则集 `dba4b053a8d14195a7943761d7945210`）：公开静态/文档 `HTTP 200` 缓存 `300s`，严格绕过 `Accept: text/markdown`、含 `session` Cookie、`/api/*`、`/panel*`、`/login*`、`/register*`、`/dashboard*`、`/referrals*`、`/download*`、`/.well-known/*` 及发现文件。
+   - `svc.plus`（规则集 `e3a9c557a7014e62a69ce3bb380d26bf`）：`xconnect.svc.plus` 的 `/` 与 `/products/xconnect{,/}` 缓存 `300s`；匿名 `/login` 与 `/register` HTML 壳（无 query、无 `RSC`/`next-router-prefetch`/`next-router-state-tree`、无 `session` Cookie）缓存 `120s`、`browser_ttl=0`。
+3. **双通道验收结果**：
+   - 5 条公开入口首次 `MISS`、复访 **`HIT`**；`Accept: text/markdown`、`Cookie: xc_session=...`、`RSC: 1`、`/api/auth/session` 全部保持 **`DYNAMIC`**。
+   - `console.svc.plus/api/ping` 首次 `x-ping-cache: MISS`、复访 **`x-ping-cache: HIT`**（响应含 `"status":"ok"`）；`?live=1` 与 `?nocache=1` 均返回 **`BYPASS`**。
+   - `web-saas-console` Flagger Canary 无错自动晋级至 `Succeeded`（`weight=0, failed=0`）。
+
+### 10.2 改造前后 k6 全链路对比（同脚本 `k6_fullchain_xworktech_svcplus.js`）
+
+| 阶段 | 指标 | 改造前（Before） | 改造后（After Phase 1） | 变化 |
+| :--- | :--- | ---: | ---: | ---: |
+| **Smoke (5 VUs)** | RPS / p95 / `fe_p95` | `2.44` / `1,294.1ms` / `1,350.9ms` | **`6.04`** / **`332.7ms`** / **`387.7ms`** | **RPS +147.5%** · **p95 -74.3%** · **fe_p95 -71.3%** |
+| **100 VUs** | RPS / 总请求 / Err% | `68.58` / `3,656` / `0.00%` | **`113.43`** / **`6,132`** / **`0.00%`** | **RPS +65.4%** |
+| **100 VUs** | 整体 p50 / p95 / `fe_p50` | `297.8ms` / `2,001.2ms` / `1,069.9ms` | **`161.9ms`** / **`533.4ms`** / **`216.8ms`** | **p95 -73.3%** · **fe_p50 -79.7%** |
+| **100 VUs** | `console` Pod CPU / 内存 | `323m` / `174Mi` | **`7m`** / **`119Mi`** | **CPU -97.8%** · **内存 -31.6%** |
+| **250 VUs** | RPS / 总请求 / Err% | `95.05` / `5,520` / `0.00%` | **`240.78`** / **`13,432`** / **`0.01%`**（2 超时） | **RPS +153.3%（2.53×）** |
+| **250 VUs** | 整体 p50 / p95 / `fe_p50` / `fe_p95` | `324.4ms` / `6,959.2ms` / `3,726.6ms` / `8,066.4ms` | **`223.2ms`** / **`784.7ms`** / **`240.5ms`** / **`1,613.3ms`** | **p95 -88.7%（8.9×）** · **fe_p50 -93.5%** |
+| **250 VUs** | `console` Pod CPU / 内存 | **`500m`（打满）** / `191Mi` | **`15m`** / **`119Mi`** | **CPU -97.0%** · **内存 -37.7%** |
+| **500 VUs** | RPS / Err%（全部 `neterr`，`5xx=0`） | `94.95` / `9.64%`（757 超时） | `82.46` / `13.60%`（994 超时） | 见下方根因说明 |
+| **500 VUs** | 成功请求 p50 / p95 / `fe_p95` | `324.0ms` / `6,203.6ms` / `12,121.7ms` | **`174.8ms`** / **`666.0ms`** / **`1,486.8ms`** | **p95 -89.3%** · **fe_p95 -87.7%** |
+
+- **500 VUs 瓶颈已发生本质转移**：改造后所有成功响应 `p95` 仅 `666.0ms`（`fe_console_ping` `max=1,174.4ms`、`dur_db_backed` `max=1,761.9ms`），`console` Node.js SSR **已不再是瓶颈**；但 `500vu_peak` 与随后的 `recovery` 采样均出现瞬时 SSH banner 超时（约 25s 后复核已完全恢复：`load avg 1.11`、`avail 636Mi`、`console 2m/131Mi`、`0` 新增 Pod 重启、`4/4` Canary `Succeeded`）。说明 500 VUs（~250–400 并发直连 TLS）已触及 **DNS-Only 源站（`console`/`accounts`/`billing`）与单机 TCP/连接/出口带宽瓶颈**（而非 Node.js CPU）。
+- **稳定安全区显著跃升**：`prod-k3s-v6`（2C3.8G）无错误安全承载力从 **`≤ 100 VUs（~69 req/s）`** 提升至 **`≤ 250 VUs（~241 req/s，0.01% 超时，CPU 余量充裕）`**。
+
+### 10.3 秒级进退回滚手册
+
+- **2 秒关闭 Cloudflare 边缘缓存**（任一 Zone）：
+  ```bash
+  cf rulesets entrypoint replace http_request_cache_settings --zone <zone_id> --body '{"rules":[]}'
+  ```
+  - `xworktech.com`：`a342f194bf4f598ee62709ea2e4c885d`
+  - `svc.plus`：`bf3427f83a2c52c8285ab3d741a6ee27`
+- **5 秒切回 VPS `web-saas-console`**：将 `fluxgate-helmrelease.yaml` 中对应路由的 `cf_pages` / `xconnect_pages` 权重改 `0`、`console_pod` / `portal_origin` 改 `100`（5s `ArcSwap` 热重载无损生效）。
+- **回退 `/api/ping` 5s 微缓存**：回滚 `console-nginx-configmap.yaml` 中 `ping_cache` 配置段即可。
+
+### 10.4 Phase 2 路线图（OpenNext Workers 双活灰度）
+
+- Cloudflare 账号 `svc-design` 中现有 `frontend-ssr-{auth,console,content,workspace}-prod` OpenNext Workers 最后部署时间为 `2026-10-06`（版本已陈旧），**Phase 1 刻意未将线上流量切入**。
+- **Phase 2 推进步骤**：
+  1. 在 `shipyard-kit/portal` CI 刷新 `frontend-ssr-{auth,console}-prod` 部署至最新 `main`；
+  2. 在 `fluxgate-helmrelease.yaml` 中按 `weight: 0 → 10 → 50 → 100` 渐进放量，保留 VPS `web-saas-console` 热备兜底（`fallback_on_status 429 500-504 522 524`）；
+  3. 同步评估放宽 `postgresql-pg18-0` 的 `300m` CPU Limit（应对 §9 60 分钟认证压测发现的 PG 限流）。
+
+---
+
 ## 相关归档
 
 - [性能优化归档索引](README.md)
