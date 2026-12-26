@@ -251,28 +251,28 @@ edge-services/
 
 ### Phase 1 · Core API v1 `x-mcp` 契约真源与生成器门禁（归属：`shipyard-kit/accounts`）
 
-- [ ] **P1.1 补齐 `core-v1.yaml` 16 端点 `x-mcp` 标注** ([`accounts#432`](https://github.com/shipyard-kit/accounts/pull/432), PR #432 待合入)：为 9 个 Layer 2 只读/判定操作标记 `expose: true` 及 `ToolAnnotations`，为 7 个公钥发现/重签令牌/Layer 3 操作显式标记 `expose: false` 并附 `reason`。
-- [ ] **P1.2 扩展 `cmd/corev1gen` 输出 `sdk/mcp/core-v1-tools.gen.json`** ([`accounts#432`](https://github.com/shipyard-kit/accounts/pull/432), PR #432 待合入)：新增 `cmd/corev1gen/mcp.go` 与 `-mcp-out` 默认路径 `sdk/mcp/core-v1-tools.gen.json`（482 行，`schemaVersion: "1.0.0"`），支持 `$ref` 展开与确定性排序的 `tools[]` / `httpBindings`，并接入 `corev1gen --check`（本地 `go run ./cmd/corev1gen`、`--check` 与 `go vet` 均为 `exit 0`）。
-- [ ] **P1.3 编译期安全门禁单测** ([`accounts#432`](https://github.com/shipyard-kit/accounts/pull/432), PR #432 待合入)：`cmd/corev1gen/main_test.go` 新增 11 项负向门禁断言（覆盖越权暴露 `/v1/internal/*`、`*/switch`、漏标 `x-mcp`、缺少 `BearerOIDC`、禁用商业字段与字段冲突）；本地 `go test -v ./cmd/corev1gen/... ./pkg/corev1types/...`（`0.741s` / `0.764s`）及 `go test ./api/... -run 'TestCoreOpenAPI|TestCoreV1'`（`0.835s`）全绿。
+- [x] **P1.1 补齐 `core-v1.yaml` 16 端点 `x-mcp` 标注**（已合入 [`accounts#432`](https://github.com/shipyard-kit/accounts/pull/432)，`1ac0ec8`）：为 9 个 Layer 2 只读/判定操作标记 `expose: true` 及 `ToolAnnotations`，为 7 个公钥发现/重签令牌/Layer 3 操作显式标记 `expose: false` 并附 `reason`。
+- [x] **P1.2 扩展 `cmd/corev1gen` 输出 `sdk/mcp/core-v1-tools.gen.json`**（已合入 [`accounts#432`](https://github.com/shipyard-kit/accounts/pull/432)，`1ac0ec8`）：新增 `cmd/corev1gen/mcp.go` 与 `-mcp-out` 默认路径 `sdk/mcp/core-v1-tools.gen.json`（482 行，`schemaVersion: "1.0.0"`），支持 `$ref` 展开与确定性排序的 `tools[]` / `httpBindings`，并接入 `corev1gen --check`。
+- [x] **P1.3 编译期安全门禁单测**（已合入 [`accounts#432`](https://github.com/shipyard-kit/accounts/pull/432)，`1ac0ec8`）：`cmd/corev1gen/main_test.go` 新增 11 项负向门禁断言（覆盖越权暴露 `/v1/internal/*`、`*/switch`、漏标 `x-mcp`、缺少 `BearerOIDC`、禁用商业字段与字段冲突）；CI 9/9 全绿。
 
 ### Phase 2 · 云中立 `edge-services` 运行时端口与 `mcp-facade` 三载体落地（归属：`shipyard-kit/accounts` & `shipyard-kit/portal`）
 
-- [ ] **P2.1 落地 `edge-services/workers/mcp-facade` 核心与三套薄入口** ([`accounts#433`](https://github.com/shipyard-kit/accounts/pull/433), PR #433 待合入，叠栈于 `#432`)：实现无厂商锁定的 Web Standards `src/` 核心（16 文件、零 `cloudflare:*` 导入、零运行时 npm 依赖、零 S2S 凭据驻留，直接导入 `sdk/mcp/core-v1-tools.gen.json`），配齐 Cloudflare Workers（`cloudflare.ts` + `wrangler.jsonc`，`wrangler deploy --dry-run` 打包 `52.11 KiB / gzip: 11.79 KiB`）、Node 24 TCP / Fluxgate Unix Domain Socket + `Dockerfile`（`node.ts` 独立 UDS 冒烟 `/healthz` `200` / `tools: 9`，`SIGTERM` 清理 socket）及 `workerd.capnp`。
-- [ ] **P2.2 补齐跨运行时自动化测试** ([`accounts#433`](https://github.com/shipyard-kit/accounts/pull/433), PR #433 待合入，叠栈于 `#432`)：采用 Node `v24.20.0` 原生 `node:test` + `node:assert/strict`（零外部测试依赖，`npm test` 通过 `7/7`，`163.09ms`），覆盖 `/healthz`、未授权/过期/错签 `401` 信封、`initialize`/`ping`/`tools/list`（精确 9 工具）、ES256 密钥轮换与 `KVPort` ETag 缓存、`tools/call` GET/POST 与 Bearer + TraceContext 透传、`/v1/internal/*` 与 `/switch` 硬阻断（`403`）及 `node.ts` TCP/UDS 实测启动。
-- [ ] **P2.3 接入周度表面盘点与漂移巡检（`shipyard-kit/portal` & `shipyard-kit/.github`）**：扩展 `scripts/discover-surface-inventory.mjs` 扫描 `core-v1-tools.gen.json` 与 `mcp-facade` 入口，校验无 Layer 1 / Layer 3 端点混入 MCP 暴露面。
+- [x] **P2.1 落地 `edge-services/workers/mcp-facade` 核心与三套薄入口**（已合入 [`accounts#433`](https://github.com/shipyard-kit/accounts/pull/433)，`99fe828`）：实现无厂商锁定的 Web Standards `src/` 核心（16 文件、零 `cloudflare:*` 导入、零运行时 npm 依赖、零 S2S 凭据驻留，直接导入 `sdk/mcp/core-v1-tools.gen.json`），配齐 Cloudflare Workers（`cloudflare.ts` + `wrangler.jsonc`）、Node 24 TCP / Fluxgate Unix Domain Socket + `Dockerfile`（环境变量 `CORE_API_BASE_URL` / `UNIX_SOCKET`）及 `workerd.capnp`。
+- [x] **P2.2 补齐跨运行时自动化测试**（已合入 [`accounts#433`](https://github.com/shipyard-kit/accounts/pull/433)，`99fe828`）：采用 Node `v24.20.0` 原生 `node:test` + `node:assert/strict`（`7/7` 通过），覆盖 `/healthz`、未授权/过期/错签 `401` 信封、`initialize`/`ping`/`tools/list`（精确 9 工具）、ES256 密钥轮换与 `KVPort` ETag 缓存、`tools/call` GET/POST 与 Bearer + TraceContext 透传、`/v1/internal/*` 与 `/switch` 硬阻断（`403`）及 `node.ts` TCP/UDS 实测启动；CI 全绿。
+- [x] **P2.3 接入周度表面盘点与漂移巡检（`shipyard-kit/portal` & `shipyard-kit/.github`）**（扫描器与单测已合入 [`portal#689`](https://github.com/shipyard-kit/portal/pull/689)，`1415b1a4`）：扩展 `scripts/discover-surface-inventory.mjs` 扫描 `core-v1-tools.gen.json` 与 `mcp-facade` 入口，新增 `mcp_layer_violation`、`mcp_openapi_drift` 与 `mcp_forbidden_field` 三类漂移校验（`16/16` 单测全绿，实测 `accounts` `99fe828` 0 漂移，CI `31/31` 通过）。
 - [ ] **P2.4 扩展静态内容与分发只读清单（`content-service` & `distribution`）**：按同一 `*-tools.gen.json` 规范提供 `docs_search`/`docs_read` 与 `distribution_get_latest` 工具包，支持在 `mcp-facade` 按 Profile 组合挂载。
 
 ### Phase 3 · `Fluxgate` 轻量级可扩展 API Gateway 演进（归属：`shipyard-platform/fluxgate`）
 
-- [ ] **P3.1 落地 `G1` 边界守卫与离线 JWKS 鉴权模块（`surface_guard` + `oidc_jwks`）**：在 `Fluxgatefile` 支持声明式拦截 `/v1/internal/*` 与 `/v1/introspect`，并基于 `ArcSwap` 缓存 JWKS 在网关层离线校验 `BearerOIDC`。
-- [ ] **P3.2 落地 `G2` 无锁租户限流与统一错误信封（`rate_limit` + `error_envelope`）**：支持按 IP / `tenant_id` / 路由前缀限流，将网关错误响应统一输出为 Core API v1 JSON 错误信封。
-- [ ] **P3.3 落地 `G3` 受控 OTLP 追踪（`otel_trace`）**：透传/签发 `X-Request-Id` 与 W3C `traceparent`，提供低内存开销的有界异步 OTLP 导出器及 `OTEL_SDK_DISABLED` 旁路开关。
+- [x] **P3.1 落地 `G1` 边界守卫与离线 JWKS 鉴权模块（`surface_guard` + `oidc_jwks`）**（已合入 [`fluxgate#28`](https://github.com/shipyard-platform/fluxgate/pull/28)，`c963687`）：支持 `Fluxgatefile` 声明式拦截 `/v1/internal/*` 与 `/v1/introspect`（403 统一信封）及 `ArcSwap` 缓存 JWKS 离线验签 RS256/ES256（401 统一信封、`Zeroizing` 零日志），`cargo test` `70/70` + 双架构 CI 全绿。
+- [x] **P3.2 落地 `G2` 无锁租户限流与统一错误信封（`rate_limit` + `error_envelope`）**（已合入 [`fluxgate#29`](https://github.com/shipyard-platform/fluxgate/pull/29)，`676f8d7`）：分片定点令牌桶（`max_entries` 有界基数、基于已验签 `VerifiedClaims`、429 + `Retry-After`）与统一 Core API v1 JSON 错误信封重写（透传合法 JSON），零新增 Cargo 依赖。
+- [x] **P3.3 落地 `G3` 受控 OTLP 追踪（`otel_trace`）**（已合入 [`fluxgate#29`](https://github.com/shipyard-platform/fluxgate/pull/29)，`676f8d7`）：声明式 `otel_trace` 支持 `sample_ratio`/`exclude_prefix`/`OTEL_SDK_DISABLED=true`，在 `apm` Cargo feature 下启用有界 `BatchSpanProcessor`（`2048`/`512`/`5s`），并始终保障首跳 W3C `traceparent`/`baggage`/`X-Request-Id` 透传（`82/82` 默认 + `83/83` `--features apm` + 双架构 CI 全绿）。
 - [ ] **P3.4 探索 `G4` 原生 OpenAPI-MCP 契约转译模块（`openapi_mcp_bridge`）**：支持在 `Fluxgate` 直接加载 `core-v1-tools.gen.json` 完成 `POST /mcp` → `/v1/*` 零外部运行时转译，服务 `1C1G` 极致资源受限节点。
 
 ### Phase 4 · 五种弹性拓扑一键装配与切换演练（归属：`shipyard-platform/gitops` & `playbooks` & `shipyard-kit/.github`）
 
-- [ ] **P4.1 `Dock`（All-in-One Vhost）单机模板验收**：提供单机 `Fluxgate`（ACME TLS + API Gateway）通过 `h2c over UDS` 挂载本地 `edge-services` + Go `core-services` + PostgreSQL 的开箱 Compose/systemd 模板，验证完全断网外部 CDN 后全功能（含 `/mcp`）可用且整机内存可控。
-- [ ] **P4.2 `Fleet`（All-in-K8s）容器化边缘编排**：将 `mcp-facade` 等 `edge-services` 构建为不可变 Distroless/`workerd` OCI 镜像纳入 Helm Chart 与 Flagger 六链路 Canary 探针。
+- [x] **P4.1 `Dock`（All-in-One Vhost）单机模板验收**（已合入 [`shipyard-kit/.github#88`](https://github.com/shipyard-kit/.github/pull/88)，`3060e71`）：`templates/dock-all-in-one-vhost/` 交付 PG18 + `accounts` + UDS 挂载 `mcp-facade`（HTTP/1.1 `unix//run/shipyard-edge/mcp-facade.sock`）+ `Fluxgate` 单入口 Compose 与 `systemd/` 单元，离线校验与 `fluxgate validate --strict-gitops --offline` 全部通过。
+- [ ] **P4.2 `Fleet`（All-in-K8s）容器化边缘编排**：已在 `shipyard-kit/.github` `templates/flagger/six-chain-canary-checks.yaml` 补齐可选 `mcpFacade` 免密钥 `/mcp` 探针模板；待完成 `mcp-facade` Helm / GitOps 清单接入与线上演练。
 - [ ] **P4.3 `Fleet + Self-Edge`（自建分布式边缘节点）演练**：在区域边缘 VPS 基于 `Fluxgate` + Vault CAS 共享证书 + 本地 UDS `edge-services` 验证就近静态缓存、离线 JWKS 验签与 MCP 读聚合，确认写请求严格回源中心单写者。
 - [ ] **P4.4 `Horizon`（Core + Edge 混合弹性调度）双活演练**：基于 `RuntimeSelection`、`EdgeRoutingConfig` 与 `Fluxgate` 多级有序回退链（含 UTC `daily_budget` 配额阈值模拟与上游注入故障），验收 Cloudflare / 自建边缘 / 核心集群之间的零双写无感切流。
 
